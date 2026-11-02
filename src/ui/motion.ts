@@ -3,6 +3,9 @@
 /** A token moves tile by tile, this long per step, so passing Start is visible. */
 export const TOKEN_HOP_MS = 320
 
+/** How long the tile a token is heading for stays highlighted before the token sets off. */
+export const DESTINATION_PAUSE_MS = 700
+
 /** Money counts up or down in the rail over this long; the log line lands at the same time. */
 export const MONEY_COUNT_MS = 400
 

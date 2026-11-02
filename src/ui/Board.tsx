@@ -169,9 +169,9 @@ function centreFocus(
   return null
 }
 
-// The space the current turn is about. While the moving token is still hopping, that's
-// whichever tile it's on, so the highlight travels with it; once it lands, the space being
-// bought or auctioned, otherwise where the active player stands.
+// The space the current turn is about. While the moving token is on its way, that's where it's
+// heading, so the tile lights up before the token sets off; once it lands, the space being bought
+// or auctioned, otherwise where the active player stands.
 function spaceInPlay(state: GameState, positions: Record<PlayerId, number>): SpaceId | null {
   const { phase } = state
   // During an auction the bidder changes, but the turn (and the move) is still the resumer's.
@@ -179,7 +179,9 @@ function spaceInPlay(state: GameState, positions: Record<PlayerId, number>): Spa
   if (!moverId) return null
 
   const shown = positions[moverId]
-  if (shown !== undefined && shown !== state.players[moverId].position) return board[shown]
+  if (shown !== undefined && shown !== state.players[moverId].position) {
+    return board[state.players[moverId].position]
+  }
   if (phase.type === 'awaitingPurchase' || phase.type === 'auction') return phase.spaceId
   return board[shown ?? state.players[moverId].position]
 }

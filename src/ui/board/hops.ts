@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GameState, PlayerId } from '@/game/gameState'
-import { TOKEN_HOP_MS } from '@/ui/motion'
+import { DESTINATION_PAUSE_MS, TOKEN_HOP_MS } from '@/ui/motion'
 
 // Where each token is drawn. The engine moves a player in one go; the board shows the token
 // hopping there tile by tile, so passing Start is visible. Display only: nothing here feeds
@@ -54,12 +54,21 @@ export function useHoppingPositions(
   boardSize: number,
 ): Record<PlayerId, number> {
   const [shown, setShown] = useState(() => shownPositionsOf(state))
+  // Tokens at rest pause before setting off, so the destination can be seen first.
+  const atRest = useRef(true)
 
   useEffect(() => {
     if (!state) return
     const next = hopTowards(shown, state, boardSize)
-    if (next === shown) return
-    const timer = setTimeout(() => setShown(next), TOKEN_HOP_MS)
+    if (next === shown) {
+      atRest.current = true
+      return
+    }
+    const delay = atRest.current ? DESTINATION_PAUSE_MS : TOKEN_HOP_MS
+    const timer = setTimeout(() => {
+      atRest.current = false
+      setShown(next)
+    }, delay)
     return () => clearTimeout(timer)
   }, [state, shown, boardSize])
 

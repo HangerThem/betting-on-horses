@@ -5,7 +5,7 @@ import { cardToShow, nextDice } from '@/game/engine'
 import { activePlayerId, type GameState } from '@/game/gameState'
 import { useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
-import { BOT_THINK_MS, TOKEN_HOP_MS } from '@/ui/motion'
+import { BOT_THINK_MS, DESTINATION_PAUSE_MS, TOKEN_HOP_MS } from '@/ui/motion'
 
 /** How long the board needs to finish hopping tokens from `prev` to `state`. */
 function hopTime(prev: GameState | null, state: GameState): number {
@@ -16,7 +16,7 @@ function hopTime(prev: GameState | null, state: GameState): number {
     const forward = (player.position - from + board.length) % board.length
     steps = Math.max(steps, Math.min(forward, board.length - forward))
   }
-  return steps * TOKEN_HOP_MS
+  return steps === 0 ? 0 : DESTINATION_PAUSE_MS + steps * TOKEN_HOP_MS
 }
 
 /**
