@@ -165,28 +165,31 @@ export function WorthChart({ state, order }: { state: GameState; order: PlayerId
         ))}
       </ul>
 
-      <table className="sr-only" aria-labelledby={captionId}>
-        <thead>
-          <tr>
-            <th scope="col">{t('final.roundHeader')}</th>
-            {order.map((id) => (
-              <th key={id} scope="col">
-                {state.players[id].name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {history.map(({ round, worth }) => (
-            <tr key={round}>
-              <th scope="row">{round}</th>
+      {/* Hidden by a wrapper: a table ignores sr-only's 1px height and would stretch the page. */}
+      <div className="sr-only">
+        <table aria-labelledby={captionId}>
+          <thead>
+            <tr>
+              <th scope="col">{t('final.roundHeader')}</th>
               {order.map((id) => (
-                <td key={id}>{worth[id] === undefined ? '' : money(worth[id])}</td>
+                <th key={id} scope="col">
+                  {state.players[id].name}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {history.map(({ round, worth }) => (
+              <tr key={round}>
+                <th scope="row">{round}</th>
+                {order.map((id) => (
+                  <td key={id}>{worth[id] === undefined ? '' : money(worth[id])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   )
 }
