@@ -104,10 +104,12 @@ export function proposeTrade(state: GameState, offer: TradeOffer): GameState {
   const problem = tradeProblem(state, offer)
   if (problem) throw new Error(problem)
 
-  const proposer = { ...state.players[offer.fromId], lastTradeRound: state.round }
+  const proposer = state.players[offer.fromId]
+  const memory = proposer.offers[offer.toId] ?? { round: state.round, declined: [] }
+  const offers = { ...proposer.offers, [offer.toId]: { ...memory, round: state.round } }
   return {
     ...state,
-    players: { ...state.players, [offer.fromId]: proposer },
+    players: { ...state.players, [offer.fromId]: { ...proposer, offers } },
     phase: { type: 'trade', offer, resume: phase },
   }
 }
@@ -124,6 +126,15 @@ export function counterTrade(state: GameState, counter: TradeOffer): GameState {
   if (problem) throw new Error(problem)
 
   return { ...state, phase: { ...phase, offer: counter } }
+}
+
+/** Identifies an offer by its terms, whatever order they were listed in. */
+export function offerSignature({ fromId, toId, give, receive }: TradeOffer): string {
+  return JSON.stringify([fromId, toId, sideTerms(give), sideTerms(receive)])
+}
+
+function sideTerms({ spaceIds, money, cards }: TradeSide) {
+  return [spaceIds.toSorted(), money, cards.toSorted()]
 }
 
 /** Moves one side's spaces, money and cards from `fromId` to `toId`. */
@@ -166,5 +177,14 @@ export function acceptTrade(state: GameState): GameState {
  * resumes. */
 export function declineTrade(state: GameState): GameState {
   if (state.phase.type !== 'trade') throw new Error('No trade is waiting for an answer')
-  return { ...state, phase: state.phase.resume }
+  const { offer, resume } = state.phase
+  const proposer = state.players[offer.fromId]
+  const memory = proposer.offers[offer.toId] ?? { round: state.round, declined: [] }
+  const declined = [...memory.declined, offerSignature(offer)]
+  const offers = { ...proposer.offers, [offer.toId]: { ...memory, declined } }
+  return {
+    ...state,
+    players: { ...state.players, [offer.fromId]: { ...proposer, offers } },
+    phase: resume,
+  }
 }

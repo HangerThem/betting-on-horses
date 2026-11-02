@@ -135,7 +135,7 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'game',
-      version: 3,
+      version: 4,
       // v0 saves have no player colours (they came from seat order): give each player the
       // colour their seat used to show, so a continued game looks the same as before.
       migrate: (persisted, version) => {
@@ -150,8 +150,11 @@ export const useGame = create<GameStore>()(
         if (version < 2 && saved.state) {
           for (const player of Object.values(saved.state.players)) {
             player.isBot ??= false
-            player.lastTradeRound ??= null
           }
+        }
+        // v3 saves kept one offer round per player; each recipient has its own memory now.
+        if (version < 4 && saved.state) {
+          for (const player of Object.values(saved.state.players)) player.offers ??= {}
         }
         // v2 log lines have an older shape, and the log is only a record: start it afresh.
         if (version < 3) (saved as { log?: unknown[] }).log = []

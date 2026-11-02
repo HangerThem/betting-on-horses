@@ -2,7 +2,7 @@ import { horseMap, horses, type HorseId } from '@/data/horses'
 import { cashReserve, spaceValue, temperamentOf } from './botValue'
 import type { GameState, OwnableId, PlayerId, TradeOffer, TradeSide } from './gameState'
 import { ownsStable } from './race'
-import { tradeProblem } from './trade'
+import { offerSignature, tradeProblem } from './trade'
 
 // What a bot thinks a held card is worth in a trade.
 const CARD_VALUE = 500
@@ -94,7 +94,10 @@ function stableTargets(state: GameState, playerId: PlayerId): StableTarget[] {
   return targets.toSorted((a, b) => b.worth - a.worth)
 }
 
+/** Worth making: the other side would take it, and hasn't already turned down these terms. */
 function isAcceptable(state: GameState, offer: TradeOffer): boolean {
+  const memory = state.players[offer.fromId].offers[offer.toId]
+  if (memory?.declined.includes(offerSignature(offer))) return false
   return tradeProblem(state, offer) === null && decideTrade(state, offer)
 }
 
@@ -144,14 +147,17 @@ function cashOffer(state: GameState, playerId: PlayerId, target: StableTarget): 
 /**
  * The deal a bot would put to another player this turn, if any: whatever finishes its most
  * valuable stable, preferring a swap that costs no cash. It only offers what the other side
- * would accept by this same valuation, and paces itself so a refusal doesn't become a nag.
+ * would accept by this same valuation. Each player hears from it at most once every few rounds,
+ * and terms they've turned down are never offered again.
  */
 export function decideTradeProposal(state: GameState, playerId: PlayerId): TradeOffer | null {
-  const { lastTradeRound } = state.players[playerId]
+  const { offers } = state.players[playerId]
   const { tradeCooldown } = temperamentOf(state, playerId)
-  if (lastTradeRound !== null && state.round - lastTradeRound < tradeCooldown) return null
+  const targets = stableTargets(state, playerId).filter(({ ownerId }) => {
+    const memory = offers[ownerId]
+    return !memory || state.round - memory.round >= tradeCooldown
+  })
 
-  const targets = stableTargets(state, playerId)
   for (const makeOffer of [mutualSwap, cashOffer]) {
     for (const target of targets) {
       const offer = makeOffer(state, playerId, target)

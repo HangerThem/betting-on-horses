@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { decideTrade, decideTradeProposal } from './botTrade'
 import { newGame } from './engine'
 import type { GameState, TradeOffer } from './gameState'
-import { proposeTrade } from './trade'
+import { declineTrade, proposeTrade } from './trade'
 
 // Two rivals, each one horse short of a stable the other can finish.
 function table(): GameState {
@@ -103,6 +103,48 @@ describe('decideTradeProposal', () => {
 
     expect(decideTradeProposal({ ...after, round: state.round + 1 }, 'p1')).toBeNull()
     expect(decideTradeProposal({ ...after, round: state.round + 3 }, 'p1')).not.toBeNull()
+  })
+
+  it('paces offers per recipient, so another player can still hear from it', () => {
+    const state = newGame(1, [
+      { id: 'p1', name: 'A', isBot: true },
+      { id: 'p2', name: 'B' },
+      { id: 'p3', name: 'C' },
+    ])
+    state.players.p1.money = 20000
+    state.players.p1.offers = { p3: { round: state.round, declined: [] } }
+    ownedBy(state, 'p1', 'gavora', 'lady-anne', 'koran')
+    ownedBy(state, 'p2', 'pasek')
+    ownedBy(state, 'p3', 'fantome')
+
+    expect(decideTradeProposal(state, 'p1')?.toId).toBe('p2')
+  })
+
+  it('never repeats terms that were declined', () => {
+    const state = table()
+    ownedBy(state, 'p1', 'gavora')
+    ownedBy(state, 'p2', 'fantome')
+    const first = decideTradeProposal(state, 'p1')!
+    const declined = declineTrade(proposeTrade(state, first))
+
+    const next = decideTradeProposal({ ...declined, round: state.round + 3 }, 'p1')
+
+    expect(next).not.toEqual(first)
+  })
+
+  it('stops asking once every offer it would make has been declined', () => {
+    let state = table()
+    ownedBy(state, 'p1', 'gavora')
+    ownedBy(state, 'p2', 'fantome')
+    const offersMade = new Set<string>()
+    for (let i = 0; i < 20; i++) {
+      const offer = decideTradeProposal(state, 'p1')
+      if (!offer) break
+      expect(offersMade.has(JSON.stringify(offer))).toBe(false)
+      offersMade.add(JSON.stringify(offer))
+      state = { ...declineTrade(proposeTrade(state, offer)), round: state.round + 5 }
+    }
+    expect(decideTradeProposal(state, 'p1')).toBeNull()
   })
 
   it('can not afford a deal without breaking its reserve', () => {

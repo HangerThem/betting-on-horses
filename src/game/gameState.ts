@@ -74,6 +74,13 @@ export interface RulesConfig {
   auctionOnDecline: boolean
 }
 
+export interface OfferMemory {
+  /** The round of the latest offer to this player. */
+  round: number
+  /** Signatures of the offers they've turned down (see `offerSignature`). */
+  declined: string[]
+}
+
 export interface PlayerState {
   id: PlayerId
   name: string
@@ -81,8 +88,8 @@ export interface PlayerState {
   color: PlayerColorId
   /** Played by the policy in game/bot.ts instead of a person. */
   isBot: boolean
-  /** The round of this player's latest trade offer, so a bot doesn't repeat itself. */
-  lastTradeRound: number | null
+  /** This player's trade offers so far, per recipient, so a bot neither nags nor repeats itself. */
+  offers: Record<PlayerId, OfferMemory>
   money: number
   /** Index into the board's space order. */
   position: number
@@ -178,7 +185,7 @@ export function createInitialState(input: NewGameInput): GameState {
       name: p.name,
       color,
       isBot: p.isBot ?? false,
-      lastTradeRound: null,
+      offers: {},
       money: config.startingMoney,
       position: 0,
       skipTurns: 0,

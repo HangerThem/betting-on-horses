@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { decideTrade } from './bot'
 import { newGame } from './engine'
 import type { GameState, TradeOffer, TradeSide } from './gameState'
-import { acceptTrade, counterTrade, declineTrade, proposeTrade, tradeProblem } from './trade'
+import {
+  acceptTrade,
+  counterTrade,
+  declineTrade,
+  offerSignature,
+  proposeTrade,
+  tradeProblem,
+} from './trade'
 
 function side(overrides: Partial<TradeSide> = {}): TradeSide {
   return { spaceIds: [], money: 0, cards: [], ...overrides }
@@ -192,13 +199,20 @@ describe('counterTrade', () => {
   })
 })
 
-describe('proposeTrade memory', () => {
-  it('records the round of the offer on the proposer', () => {
+describe('offer memory', () => {
+  it('records the round of the offer against its recipient', () => {
     const state = game()
     state.round = 7
     const next = proposeTrade(state, offer({ money: 100 }))
-    expect(next.players.p1.lastTradeRound).toBe(7)
-    expect(next.players.p2.lastTradeRound).toBeNull()
+    expect(next.players.p1.offers.p2).toEqual({ round: 7, declined: [] })
+    expect(next.players.p1.offers.p3).toBeUndefined()
+    expect(next.players.p2.offers).toEqual({})
+  })
+
+  it('remembers the terms that were declined, however they were listed', () => {
+    const terms = offer({ spaceIds: ['fantome'] }, { money: 100 })
+    const next = declineTrade(proposeTrade(game(), terms))
+    expect(next.players.p1.offers.p2.declined).toEqual([offerSignature(terms)])
   })
 })
 
