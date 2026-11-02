@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { financeCardMap } from '@/data/finance'
 import { fortuneCardMap } from '@/data/fortune'
+import { getSpace, type SpaceId } from '@/data/spaces'
 import {
   activePlayerId,
   cardToShow,
@@ -16,6 +17,7 @@ export function PlayersPanel({ state }: { state: GameState }) {
   const { t, text, money } = useI18n()
   const activeId = activePlayerId(state.phase)
   const winnerId = state.phase.type === 'gameOver' ? state.phase.winnerId : null
+  const { phase } = state
   const drawn = cardToShow(state)
 
   // What this player is in the middle of, when the board's centre is about them.
@@ -26,6 +28,9 @@ export function PlayersPanel({ state }: { state: GameState }) {
           ? fortuneCardMap.get(drawn.cardId)!
           : financeCardMap.get(drawn.cardId)!
       return t('players.drew', { card: text(card.title) })
+    }
+    if (phase.type === 'awaitingPurchase' && phase.playerId === id) {
+      return t('players.deciding', { space: text(getSpace(phase.spaceId as SpaceId).name) })
     }
     return null
   }

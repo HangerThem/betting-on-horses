@@ -31,6 +31,7 @@ import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
 import { spaceColor } from './spaceColor'
 import { CardDrawSheet } from './board/CardDrawSheet'
+import { PurchaseSheet } from './board/PurchaseSheet'
 import { RentCard } from './board/RentCard'
 import { Tile, type Side } from './board/Tile'
 import { Token } from './board/Token'
@@ -126,6 +127,7 @@ function centreFocus(
   positions: Record<PlayerId, number>,
   hasArrived: (id: PlayerId) => boolean,
 ): CentreFocus | null {
+  const { phase } = state
   const drawn = cardToShow(state)
   if (drawn) {
     // A card that moves its drawer shows as the token passes where it was drawn.
@@ -135,6 +137,15 @@ function centreFocus(
       key: `draw-${state.rng}`,
       spaceId: drawn.spaceId,
       sheet: <CardDrawSheet state={state} drawn={drawn} />,
+      blocking: true,
+    }
+  }
+  if (phase.type === 'awaitingPurchase') {
+    if (state.players[phase.playerId].isBot || !hasArrived(phase.playerId)) return null
+    return {
+      key: `buy-${phase.spaceId}`,
+      spaceId: phase.spaceId as SpaceId,
+      sheet: <PurchaseSheet state={state} phase={phase} />,
       blocking: true,
     }
   }

@@ -59,5 +59,17 @@ export function useTurnSteps(state: GameState): TurnSteps | null {
     }
   }
 
+  if (phase.type === 'awaitingPurchase') {
+    const space = spaceName(phase.spaceId as SpaceId)
+    const name = state.players[phase.playerId].name
+    return {
+      labels: [rolled, t('turn.movedTo', { space }), t('turn.buyOrAuction'), end],
+      step: CURRENT_STEP,
+      note: state.config.auctionOnDecline
+        ? t('turn.buyNote', { space, name })
+        : t('turn.buyNoteNoAuction', { space }),
+    }
+  }
+
   return null
 }

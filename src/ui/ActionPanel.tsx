@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { getSpace } from '@/data/spaces'
 import type { Text } from '@/i18n/text'
-import { ownableBuyPrice } from '@/game/engine'
 import {
   activePlayerId,
   cardToShow,
@@ -53,8 +52,8 @@ export function ActionPanel({ state }: { state: GameState }) {
     )
   }
 
-  // A drawn card comes first.
-  if (cardToShow(state)) return null
+  // A card comes first, and purchases happen in the board's centre.
+  if (cardToShow(state) || phase.type === 'awaitingPurchase') return null
 
   // A bot's move: nothing for anyone to press until it's done.
   const activeId = activePlayerId(phase)
@@ -77,26 +76,6 @@ export function ActionPanel({ state }: { state: GameState }) {
         <Button onClick={() => game.playHeldCard(phase.playerId)} variant="secondary">
           {t('action.useCard')}
         </Button>
-      </div>
-    )
-  }
-
-  if (phase.type === 'awaitingPurchase') {
-    const price = ownableBuyPrice(phase.spaceId)
-    const player = state.players[phase.playerId]
-    const name = spaceName(phase.spaceId, text)
-    return (
-      <div className={panel}>
-        <p className={title}>{t('action.purchaseTitle', { name })}</p>
-        <p className={subtitle}>{t('action.purchasePrice', { price: money(price) })}</p>
-        <div className="flex gap-2">
-          <Button onClick={() => game.buySpace(phase.playerId)} disabled={player.money < price}>
-            {t('action.buy')}
-          </Button>
-          <Button onClick={() => game.declinePurchase()} variant="secondary">
-            {t('action.decline')}
-          </Button>
-        </div>
       </div>
     )
   }
