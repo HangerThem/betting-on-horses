@@ -3,6 +3,8 @@ import { doublesThisTurn, MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
 import type { GameState, PlayerId } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { DieSlot } from '@/ui/board/DieSlot'
+import { LandingLine } from '@/ui/board/LandingLine'
+import type { MoveTrail } from '@/ui/board/moveTrail'
 import { DICE_PARK_MS } from '@/ui/motion'
 import { playerColor } from '@/ui/playerColors'
 
@@ -37,7 +39,15 @@ function Reveal({
 }
 
 /** Doubles in the board's centre: the rolled dice, the run so far, and what comes next. */
-export function DoublesStage({ state, playerId }: { state: GameState; playerId: PlayerId }) {
+export function DoublesStage({
+  state,
+  playerId,
+  trail,
+}: {
+  state: GameState
+  playerId: PlayerId
+  trail: MoveTrail
+}) {
   const { t, number } = useI18n()
   const count = doublesThisTurn(state)
   const out = count >= MAX_CONSECUTIVE_DOUBLES
@@ -74,7 +84,10 @@ export function DoublesStage({ state, playerId }: { state: GameState; playerId: 
           </span>
         ))}
       </span>
-      <Reveal order={2}>
+      <Reveal order={2} className="text-ink">
+        <LandingLine trail={trail} />
+      </Reveal>
+      <Reveal order={3}>
         <ul className="flex gap-2">
           {Array.from({ length: MAX_CONSECUTIVE_DOUBLES }, (_, i) => {
             const roll = state.turnRolls[i]
@@ -100,7 +113,7 @@ export function DoublesStage({ state, playerId }: { state: GameState; playerId: 
           })}
         </ul>
       </Reveal>
-      <Reveal order={3}>
+      <Reveal order={4}>
         <span className={`text-sm font-medium ${count === 1 ? 'text-ink' : tone.title}`}>
           {t(`doubles.${stage}.line`, { name })}
         </span>

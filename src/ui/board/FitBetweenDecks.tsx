@@ -4,7 +4,7 @@ import { centreFit, type Box } from './centreFit'
 // The centre's width at which the decks are at full size; they shrink with a smaller board.
 const FULL_SIZE_DECKS_AT = 600
 
-/** Keeps the board centre's text clear of the decks and the landing note, whatever its length and
+/** Keeps the board centre's text clear of the decks, whatever its length and
  * the board's size. */
 export function FitBetweenDecks({
   deckSize = 1,
@@ -52,17 +52,16 @@ export function FitBetweenDecks({
       area.style.setProperty('--deck-fit', deckFit)
     }
 
-    const { scale, x, y } = centreFit(
+    const { scale, y } = centreFit(
       { width: area.offsetWidth, height: area.offsetHeight },
       { width: el.offsetWidth, height: el.offsetHeight },
       settled.current.boxes,
-      [...board.querySelectorAll('[data-trail-note]')].map(inArea),
     )
-    el.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
+    el.style.transform = `translateY(${y}px) scale(${scale})`
   }
   const latest = useRef(measure)
 
-  // Every render, as a landing note can have come or gone.
+  // Every render, as the deck size can have changed.
   useLayoutEffect(() => {
     latest.current = measure
     measure()

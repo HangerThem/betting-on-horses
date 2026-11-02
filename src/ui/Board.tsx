@@ -42,6 +42,7 @@ import { DisqualifiedSheet } from './board/DisqualifiedSheet'
 import { PurchaseSheet } from './board/PurchaseSheet'
 import { DoublesStage } from './board/DoublesStage'
 import { FitBetweenDecks } from './board/FitBetweenDecks'
+import { LandingLine } from './board/LandingLine'
 import { moveTrail } from './board/moveTrail'
 import { TrailLayer } from './board/TrailLayer'
 import { RentCard } from './board/RentCard'
@@ -278,7 +279,9 @@ function TokenLayer({
 }
 
 // The doubles stage is tall, so the decks make way for it to stay full size.
-const STAGE_DECK_SIZE = 0.62
+const STAGE_DECK_SIZE = 0.52
+// A move adds the dice and the landing line under the title, so they make some way for that too.
+const MOVE_DECK_SIZE = 0.68
 
 const STABLE_RIPPLE_S = 0.12
 
@@ -492,7 +495,7 @@ export function Board({
             {state && stagePlayer ? (
               <motion.div key={`doubles-${doubles}`} className="relative z-10" exit={{ opacity: 0 }}>
                 <FitBetweenDecks deckSize={STAGE_DECK_SIZE}>
-                  <DoublesStage state={state} playerId={stagePlayer} />
+                  <DoublesStage state={state} playerId={stagePlayer} trail={trail!} />
                 </FitBetweenDecks>
               </motion.div>
             ) : shownContent ? (
@@ -516,7 +519,7 @@ export function Board({
                 className="relative z-10"
                 style={{ color: felt.label }}
               >
-                <FitBetweenDecks>
+                <FitBetweenDecks deckSize={trail ? MOVE_DECK_SIZE : 1}>
                   <div className="flex flex-col items-center gap-2">
                 <span className="type-stat">{t('app.gameName')}</span>
                 {state && (
@@ -533,6 +536,7 @@ export function Board({
                 <AnimatePresence>
 {state && rolledMove && diceAtRest && (
                   <motion.span
+                    key="dice"
                     className="flex items-start gap-3 overflow-visible"
                     initial={{ height: 0, marginTop: 0 }}
                     exit={{
@@ -560,6 +564,37 @@ export function Board({
                     />
                   </motion.span>
                 )}
+  {trail && diceAtRest && (
+                      <motion.span
+                        key="landing"
+                        className="block overflow-hidden"
+                        initial={{ height: 0, opacity: 0, marginTop: 0 }}
+                        animate={{
+                          height: 'auto',
+                          opacity: 1,
+                          marginTop: 8,
+                          transition: {
+                            default: { duration: DICE_PARK_MS / 1000, ease: 'easeInOut' },
+                            opacity: { delay: DICE_PARK_MS / 1000, duration: 0.25 },
+                          },
+                        }}
+                        exit={{
+                          height: 0,
+                          opacity: 0,
+                          marginTop: 0,
+                          transition: {
+                            default: {
+                              delay: DICE_FADE_MS / 1000,
+                              duration: DICE_PARK_MS / 1000,
+                              ease: 'easeInOut',
+                            },
+                            opacity: { duration: 0.15 },
+                          },
+                        }}
+                      >
+                        <LandingLine trail={trail} />
+                      </motion.span>
+                    )}
 </AnimatePresence>
                   </div>
                 </FitBetweenDecks>
