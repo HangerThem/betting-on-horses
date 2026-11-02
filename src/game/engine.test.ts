@@ -630,6 +630,90 @@ describe('endTurn', () => {
   })
 })
 
+function threeSeats(endingId: string, skips: Record<string, number>) {
+  const state = makeState({
+    players: [
+      { id: 'p1', name: 'Alice' },
+      { id: 'p2', name: 'Bob' },
+      { id: 'p3', name: 'Cara' },
+    ],
+  })
+  for (const [id, turns] of Object.entries(skips)) state.players[id].skipTurns = turns
+  state.phase = { type: 'awaitingEndTurn', playerId: endingId }
+  return state
+}
+
+describe('skipping turns', () => {
+  it('passes over a player with a turn to sit out and uses it up', () => {
+    const next = endTurn(threeSeats('p1', { p2: 1 }))
+
+    expect(next.phase).toEqual({ type: 'awaitingRoll', playerId: 'p3', doublesCount: 0 })
+    expect(next.players.p2.skipTurns).toBe(0)
+  })
+
+  it('makes a player sit out one turn per skip', () => {
+    const state = threeSeats('p1', { p2: 2 })
+
+    const afterFirst = endTurn(state)
+    expect(afterFirst.players.p2.skipTurns).toBe(1)
+
+    const afterThird = endTurn({
+      ...afterFirst,
+      phase: { type: 'awaitingEndTurn', playerId: 'p1' },
+    })
+    expect(afterThird.phase).toMatchObject({ playerId: 'p3' })
+    expect(afterThird.players.p2.skipTurns).toBe(0)
+
+    const afterFourth = endTurn({
+      ...afterThird,
+      phase: { type: 'awaitingEndTurn', playerId: 'p1' },
+    })
+    expect(afterFourth.phase).toMatchObject({ playerId: 'p2' })
+  })
+
+  it('starts a new round when the wrap happens while passing over a player', () => {
+    const next = endTurn(threeSeats('p3', { p1: 1 }))
+
+    expect(next.phase).toMatchObject({ playerId: 'p2' })
+    expect(next.round).toBe(2)
+  })
+
+  it('gives the turn straight back when everyone else is sitting out', () => {
+    const next = endTurn(threeSeats('p1', { p2: 1, p3: 1 }))
+
+    expect(next.phase).toMatchObject({ playerId: 'p1' })
+    expect(next.players.p2.skipTurns).toBe(0)
+    expect(next.players.p3.skipTurns).toBe(0)
+    expect(next.round).toBe(2)
+  })
+
+  it('counts laps around the table when players sit out several turns', () => {
+    const next = endTurn(threeSeats('p1', { p1: 1, p2: 2, p3: 2 }))
+
+    expect(next.phase).toMatchObject({ playerId: 'p1' })
+    expect(next.players.p1.skipTurns).toBe(0)
+    expect(next.players.p2.skipTurns).toBe(0)
+    expect(next.players.p3.skipTurns).toBe(0)
+    expect(next.round).toBe(3)
+  })
+
+  it('passes over a sitting-out player after a bankruptcy too', () => {
+    const state = threeSeats('p1', { p2: 1 })
+    state.phase = {
+      type: 'debt',
+      debtorId: 'p1',
+      creditorId: 'bank',
+      amount: 1,
+      resume: { type: 'awaitingEndTurn', playerId: 'p1' },
+    }
+
+    const next = declareBankruptcy(state)
+
+    expect(next.phase).toMatchObject({ playerId: 'p3' })
+    expect(next.players.p2.skipTurns).toBe(0)
+  })
+})
+
 describe('round tracking through bankruptcy', () => {
   const threePlayers = [
     { id: 'p1', name: 'A' },

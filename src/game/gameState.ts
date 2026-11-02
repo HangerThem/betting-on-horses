@@ -71,7 +71,7 @@ export interface PlayerState {
   disqualified: { turnsServed: number } | null
   /** Cards the player is holding (e.g. cancel-disqualification). Mutually exclusive with deck and discardPile. */
   heldCards: FortuneCardId[]
-  /** Turns left to sit out, from a fortune card. Decremented at the start of each of their turns. */
+  /** Turns left to sit out, from a fortune card. Decremented each time their turn is passed over. */
   skipTurns: number
 }
 

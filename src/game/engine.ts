@@ -104,16 +104,34 @@ function nextActivePlayer(
   throw new Error('No active players left')
 }
 
-/** The round after handing the turn from `fromPlayerId` to `toPlayerId`: a new round starts
- * each time play wraps back past the end of the turn order. Takes the order the hand-off was
- * decided against, since a bankruptcy removes the outgoing player from it. */
-function roundAfterHandOff(
+/** Hands the turn on from `fromPlayerId` to the next player in `state.turnOrder`, passing over
+ * anyone with turns to sit out (each pass serves one of them). A new round starts each time play
+ * wraps back past the end of the order. Takes the order the hand-off starts from, since a
+ * bankruptcy removes the outgoing player from `state.turnOrder`. */
+function handOffTurn(
   state: GameState,
   order: readonly PlayerId[],
   fromPlayerId: PlayerId,
-  toPlayerId: PlayerId,
-): number {
-  return order.indexOf(toPlayerId) <= order.indexOf(fromPlayerId) ? state.round + 1 : state.round
+): GameState {
+  const players = { ...state.players }
+  let round = state.round
+  let index = order.indexOf(fromPlayerId)
+  for (;;) {
+    const nextIndex = (index + 1) % order.length
+    if (nextIndex <= index) round++
+    index = nextIndex
+    const candidate = players[order[index]]
+    if (!state.turnOrder.includes(candidate.id)) continue
+    if (candidate.skipTurns === 0) {
+      return {
+        ...state,
+        players,
+        round,
+        phase: { type: 'awaitingRoll', playerId: candidate.id, doublesCount: 0 },
+      }
+    }
+    players[candidate.id] = { ...candidate, skipTurns: candidate.skipTurns - 1 }
+  }
 }
 
 /** What a turn resolves to once nothing interrupts it: go again on doubles, otherwise end it. */
@@ -636,7 +654,6 @@ export function declareBankruptcy(state: GameState): GameState {
         : { ownerId: creditorId, mortgaged: ownership[spaceId].mortgaged, raceLevel: 0 }
   }
 
-  const nextPlayerId = nextActivePlayer(state, debtorId, [debtorId])
   const players = { ...state.players, [debtorId]: { ...debtor, money: 0, heldCards: [] } }
   const turnOrder = state.turnOrder.filter((id) => id !== debtorId)
 
@@ -654,22 +671,12 @@ export function declareBankruptcy(state: GameState): GameState {
   if (turnOrder.length <= 1) {
     return { ...next, phase: { type: 'gameOver', winnerId: turnOrder[0] } }
   }
-  return {
-    ...next,
-    round: roundAfterHandOff(state, state.turnOrder, debtorId, nextPlayerId),
-    phase: { type: 'awaitingRoll', playerId: nextPlayerId, doublesCount: 0 },
-  }
+  return handOffTurn(next, state.turnOrder, debtorId)
 }
 
 export function endTurn(state: GameState): GameState {
   if (state.phase.type !== 'awaitingEndTurn') {
     throw new Error('Not awaiting end of turn')
   }
-  const { playerId } = state.phase
-  const nextPlayerId = nextActivePlayer(state, playerId, [])
-  return {
-    ...state,
-    round: roundAfterHandOff(state, state.turnOrder, playerId, nextPlayerId),
-    phase: { type: 'awaitingRoll', playerId: nextPlayerId, doublesCount: 0 },
-  }
+  return handOffTurn(state, state.turnOrder, state.phase.playerId)
 }
