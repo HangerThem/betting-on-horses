@@ -39,7 +39,7 @@ export function AuctionResultSheet({ state, result }: { state: GameState; result
   }, [waitsForClick, acknowledgeAuction])
 
   return (
-    <div className="flex w-full items-center justify-center gap-6 max-md:flex-col max-md:gap-3">
+    <div className="flex w-full items-center justify-center gap-6 phone:grid phone:flex-1 phone:grid-cols-[auto_minmax(0,1fr)] phone:grid-rows-[auto_auto_auto_1fr] phone:gap-3">
       <motion.div
         className="relative"
         animate={
@@ -56,34 +56,36 @@ export function AuctionResultSheet({ state, result }: { state: GameState; result
       </motion.div>
 
       <motion.div
-        className="flex w-72 shrink-0 flex-col gap-3 max-md:w-full"
+        className="flex w-72 shrink-0 flex-col gap-3 phone:contents"
         initial={{ opacity: 0, x: 12 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: IMPACT_S + 0.1, duration: 0.25 }}
       >
-        <span className="type-label text-felt-text">{t('auction.soldEyebrow')}</span>
-        <div className="flex items-center gap-3">
-          <Token name={winner.name} color={winner.color} size={TOKEN_SIZE.stage} active />
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate type-heading text-ink">
-              {t('auction.wins', { name: winner.name })}
-            </span>
-            <span className="truncate text-sm text-felt-text">
-              {t('auction.joins', { space, name: winner.name })}
+        <div className="flex flex-col gap-3 phone:min-w-0 phone:self-center">
+          <span className="type-label text-felt-text">{t('auction.soldEyebrow')}</span>
+          <div className="flex items-center gap-3">
+            <Token name={winner.name} color={winner.color} size={TOKEN_SIZE.stage} active />
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate type-heading text-ink phone:whitespace-normal">
+                {t('auction.wins', { name: winner.name })}
+              </span>
+              <span className="truncate text-sm text-felt-text phone:hidden">
+                {t('auction.joins', { space, name: winner.name })}
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <span className="type-stat text-ink">{number(result.amount)}</span>
+            <span className="text-sm text-felt-text">
+              {difference === 0
+                ? t('auction.atList')
+                : t(difference < 0 ? 'auction.underList' : 'auction.overList', {
+                    amount: money(Math.abs(difference)),
+                  })}
             </span>
           </div>
         </div>
-        <div className="flex items-baseline gap-3">
-          <span className="type-stat text-ink">{number(result.amount)}</span>
-          <span className="text-sm text-felt-text">
-            {difference === 0
-              ? t('auction.atList')
-              : t(difference < 0 ? 'auction.underList' : 'auction.overList', {
-                  amount: money(Math.abs(difference)),
-                })}
-          </span>
-        </div>
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-1.5 phone:col-span-2">
           {state.turnOrder.map((id) => {
             const player = state.players[id]
             const won = id === winner.id
@@ -96,7 +98,7 @@ export function AuctionResultSheet({ state, result }: { state: GameState; result
             )
           })}
         </ul>
-        <div className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-felt-deepest/50 p-3 text-sm text-ink">
+        <div className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-felt-deepest/50 p-3 text-sm text-ink phone:col-span-2">
           <div className="flex justify-between gap-3">
             <span>{t('auction.winnerCash', { name: winner.name })}</span>
             <span className="tabular-nums">
@@ -107,7 +109,12 @@ export function AuctionResultSheet({ state, result }: { state: GameState; result
           {setLine && <span className="text-xs text-felt-text">{setLine}</span>}
         </div>
         {waitsForClick && (
-          <Button size="large" cover="full" onClick={acknowledgeAuction}>
+          <Button
+            size="large"
+            cover="full"
+            className="phone:sticky phone:bottom-0 phone:col-span-2 phone:self-end"
+            onClick={acknowledgeAuction}
+          >
             {t('auction.backTo', { name: mover.name })}
           </Button>
         )}

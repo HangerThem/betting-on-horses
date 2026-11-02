@@ -94,7 +94,7 @@ export function PurchaseSheet({ state, phase }: { state: GameState; phase: Purch
 
   return (
     <motion.div
-      className="flex w-full items-center justify-center gap-6 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)] max-md:gap-3"
+      className="flex w-full items-center justify-center gap-6 phone:grid phone:flex-1 phone:grid-cols-[auto_minmax(0,1fr)] phone:content-start phone:gap-3"
       initial={{ opacity: 0, scale: 0.94 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.2 }}
@@ -102,7 +102,7 @@ export function PurchaseSheet({ state, phase }: { state: GameState; phase: Purch
       <CentreCard>
         <SpaceCard id={phase.spaceId} />
       </CentreCard>
-      <div className="flex w-64 shrink-0 flex-col gap-3 max-md:contents max-md:[&>*:not(:first-child)]:col-span-2">
+      <div className="flex w-64 shrink-0 flex-col gap-3 phone:contents phone:[&>*:not(:first-child)]:col-span-2">
         <div className="flex flex-col">
           <span className="type-label text-felt-text">{t('buy.eyebrow')}</span>
           <span className="truncate type-heading text-ink">{name}</span>

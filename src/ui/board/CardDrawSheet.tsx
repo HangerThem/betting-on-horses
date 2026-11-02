@@ -120,7 +120,7 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
   return (
     <div
       role="presentation"
-      className="flex w-fit items-center justify-center gap-7"
+      className={`flex w-fit items-center justify-center gap-7 ${turned ? 'phone:grid phone:w-full phone:flex-1 phone:grid-cols-[auto_minmax(0,1fr)] phone:grid-rows-[auto_auto_1fr] phone:gap-3' : 'phone:flex-1'}`}
       onMouseEnter={() => {
         heldRef.current = true
       }}
@@ -180,29 +180,38 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
 
       {turned && (
         <motion.div
-          className="flex w-60 shrink-0 flex-col gap-3"
+          className="flex w-60 shrink-0 flex-col gap-3 phone:contents"
           initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.25, delay: (CARD_FLIP_MS / 1000) * 0.6 }}
         >
-          <span className="type-label text-felt-text">
-            {t('draw.eyebrow', { deck: deckName, name: drawer.name })}
-          </span>
-          {drawn.amount === 0 ? (
-            <span className="type-heading text-ink">{title}</span>
-          ) : (
-            <span className={`type-stat ${drawn.amount > 0 ? 'text-gain' : 'text-loss'}`}>
-              {drawn.amount > 0 ? '+' : '−'}
-              {money(Math.abs(drawn.amount))}
+          <div className="flex flex-col gap-3 phone:min-w-0 phone:self-center">
+            <span className="type-label text-felt-text">
+              {t('draw.eyebrow', { deck: deckName, name: drawer.name })}
             </span>
-          )}
-          {outcome && <p className="text-sm text-ink">{outcome}</p>}
+            {drawn.amount === 0 ? (
+              <span className="type-heading text-ink">{title}</span>
+            ) : (
+              <span className={`type-stat ${drawn.amount > 0 ? 'text-gain' : 'text-loss'}`}>
+                {drawn.amount > 0 ? '+' : '−'}
+                {money(Math.abs(drawn.amount))}
+              </span>
+            )}
+            {outcome && <p className="text-sm text-ink">{outcome}</p>}
+          </div>
           {!isBot && (
-            <Button size="large" cover="full" onClick={dismiss}>
+            <Button
+              size="large"
+              cover="full"
+              className="phone:sticky phone:bottom-0 phone:order-last phone:col-span-2 phone:self-end"
+              onClick={dismiss}
+            >
               {t('draw.continue')}
             </Button>
           )}
-          <p className="text-xs text-felt-text">{t(kept ? 'draw.footKept' : 'draw.footDiscard')}</p>
+          <p className="text-xs text-felt-text phone:col-span-2">
+            {t(kept ? 'draw.footKept' : 'draw.footDiscard')}
+          </p>
         </motion.div>
       )}
     </div>
