@@ -4,10 +4,9 @@ import type { CoachId } from '@/data/coaches'
 import { FORTUNE_COLOR, type FortuneCardId } from '@/data/fortune'
 import { getSpace, type SpaceId, type SpaceType } from '@/data/spaces'
 import type { UtilityId } from '@/data/utilities'
-import { rentQuote } from '@/game/engine'
+import { cardToShow, rentQuote } from '@/game/engine'
 import {
   activePlayerId,
-  cardToShow,
   rentToConfirm,
   type GameState,
   type OwnableId,
@@ -121,19 +120,15 @@ interface CentreFocus {
   blocking: boolean
 }
 
-/** What the board's centre is about right now, once the tokens have got there: a card, a purchase,
- * an auction, or rent, in that order, since a card can lead to any of the others. */
+/** What the board's centre is about right now, once the tokens have got there. */
 function centreFocus(
   state: GameState,
-  positions: Record<PlayerId, number>,
   hasArrived: (id: PlayerId) => boolean,
 ): CentreFocus | null {
   const { phase } = state
   const drawn = cardToShow(state)
   if (drawn) {
-    // A card that moves its drawer shows as the token passes where it was drawn.
-    const atDraw = positions[drawn.playerId] === board.indexOf(drawn.spaceId)
-    if (!atDraw && !hasArrived(drawn.playerId)) return null
+    if (!hasArrived(drawn.playerId)) return null
     return {
       key: `draw-${state.rng}`,
       spaceId: drawn.spaceId,
@@ -257,7 +252,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
   const positions = useHoppingPositions(state, board.length)
   const diceAtRest = useDice((d) => d.status === 'idle')
   const hasArrived = (id: PlayerId) => positions[id] === state?.players[id].position
-  const focus = state && diceAtRest ? centreFocus(state, positions, hasArrived) : null
+  const focus = state && diceAtRest ? centreFocus(state, hasArrived) : null
   // A moment that's waiting on someone stays up; otherwise hovering a tile previews its card.
   const centerContent =
     focus?.sheet && (focus.blocking || !currentCard) ? focus.sheet : currentCard

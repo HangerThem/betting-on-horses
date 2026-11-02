@@ -7,9 +7,10 @@ import { horseMap, horses } from '@/data/horses'
 import { utilities, utilityMap } from '@/data/utilities'
 import { veterinaryMap } from '@/data/veterinaries'
 import {
-  acknowledgeCard,
   acknowledgeRent,
+  applyDrawnCard,
   buySpace,
+  cardToShow,
   declareBankruptcy,
   declinePurchase,
   endTurn,
@@ -23,7 +24,7 @@ import {
   unmortgageSpace,
   playHeldCard,
 } from './engine'
-import { cardToShow, createInitialState, rentToConfirm, type NewGameInput } from './gameState'
+import { createInitialState, rentToConfirm, type NewGameInput } from './gameState'
 
 function makeState(overrides: Partial<NewGameInput> = {}) {
   const input: NewGameInput = {
@@ -220,50 +221,68 @@ describe('rollForTurn', () => {
     expect(next.players.p1.money).toBe(state.players.p1.money - fee)
   })
 
-  it('draws and applies a finance card on landing', () => {
+  it('draws a finance card on landing, and plays it only once dismissed', () => {
     const state = makeState({ financeDeck: ['contribution'] })
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
 
-    const steps = board.indexOf('finance-1')
-    const next = rollForTurn(state, [steps])
+    const next = rollForTurn(state, [board.indexOf('finance-1')])
 
-    expect(next.players.p1.money).toBe(state.players.p1.money - 4000)
+    expect(next.phase.type).toBe('cardDrawn')
+    expect(next.players.p1.money).toBe(state.players.p1.money)
     expect(next.finance.deck).toHaveLength(0)
-    expect(next.lastDrawnCard).toMatchObject({ type: 'finance', cardId: 'contribution' })
+
+    expect(applyDrawnCard(next).players.p1.money).toBe(state.players.p1.money - 4000)
   })
 
-  it('clears lastDrawnCard at the start of a roll that lands on a plain space', () => {
-    const state = makeState()
-    state.lastDrawnCard = {
-      type: 'finance',
-      cardId: 'contribution',
-      playerId: 'p1',
-      spaceId: 'finance-1',
-      amount: 0,
-    }
-    state.players.p1.position = board.indexOf('free-parking') - 2
-    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
-
-    const next = rollForTurn(state, [2])
-
-    expect(next.lastDrawnCard).toBeNull()
-  })
-
-  it('draws a fortune card and chains into the space it moves the player to', () => {
+  it('moves a player only once their fortune card is dismissed, then resolves where they land', () => {
     const state = makeState({
       fortuneDeck: ['back-to-nearest-finance'],
       financeDeck: ['contribution'],
     })
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
 
-    const steps = board.indexOf('fortune-1')
-    const next = rollForTurn(state, [steps])
+    const drawn = rollForTurn(state, [board.indexOf('fortune-1')])
+    expect(drawn.players.p1.position).toBe(board.indexOf('fortune-1'))
+    expect(cardToShow(drawn)).toMatchObject({ type: 'fortune', cardId: 'back-to-nearest-finance' })
 
-    expect(next.players.p1.position).toBe(board.indexOf('finance-1'))
-    expect(next.players.p1.money).toBe(state.players.p1.money - 4000)
-    expect(next.finance.deck).toHaveLength(0)
-    expect(next.fortune.deck).toHaveLength(0)
-    expect(next.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p1' })
+    // It moves them onto a finance space, which draws in turn, and that waits too.
+    const moved = applyDrawnCard(drawn)
+    expect(moved.players.p1.position).toBe(board.indexOf('finance-1'))
+    expect(moved.players.p1.money).toBe(state.players.p1.money)
+    expect(cardToShow(moved)).toMatchObject({ type: 'finance', cardId: 'contribution' })
+
+    const done = applyDrawnCard(moved)
+    expect(done.players.p1.money).toBe(state.players.p1.money - 4000)
+    expect(done.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p1' })
+  })
+
+  it('offers the space a card moves the player to', () => {
+    const state = makeState({
+      ownableIds: ['fantome', 'gavora'],
+      fortuneDeck: ['coaching-course'],
+    })
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 2 }
+    state.ownership = {
+      ...state.ownership,
+      'coach-2': { ownerId: null, mortgaged: false, raceLevel: 0 },
+    }
+    state.players.p1.position = board.indexOf('fortune-1') - 3
+
+    const drawn = rollForTurn(state, [1, 2])
+    expect(applyDrawnCard(drawn).phase).toMatchObject({ type: 'awaitingPurchase', doublesCount: 0 })
+  })
+
+  it('rolls again after a card drawn on doubles', () => {
+    const state = makeState({ financeDeck: ['lottery-win'] })
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+
+    const drawn = rollForTurn(state, [1, 1])
+
+    expect(applyDrawnCard(drawn).phase).toEqual({
+      type: 'awaitingRoll',
+      playerId: 'p1',
+      doublesCount: 1,
+    })
   })
 
   it('enters debt instead of going negative when rent is unaffordable', () => {
@@ -678,9 +697,10 @@ function landingOnFinance() {
   return state
 }
 
-describe('recording a card draw', () => {
-  it('records who drew what, where, and what it paid', () => {
-    const next = rollForTurn(landingOnFinance(), [1, 1])
+describe('a drawn card waiting to be played', () => {
+  it('says who drew it, where, and what it will do', () => {
+    const state = landingOnFinance()
+    const next = rollForTurn(state, [1, 1])
 
     expect(cardToShow(next)).toEqual({
       type: 'finance',
@@ -688,27 +708,34 @@ describe('recording a card draw', () => {
       playerId: 'p1',
       spaceId: 'finance-1',
       amount: 1000,
+      after: {
+        money: state.players.p1.money + 1000,
+        position: board.indexOf('finance-1'),
+        disqualified: false,
+        skipTurns: 0,
+      },
     })
     expect(next.lastRoll).toEqual([1, 1])
   })
 
-  it('clears when shown, with no further effect', () => {
-    const drawn = rollForTurn(landingOnFinance(), [1, 1])
-    const next = acknowledgeCard(drawn)
-
-    expect(cardToShow(next)).toBeNull()
-    expect(next.players).toEqual(drawn.players)
+  it('goes away once played', () => {
+    expect(cardToShow(applyDrawnCard(rollForTurn(landingOnFinance(), [1, 1])))).toBeNull()
   })
 
-  it('still shows the card when it pushes the player into debt', () => {
+  it('leads to the debt only once played', () => {
     const state = makeState({ financeDeck: ['contribution'] })
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
     state.players.p1.money = 10
 
-    const next = rollForTurn(state, [1, 1])
+    const drawn = rollForTurn(state, [1, 1])
 
-    expect(next.phase.type).toBe('debt')
-    expect(cardToShow(next)).toMatchObject({ cardId: 'contribution', amount: -4000 })
+    expect(drawn.phase.type).toBe('cardDrawn')
+    expect(cardToShow(drawn)).toMatchObject({ cardId: 'contribution', amount: -4000 })
+    expect(applyDrawnCard(drawn).phase).toMatchObject({ type: 'debt', reason: { kind: 'card' } })
+  })
+
+  it('can only be played while one is waiting', () => {
+    expect(() => applyDrawnCard(makeState())).toThrow('No card is waiting to be played')
   })
 })
 

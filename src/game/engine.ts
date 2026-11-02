@@ -11,6 +11,7 @@ import {
   ownedBy,
   type GamePhase,
   type DebtReason,
+  type DeckCard,
   type GameState,
   type NewGameInput,
   type OwnableId,
@@ -195,17 +196,16 @@ function settleAmount(
 }
 
 /** Resolves whatever space the player is currently standing on: offers a purchase, charges
- * rent/fees, or draws and applies a card. Fortune cards that move the player chain into
- * another resolveLanding call, since Monopoly-style "advance to X" cards trigger X's effect. */
+ * rent/fees, or draws a card for `applyDrawnCard` to play out once it's been read. */
 function resolveLanding(
   state: GameState,
   playerId: PlayerId,
   diceTotal: number,
   resume: ResumePhase,
   doublesCount: number,
-  depth = 0,
+  chain = 0,
 ): Settlement {
-  if (depth > MAX_LANDING_CHAIN) return { state, interrupted: false }
+  if (chain > MAX_LANDING_CHAIN) return { state, interrupted: false }
 
   const player = state.players[playerId]
   const spaceId = board[player.position]
@@ -250,24 +250,91 @@ function resolveLanding(
       return chargePlayer(state, playerId, space.price, 'bank', resume, { kind: 'fee', spaceId })
     case 'finance': {
       const { cardId, state: drawn } = drawFinanceCard(state)
-      const { state: applied, amount } = applyFinanceCard(drawn, playerId, cardId)
-      const lastDrawnCard = { type: 'finance' as const, cardId, playerId, spaceId, amount }
-      return settleAmount({ ...applied, lastDrawnCard }, playerId, amount, resume)
+      const card = { type: 'finance' as const, cardId }
+      const phase = {
+        type: 'cardDrawn' as const,
+        playerId,
+        card,
+        diceTotal,
+        doublesCount,
+        resume,
+        chain,
+      }
+      return { state: { ...drawn, phase }, interrupted: true }
     }
     case 'fortune': {
-      const beforePosition = player.position
       const { cardId, state: drawn } = drawFortuneCard(state)
-      const { state: applied, amount } = applyFortuneCard(drawn, playerId, cardId)
-      const lastDrawnCard = { type: 'fortune' as const, cardId, playerId, spaceId, amount }
-      const settled = settleAmount({ ...applied, lastDrawnCard }, playerId, amount, resume)
-      if (settled.interrupted) return settled
-      if (settled.state.players[playerId].position !== beforePosition) {
-        return resolveLanding(settled.state, playerId, diceTotal, resume, doublesCount, depth + 1)
+      const card = { type: 'fortune' as const, cardId }
+      const phase = {
+        type: 'cardDrawn' as const,
+        playerId,
+        card,
+        diceTotal,
+        doublesCount,
+        resume,
+        chain,
       }
-      return settled
+      return { state: { ...drawn, phase }, interrupted: true }
     }
     default:
       return { state, interrupted: false }
+  }
+}
+
+type CardDrawnPhase = Extract<GamePhase, { type: 'cardDrawn' }>
+
+/** What the drawn card does to the state, before its net money is settled. */
+function playCard(state: GameState, { playerId, card }: CardDrawnPhase) {
+  return card.type === 'finance'
+    ? applyFinanceCard(state, playerId, card.cardId)
+    : applyFortuneCard(state, playerId, card.cardId)
+}
+
+/** Plays out the drawn card now that it's been dismissed. Cards that move the player then resolve
+ * where they land, since Monopoly-style "advance to X" cards trigger X's effect. */
+export function applyDrawnCard(state: GameState): GameState {
+  const { phase } = state
+  if (phase.type !== 'cardDrawn') throw new Error('No card is waiting to be played')
+  const { playerId, diceTotal, doublesCount, resume, chain } = phase
+  const { position } = state.players[playerId]
+
+  const { state: applied, amount } = playCard(state, phase)
+  const settled = settleAmount({ ...applied, phase: resume }, playerId, amount, resume)
+  if (settled.interrupted || settled.state.players[playerId].position === position) {
+    return settled.state
+  }
+  return resolveLanding(settled.state, playerId, diceTotal, resume, doublesCount, chain + 1).state
+}
+
+/** A card being read, and what it's going to do. */
+export type DrawnCard = DeckCard & {
+  playerId: PlayerId
+  /** The space it was drawn on. */
+  spaceId: SpaceId
+  /** Net money it will bring: positive gained, negative owed. */
+  amount: number
+  /** The player as the card will leave them, before any debt is settled. */
+  after: { money: number; position: number; disqualified: boolean; skipTurns: number }
+}
+
+export function cardToShow(state: GameState): DrawnCard | null {
+  const { phase } = state
+  if (phase.type !== 'cardDrawn') return null
+  const before = state.players[phase.playerId]
+  const { state: applied, amount } = playCard(state, phase)
+  const player = applied.players[phase.playerId]
+  const money = player.money + amount
+  return {
+    ...phase.card,
+    playerId: phase.playerId,
+    spaceId: board[before.position],
+    amount: money - before.money,
+    after: {
+      money,
+      position: player.position,
+      disqualified: player.disqualified !== null,
+      skipTurns: player.skipTurns,
+    },
   }
 }
 
@@ -433,7 +500,7 @@ export function rollForTurn(state: GameState, diceResults: readonly number[]): G
     throw new Error(`Cannot roll outside of awaitingRoll phase (current: ${state.phase.type})`)
   }
   const { playerId, doublesCount } = state.phase
-  state = { ...state, lastDrawnCard: null, lastRent: null, lastRoll: [...diceResults] }
+  state = { ...state, lastRent: null, lastRoll: [...diceResults] }
   const player = state.players[playerId]
   const diceTotal = diceResults.reduce((sum, value) => sum + value, 0)
   const isDoubles = diceResults.length === 2 && diceResults[0] === diceResults[1]
@@ -693,11 +760,6 @@ export function declareBankruptcy(state: GameState): GameState {
     return { ...next, phase: { type: 'gameOver', winnerId: turnOrder[0] } }
   }
   return handOffTurn(next, state.turnOrder, debtorId)
-}
-
-/** A drawn card has been shown. Its effect was applied on landing, so nothing else changes. */
-export function acknowledgeCard(state: GameState): GameState {
-  return { ...state, lastDrawnCard: null }
 }
 
 /** The payer has seen the rent they paid. The money moved on landing, so nothing else changes. */

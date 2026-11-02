@@ -1,7 +1,8 @@
 import { fortuneCardMap } from '@/data/fortune'
 import { financeCardMap } from '@/data/finance'
 import { getSpace, type SpaceId } from '@/data/spaces'
-import { cardToShow, rentToConfirm, type GameState } from '@/game/gameState'
+import { cardToShow } from '@/game/engine'
+import { rentToConfirm, type GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 
 export interface TurnSteps {
@@ -32,7 +33,7 @@ export function useTurnSteps(state: GameState): TurnSteps | null {
       drawn.type === 'fortune'
         ? fortuneCardMap.get(drawn.cardId)!
         : financeCardMap.get(drawn.cardId)!
-    const again = phase.type === 'awaitingRoll' && phase.doublesCount > 0
+    const again = phase.type === 'cardDrawn' && phase.resume.type === 'awaitingRoll'
     return {
       labels: [
         rolled,

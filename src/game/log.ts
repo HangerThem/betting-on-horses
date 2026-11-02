@@ -2,7 +2,7 @@ import { board } from '@/data/board'
 import type { FinanceCardId } from '@/data/finance'
 import type { FortuneCardId } from '@/data/fortune'
 import { getSpace, type SpaceId } from '@/data/spaces'
-import { drawDice, MAX_CONSECUTIVE_DOUBLES } from './engine'
+import { cardToShow, drawDice, MAX_CONSECUTIVE_DOUBLES } from './engine'
 import type { GameState, OwnableId, PlayerId, TradeOffer } from './gameState'
 
 /** One line of the table log. Facts only: the UI words them for the current language. */
@@ -85,44 +85,54 @@ function rollEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEv
 
   const events: LogEvent[] = []
   const raw = before.position + total
-  const landing = raw % board.length
   const bonus = raw >= board.length ? next.config.passStartBonus : 0
   if (bonus > 0) events.push({ type: 'passedStart', playerId, amount: bonus })
 
-  const rolledOnto = board[landing]
-  const own = next.ownership[rolledOnto as OwnableId]?.ownerId === playerId
-  events.push({ type: 'rolled', playerId, dice, spaceId: rolledOnto, own })
+  const spaceId = board[raw % board.length]
+  const own = next.ownership[spaceId as OwnableId]?.ownerId === playerId
+  events.push({ type: 'rolled', playerId, dice, spaceId, own })
+  return [...events, ...chargeEvents(prev, next, playerId)]
+}
 
-  // Whatever money isn't the bonus, rent or a fee came from the card.
-  const finalSpaceId = board[after.position]
-  const finalSpace = getSpace(finalSpaceId)
-  const ownerId = next.ownership[finalSpaceId as OwnableId]?.ownerId
-  const rent = ownerId && ownerId !== playerId ? Math.max(moneyChange(prev, next, ownerId), 0) : 0
-  const owing = next.phase.type === 'debt'
-  const fee = finalSpace.type === 'veterinary' && !owing ? finalSpace.price : 0
-  const cardAmount = moneyChange(prev, next, playerId) - bonus + rent + fee
-
-  const drawn = next.lastDrawnCard
+/** A card being played out: what it did, then whatever its move led to. */
+function cardEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEvent[] {
+  const events: LogEvent[] = []
+  const drawn = cardToShow(prev)
   if (drawn?.type === 'finance') {
-    const { cardId } = drawn
-    events.push({ type: 'card', playerId, deck: 'finance', cardId, amount: cardAmount })
+    const { cardId, amount } = drawn
+    events.push({ type: 'card', playerId, deck: 'finance', cardId, amount })
   } else if (drawn?.type === 'fortune') {
-    const { cardId } = drawn
-    events.push({ type: 'card', playerId, deck: 'fortune', cardId, amount: cardAmount })
+    const { cardId, amount } = drawn
+    events.push({ type: 'card', playerId, deck: 'fortune', cardId, amount })
   }
 
-  if (after.disqualified) events.push({ type: 'disqualified', playerId })
-  else if (after.position !== landing) {
-    events.push({ type: 'moved', playerId, spaceId: finalSpaceId })
+  const after = next.players[playerId]
+  if (after.disqualified && !prev.players[playerId].disqualified) {
+    events.push({ type: 'disqualified', playerId })
+  } else if (after.position !== prev.players[playerId].position) {
+    events.push({ type: 'moved', playerId, spaceId: board[after.position] })
   }
+  return [...events, ...chargeEvents(prev, next, playerId)]
+}
 
-  if (rent > 0 && ownerId) {
-    events.push({ type: 'paidRent', playerId, toId: ownerId, spaceId: finalSpaceId, amount: rent })
-  }
-  if (fee > 0) events.push({ type: 'paidFee', playerId, spaceId: finalSpaceId, amount: fee })
+/** What landing cost: rent and who got it, a fee, or a debt where that couldn't be paid. */
+function chargeEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEvent[] {
+  const events: LogEvent[] = []
+  const spaceId = board[next.players[playerId].position]
+  const space = getSpace(spaceId)
+  const ownerId = next.ownership[spaceId as OwnableId]?.ownerId
+
   if (next.phase.type === 'debt') {
     const { debtorId, creditorId, amount } = next.phase
     events.push({ type: 'owes', playerId: debtorId, toId: creditorId, amount })
+    return events
+  }
+  if (ownerId && ownerId !== playerId) {
+    const amount = Math.max(moneyChange(prev, next, ownerId), 0)
+    if (amount > 0) events.push({ type: 'paidRent', playerId, toId: ownerId, spaceId, amount })
+  }
+  if (space.type === 'veterinary') {
+    events.push({ type: 'paidFee', playerId, spaceId, amount: space.price })
   }
   return events
 }
@@ -155,6 +165,11 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
       }
       break
     }
+    case 'cardDrawn':
+      if (next.phase !== phase) {
+        events.push(...cardEvents(prev, next, phase.playerId))
+      }
+      break
     case 'awaitingPurchase': {
       const { playerId, spaceId } = phase
       if (next.ownership[spaceId].ownerId === playerId) {

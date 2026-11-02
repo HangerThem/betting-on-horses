@@ -2,13 +2,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { financeCardMap } from '@/data/finance'
 import { fortuneCardMap } from '@/data/fortune'
 import { getSpace, type SpaceId } from '@/data/spaces'
-import {
-  activePlayerId,
-  cardToShow,
-  ownedBy,
-  type GameState,
-  type PlayerId,
-} from '@/game/gameState'
+import { activePlayerId, ownedBy, type GameState, type PlayerId } from '@/game/gameState'
+import { cardToShow } from '@/game/engine'
 import { useI18n } from '@/i18n/useI18n'
 import { playerColor } from './playerColors'
 import { Money } from './feedback/Money'

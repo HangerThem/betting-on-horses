@@ -1,4 +1,5 @@
-import { activePlayerId, cardToShow, rentToConfirm, type GameState } from '@/game/gameState'
+import { activePlayerId, rentToConfirm, type GameState } from '@/game/gameState'
+import { cardToShow } from '@/game/engine'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { DebtDialog } from '@/ui/debt/DebtDialog'

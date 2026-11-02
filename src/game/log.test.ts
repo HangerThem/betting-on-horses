@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { board } from '@/data/board'
 import {
+  applyDrawnCard,
   buySpace,
   declinePurchase,
   drawDice,
@@ -151,6 +153,30 @@ describe('describeTransition', () => {
     expect(describeTransition(offered, counterTrade(offered, counter))).toEqual([
       { type: 'tradeCountered', playerId: 'p2', offer: counter },
     ])
+  })
+
+  it('reports a card when it is played, not when it is drawn', () => {
+    const state = game()
+    state.finance.deck = ['lottery-win']
+    const drawn = rollForTurn(state, [1, 1])
+    expect(describeTransition(state, { ...drawn, rng: state.rng })).toEqual([])
+
+    expect(describeTransition(drawn, applyDrawnCard(drawn))).toEqual([
+      { type: 'card', playerId: 'p1', deck: 'finance', cardId: 'lottery-win', amount: 1000 },
+    ])
+  })
+
+  it('reports where a card moved the player', () => {
+    const state = game()
+    state.fortune.deck = ['back-three-spaces']
+    state.players.p1.position = board.indexOf('fortune-1') - 2
+    const drawn = rollForTurn(state, [1, 1])
+
+    expect(describeTransition(drawn, applyDrawnCard(drawn))).toContainEqual({
+      type: 'moved',
+      playerId: 'p1',
+      spaceId: board[board.indexOf('fortune-1') - 3],
+    })
   })
 
   it('reports nothing for a move that changes nothing', () => {

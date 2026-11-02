@@ -39,6 +39,18 @@ export type GamePhase =
       raised?: RaisedCash[]
     }
   | { type: 'awaitingEndTurn'; playerId: PlayerId }
+  /** A card has been drawn and is being read. Nothing it does has happened yet: that waits for
+   * `applyDrawnCard`, once it's been dismissed. */
+  | {
+      type: 'cardDrawn'
+      playerId: PlayerId
+      card: DeckCard
+      diceTotal: number
+      doublesCount: number
+      resume: ResumePhase
+      /** How many cards in a row have sent this player on to another one. */
+      chain: number
+    }
   /** A trade offer waiting on its recipient (see game/trade.ts). A debtor can trade too, to raise
    * cash, and then returns to the debt. */
   | { type: 'trade'; offer: TradeOffer; resume: ResumePhase | DebtPhase }
@@ -123,21 +135,10 @@ export interface DeckState<TId> {
   discardPile: TId[]
 }
 
-/** Display-only record of the most recent finance/fortune draw, so the UI can show what actually
- * happened. The effect has already been applied; it stays until it's been shown, and clears with
- * the next roll. */
-export type LastDrawnCard =
-  | ({ type: 'finance'; cardId: FinanceCardId } & DrawDetails)
-  | ({ type: 'fortune'; cardId: FortuneCardId } & DrawDetails)
-  | null
-
-interface DrawDetails {
-  playerId: PlayerId
-  /** The space the card was drawn on. */
-  spaceId: SpaceId
-  /** Net money for the drawer: positive from the bank, negative owed to it. */
-  amount: number
-}
+/** A card from either deck. */
+export type DeckCard =
+  | { type: 'finance'; cardId: FinanceCardId }
+  | { type: 'fortune'; cardId: FortuneCardId }
 
 /** Display-only record of rent just taken on landing, so the UI can show what it was. The money
  * has already moved; a person confirms it before moving on, and it clears with the next roll or
@@ -163,7 +164,6 @@ export interface GameState {
   fortune: DeckState<FortuneCardId>
   finance: DeckState<FinanceCardId>
   phase: GamePhase
-  lastDrawnCard: LastDrawnCard
   lastRent: RentPayment | null
   /** The dice of the latest roll, display-only. */
   lastRoll: readonly number[] | null
@@ -218,7 +218,6 @@ export function createInitialState(input: NewGameInput): GameState {
     fortune: { deck: [...fortuneDeck], discardPile: [] },
     finance: { deck: [...financeDeck], discardPile: [] },
     phase: { type: 'lobby' },
-    lastDrawnCard: null,
     lastRent: null,
     lastRoll: null,
   }
@@ -228,12 +227,6 @@ export function ownedBy(state: GameState, playerId: PlayerId): OwnableId[] {
   return (Object.keys(state.ownership) as OwnableId[]).filter(
     (id) => state.ownership[id].ownerId === playerId,
   )
-}
-
-/** A drawn card still to be shown before the game goes on, whoever drew it. */
-export function cardToShow(state: GameState): NonNullable<LastDrawnCard> | null {
-  // Saves from before draws carried their details can't be shown as a draw.
-  return state.lastDrawnCard?.playerId ? state.lastDrawnCard : null
 }
 
 /** Rent the player the game is waiting on still has to confirm. Bots don't confirm anything. */
@@ -249,6 +242,7 @@ export function activePlayerId(phase: GamePhase): PlayerId | null {
     case 'awaitingRoll':
     case 'awaitingPurchase':
     case 'awaitingEndTurn':
+    case 'cardDrawn':
       return phase.playerId
     case 'auction':
       return phase.currentBidderId

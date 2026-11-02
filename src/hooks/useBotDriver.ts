@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { board } from '@/data/board'
 import { decideBotCommand } from '@/game/bot'
-import { nextDice } from '@/game/engine'
-import { activePlayerId, cardToShow, type GameState } from '@/game/gameState'
+import { cardToShow, nextDice } from '@/game/engine'
+import { activePlayerId, type GameState } from '@/game/gameState'
 import { useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
 import { BOT_THINK_MS, TOKEN_HOP_MS } from '@/ui/motion'
@@ -43,7 +43,7 @@ export function useBotDriver() {
       shown.current = state
     }
 
-    // A drawn card has to be shown first; the sheet says when it's done.
+    // A drawn card has to be shown first; the sheet plays it when it's done.
     if (cardToShow(state)) return
 
     const activeId = activePlayerId(state.phase)

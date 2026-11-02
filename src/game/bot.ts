@@ -9,6 +9,7 @@ import {
   temperamentOf,
 } from './botValue'
 import {
+  applyDrawnCard,
   buySpace,
   declareBankruptcy,
   declinePurchase,
@@ -213,6 +214,7 @@ export type BotCommand =
   | { type: 'acceptTrade' }
   | { type: 'declineTrade' }
   | { type: 'endTurn' }
+  | { type: 'playDrawnCard' }
 
 /** What the player the game is waiting on would do now, if a bot were playing them. Null when
  * the game isn't waiting on anyone. */
@@ -222,6 +224,9 @@ export function decideBotCommand(state: GameState): BotCommand | null {
     case 'lobby':
     case 'gameOver':
       return null
+
+    case 'cardDrawn':
+      return { type: 'playDrawnCard' }
 
     case 'awaitingRoll':
       return shouldPlayHeldCard(state, phase.playerId)
@@ -304,5 +309,7 @@ export function applyBotCommand(state: GameState, command: BotCommand): GameStat
       return declineTrade(state)
     case 'endTurn':
       return endTurn(state)
+    case 'playDrawnCard':
+      return applyDrawnCard(state)
   }
 }

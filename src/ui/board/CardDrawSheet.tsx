@@ -5,7 +5,8 @@ import { fortuneCardMap } from '@/data/fortune'
 import { board } from '@/data/board'
 import { getSpace } from '@/data/spaces'
 import { renderCardText } from '@/game/cardText'
-import type { GameState, LastDrawnCard } from '@/game/gameState'
+import type { DrawnCard } from '@/game/engine'
+import type { GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { FinanceCardBack, FinanceCardFace } from '@/ui/cards/FinanceCard'
@@ -17,7 +18,7 @@ import { BOT_CARD_TURN_MS, CARD_FLIP_MS, cardReadingMs } from '@/ui/motion'
 const TICK_MS = 50
 const hidden = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as const
 
-function useCardWords(drawn: NonNullable<LastDrawnCard>): number {
+function useCardWords(drawn: DrawnCard): number {
   const { language } = useI18n()
   const parts = (() => {
     if (drawn.type === 'fortune') {
@@ -31,45 +32,38 @@ function useCardWords(drawn: NonNullable<LastDrawnCard>): number {
   return parts.join(' ').split(/\s+/).length
 }
 
-/** What the card did, in words, now that it's been applied. */
-function useOutcome(state: GameState, drawn: NonNullable<LastDrawnCard>) {
+/** What the card is about to do, in words. */
+function useOutcome(state: GameState, drawn: DrawnCard) {
   const { t, text, number } = useI18n()
-  const player = state.players[drawn.playerId]
-  const name = player.name
-  const cash = number(player.money)
+  const name = state.players[drawn.playerId].name
   const fortune = drawn.type === 'fortune' ? fortuneCardMap.get(drawn.cardId)! : null
+  const { after } = drawn
+  const parts: string[] = []
 
-  if (drawn.amount > 0) return t('draw.paidByBank', { name, cash })
-  if (drawn.amount < 0) {
-    return state.phase.type === 'debt'
-      ? t('draw.cantPay', { name })
-      : t('draw.paidToBank', { name, cash })
+  if (after.money < 0) parts.push(t('draw.cantPay', { name }))
+  else if (drawn.amount > 0) parts.push(t('draw.paidByBank', { name, cash: number(after.money) }))
+  else if (drawn.amount < 0) parts.push(t('draw.paidToBank', { name, cash: number(after.money) }))
+
+  if (fortune?.keep) parts.push(t('draw.kept', { name }))
+  if (after.disqualified) parts.push(t('draw.disqualified', { name }))
+  else if (board[after.position] !== drawn.spaceId) {
+    parts.push(t('draw.moved', { name, space: text(getSpace(board[after.position]).name) }))
   }
-  if (fortune?.keep) return t('draw.kept', { name })
-  if (player.disqualified) return t('draw.disqualified', { name })
   if (fortune?.effects.some((effect) => effect.type === 'skip-turns')) {
-    return t('draw.skips', { name, count: player.skipTurns })
+    parts.push(t('draw.skips', { name, count: after.skipTurns }))
   }
-  if (board[player.position] !== drawn.spaceId) {
-    return t('draw.moved', { name, space: text(getSpace(board[player.position]).name) })
-  }
-  return ''
+  return parts.join(' ')
 }
 
 /**
  * A drawn card. It arrives face down; turning it over slides it left and tilts it, and what it
- * did appears beside it. A person turns it and carries on with clicks. A bot "clicks" by itself
+ * will do appears beside it. That happens once it's dismissed, not before. A person turns it and
+ * carries on with clicks. A bot "clicks" by itself
  * and leaves the card up just long enough to read: hovering holds it, a click dismisses it.
  */
-export function CardDrawSheet({
-  state,
-  drawn,
-}: {
-  state: GameState
-  drawn: NonNullable<LastDrawnCard>
-}) {
+export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: DrawnCard }) {
   const { t, text, money } = useI18n()
-  const acknowledgeCard = useGame((s) => s.acknowledgeCard)
+  const applyDrawnCard = useGame((s) => s.applyDrawnCard)
   const words = useCardWords(drawn)
   const outcome = useOutcome(state, drawn)
   const drawer = state.players[drawn.playerId]
@@ -93,8 +87,8 @@ export function CardDrawSheet({
   }, [isBot, turned, held])
 
   useEffect(() => {
-    if (isBot && elapsed >= readingMs) acknowledgeCard()
-  }, [isBot, elapsed, readingMs, acknowledgeCard])
+    if (isBot && elapsed >= readingMs) applyDrawnCard()
+  }, [isBot, elapsed, readingMs, applyDrawnCard])
 
   const isFortune = drawn.type === 'fortune'
   const deckName = text(getSpace(isFortune ? 'fortune-1' : 'finance-1').name)
@@ -127,7 +121,7 @@ export function CardDrawSheet({
           style={{ perspective: 1200 }}
           onClick={() => {
             if (!turned) setTurned(true)
-            else if (isBot) acknowledgeCard()
+            else if (isBot) applyDrawnCard()
           }}
         >
           <CentreCard>
@@ -184,7 +178,7 @@ export function CardDrawSheet({
           )}
           {outcome && <p className="text-sm text-ink">{outcome}</p>}
           {!isBot && (
-            <Button size="large" cover="full" onClick={acknowledgeCard}>
+            <Button size="large" cover="full" onClick={applyDrawnCard}>
               {t('draw.continue')}
             </Button>
           )}

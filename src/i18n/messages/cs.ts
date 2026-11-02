@@ -226,8 +226,8 @@ export const cs = {
 
   'draw.turnOver': 'Kliknutím otočíš',
   'draw.eyebrow': '{deck} · táhne {name}',
-  'draw.paidByBank': 'Platí banka. {name} má nyní {cash}.',
-  'draw.paidToBank': 'Zaplaceno bance. {name} má nyní {cash}.',
+  'draw.paidByBank': 'Platí banka. {name} bude mít {cash}.',
+  'draw.paidToBank': 'Platí se bance. {name} bude mít {cash}.',
   'draw.cantPay': '{name} na to nemá, otevře se přehled dluhu.',
   'draw.kept': '{name} si kartu nechává, dokud ji nepoužije.',
   'draw.disqualified': '{name} dostává distanc.',
