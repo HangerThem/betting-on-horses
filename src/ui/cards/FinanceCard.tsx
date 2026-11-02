@@ -13,7 +13,8 @@ export function FinanceCardBack() {
   )
 }
 
-export function FinanceCard({ financeCardId }: { financeCardId: FinanceCardId }) {
+/** The face of a finance card, on its own. */
+export function FinanceCardFace({ financeCardId }: { financeCardId: FinanceCardId }) {
   const finance = financeCardMap.get(financeCardId)
 
   if (!finance) {
@@ -23,39 +24,39 @@ export function FinanceCard({ financeCardId }: { financeCardId: FinanceCardId })
   const { text, language, t } = useI18n()
 
   return (
-    <DoubleSidedCard
-      initiallyFlipped={true}
-      front={
-        <Card color={FINANCE_COLOR}>
-          <img
-            src="coins.svg"
-            alt={t('finance.imgAlt')}
-            className="absolute h-48 w-48 opacity-10"
-          />
-          <h3 className="mb-2 font-katari text-2xl font-semibold">{text(finance.title)}</h3>
-          {'text' in finance ? (
-            <p
-              className="text-center text-lg"
+    <Card color={FINANCE_COLOR}>
+      <img src="coins.svg" alt={t('finance.imgAlt')} className="absolute h-48 w-48 opacity-10" />
+      <h3 className="mb-2 font-katari text-2xl font-semibold">{text(finance.title)}</h3>
+      {'text' in finance ? (
+        <p
+          className="text-center text-lg"
+          dangerouslySetInnerHTML={{
+            __html: renderText(renderCardText(finance, language), language),
+          }}
+        />
+      ) : (
+        finance.actions.map((action) => (
+          <div
+            key={finance.id + '-action-' + action.text.en}
+            className="flex justify-between space-y-4"
+          >
+            <span
               dangerouslySetInnerHTML={{
-                __html: renderText(renderCardText(finance, language), language),
+                __html: renderText(renderCardText(action, language), language),
               }}
             />
-          ) : (
-            finance.actions.map((action) => (
-              <div
-                key={finance.id + '-action-' + action.text.en}
-                className="flex justify-between space-y-4"
-              >
-                <span
-                  dangerouslySetInnerHTML={{
-                    __html: renderText(renderCardText(action, language), language),
-                  }}
-                />
-              </div>
-            ))
-          )}
-        </Card>
-      }
+          </div>
+        ))
+      )}
+    </Card>
+  )
+}
+
+export function FinanceCard({ financeCardId }: { financeCardId: FinanceCardId }) {
+  return (
+    <DoubleSidedCard
+      initiallyFlipped={true}
+      front={<FinanceCardFace financeCardId={financeCardId} />}
       back={<FinanceCardBack />}
     />
   )

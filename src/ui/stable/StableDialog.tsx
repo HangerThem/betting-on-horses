@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { coaches, type CoachId } from '@/data/coaches'
+import { coaches } from '@/data/coaches'
 import { horseMap, horses, type HorseId } from '@/data/horses'
 import { getSpace, type SpaceId } from '@/data/spaces'
 import { stables } from '@/data/stables'
-import { utilities, type UtilityId } from '@/data/utilities'
+import { utilities } from '@/data/utilities'
 import { raisableCash } from '@/game/assets'
 import { mortgageValue, rentQuote, unmortgageCost } from '@/game/engine'
 import {
@@ -19,9 +19,7 @@ import { horseRent, ownsStable, preparationRefund, seasonalRacePreparationPrice 
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { Token } from '@/ui/board/Token'
-import { CoachCard } from '@/ui/cards/CoachCard'
-import { HorseCard } from '@/ui/cards/HorseCard'
-import { UtilityCard } from '@/ui/cards/UtilityCard'
+import { SpaceCard } from '@/ui/cards/SpaceCard'
 import { Button } from '@/ui/inputs/Button'
 import { spaceColor } from '@/ui/spaceColor'
 import { tradingPlayerId } from '@/ui/trade/tradeText'
@@ -149,13 +147,6 @@ function GroupTitle({ color, title }: { color: string; title: string }) {
       <span className="font-semibold text-ink">{title}</span>
     </>
   )
-}
-
-function SpaceCard({ id }: { id: OwnableId }) {
-  const space = getSpace(id as SpaceId)
-  if (space.type === 'horse') return <HorseCard horseId={id as HorseId} />
-  if (space.type === 'coach') return <CoachCard coachId={id as CoachId} />
-  return <UtilityCard utilityId={id as UtilityId} />
 }
 
 // What the selected space's main action would do.
