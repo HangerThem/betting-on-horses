@@ -27,6 +27,7 @@ import { previewFinanceCardId } from '@/game/finance'
 import { previewFortuneCardId } from '@/game/fortune'
 import { playerColor } from './playerColors'
 import { useDice } from '@/store/dice'
+import { useControllers } from '@/store/controllers'
 import { useGame } from '@/store/game'
 import { useSkin } from '@/store/skin'
 import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
@@ -46,15 +47,14 @@ import { LandingLine } from './board/LandingLine'
 import { moveTrail } from './board/moveTrail'
 import { TrailLayer } from './board/TrailLayer'
 import { RentCard } from './board/RentCard'
+import { GRID_SIZE, position, SPACES_PER_SIDE } from './board/boardGrid'
+import { InspectLabel } from './board/InspectLabel'
 import { Tile, type Side } from './board/Tile'
 import { TOKEN_SIZE } from './board/tokenSizes'
 import { Token } from './board/Token'
 import { useHoppingPositions } from './board/hops'
 import { HoppingToken } from './board/HoppingToken'
 
-const SPACES_PER_SIDE = board.length / 4
-// A side's spaces plus the corner that starts the next side.
-const GRID_SIZE = SPACES_PER_SIDE + 1
 const CORNER_SIZE = '1.6fr'
 const GRID_TEMPLATE = `${CORNER_SIZE} repeat(${GRID_SIZE - 2}, 1fr) ${CORNER_SIZE}`
 
@@ -69,25 +69,6 @@ const OUTER_CORNER: Record<Side, string> = {
   left: 'rounded-bl-[1.375rem]',
   top: 'rounded-tl-[1.375rem]',
   right: 'rounded-tr-[1.375rem]',
-}
-
-// Places a board index on the grid, starting at the bottom-right corner and moving
-// clockwise: left along the bottom, up the left side, right along the top, down the right.
-function position(index: number): { row: number; column: number; side: Side } {
-  const side = Math.floor(index / SPACES_PER_SIDE)
-  const step = index % SPACES_PER_SIDE
-  const last = GRID_SIZE
-
-  switch (side) {
-    case 0:
-      return { row: last, column: last - step, side: 'bottom' }
-    case 1:
-      return { row: last - step, column: 1, side: 'left' }
-    case 2:
-      return { row: 1, column: 1 + step, side: 'top' }
-    default:
-      return { row: 1 + step, column: last, side: 'right' }
-  }
 }
 
 const TYPE_CARD_MAP: Record<
@@ -338,6 +319,9 @@ export function Board({
   const feltId = useSkin((s) => s.felt)
 
   const felt = feltMap.get(feltId) ?? feltMap.get(defaultFeltSkinId)!
+  const inspect = useControllers((s) => (preview ? null : s.inspect))
+  const inspectCard = useControllers((s) => !preview && s.inspectCard)
+  const previewCard = inspect && inspectCard ? getCard(inspect) : currentCard
 
   // Where tokens are drawn: hopping toward the engine's positions, one tile at a time.
   // They set off once the dice are out of the way, to give the way there a moment to read.
@@ -367,7 +351,7 @@ export function Board({
   const focus = state && diceAtRest && !preview ? centreFocus(state, hasArrived) : null
   // A moment that's waiting on someone stays up; otherwise hovering a tile previews its card.
   const centerContent =
-    focus?.sheet && (focus.blocking || !currentCard) ? focus.sheet : currentCard
+    focus?.sheet && (focus.blocking || !previewCard) ? focus.sheet : previewCard
   const trail = state && !preview && !focus ? moveTrail(state, positions) : null
   const inPlayId = state && !preview && !trail && spaceInPlay(state, positions)
   // A card's move has no dice of its own to show.
@@ -422,7 +406,7 @@ export function Board({
           return (
             <div
               key={id}
-              className={`[container-type:size] relative overflow-hidden rounded-md transition-[box-shadow,scale] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''} ${focus?.spaceId === id ? 'z-10 scale-115 shadow-[0_0_0_2px_var(--color-card)]' : ''} ${trail?.destination === index ? 'z-10 scale-110' : ''}`}
+              className={`[container-type:size] relative overflow-hidden rounded-md transition-[box-shadow,scale] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''} ${focus?.spaceId === id ? 'z-10 scale-115 shadow-[0_0_0_2px_var(--color-card)]' : ''} ${trail?.destination === index ? 'z-10 scale-110' : ''} ${inspect === id ? 'z-10 scale-110 shadow-[0_0_0_3px_var(--color-accent)]' : ''}`}
               style={{
                 gridRow: row,
                 gridColumn: column,
@@ -502,6 +486,7 @@ export function Board({
               <motion.div
                 key={focus?.key ?? 'card'}
                 className="relative z-10"
+                data-pad-scope={focus?.blocking && shownContent === focus.sheet ? true : undefined}
                 initial={{ opacity: 0, scale: 0.92 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.92 }}
@@ -612,6 +597,7 @@ export function Board({
         />
       )}
       {state && <TokenLayer state={state} positions={positions} />}
+      {state && inspect && <InspectLabel state={state} spaceId={inspect} template={GRID_TEMPLATE} />}
     </div>
   )
 }
