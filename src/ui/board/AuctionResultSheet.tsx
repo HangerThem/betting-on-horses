@@ -39,7 +39,7 @@ export function AuctionResultSheet({ state, result }: { state: GameState; result
   }, [waitsForClick, acknowledgeAuction])
 
   return (
-    <div className="flex w-full items-center justify-center gap-6">
+    <div className="flex w-full items-center justify-center gap-6 max-md:flex-col max-md:gap-3">
       <motion.div
         className="relative"
         animate={
@@ -56,7 +56,7 @@ export function AuctionResultSheet({ state, result }: { state: GameState; result
       </motion.div>
 
       <motion.div
-        className="flex w-72 shrink-0 flex-col gap-3"
+        className="flex w-72 shrink-0 flex-col gap-3 max-md:w-full"
         initial={{ opacity: 0, x: 12 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: IMPACT_S + 0.1, duration: 0.25 }}

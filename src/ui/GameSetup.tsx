@@ -73,7 +73,9 @@ export function GameSetup() {
   ])
   const [houseRules, setHouseRules] = useState(DEFAULT_RULES_CONFIG)
   const [seed, setSeed] = useState<number | null>(null)
-  const [houseRulesOpen, setHouseRulesOpen] = useState(true)
+  const [houseRulesOpen, setHouseRulesOpen] = useState(
+    () => !window.matchMedia('(max-width: 767px)').matches,
+  )
 
   const addPlayer = () => {
     if (players.length >= MAX_PLAYERS) return
@@ -121,7 +123,7 @@ export function GameSetup() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-      <Panel className="gap-5 rounded-3xl p-7 shadow-2xl shadow-black/40">
+      <Panel className="gap-5 rounded-3xl p-7 shadow-2xl shadow-black/40 max-md:p-4">
         <div className="flex items-center justify-between">
           <h2 className="type-heading text-ink">{t('setup.title')}</h2>
           <span className="text-sm text-muted">
@@ -160,7 +162,7 @@ export function GameSetup() {
                 onChange={(value) =>
                   setPlayers((prev) => prev.map((p, j) => (j === i ? { ...p, type: value } : p)))
                 }
-                className="w-36"
+                className="w-36 max-md:w-28"
               />
               {players.length > MIN_PLAYERS && (
                 <Button

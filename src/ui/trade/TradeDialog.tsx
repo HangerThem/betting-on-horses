@@ -78,7 +78,7 @@ function SideEditor({
   }
 
   return (
-    <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-6 sm:p-7">
+    <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-6 max-md:overflow-visible sm:p-7">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold text-ink">{t('trade.gives', { name: player.name })}</h3>
         <span className="text-sm text-muted">
@@ -204,7 +204,7 @@ function TradeForm({
         </div>
       </SheetHeader>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 divide-white/10 max-md:divide-y md:grid-cols-2 md:divide-x">
+      <div className="grid min-h-0 flex-1 grid-cols-1 divide-white/10 max-md:divide-y max-md:overflow-y-auto md:grid-cols-2 md:divide-x">
         <SideEditor
           state={state}
           playerId={fromId}

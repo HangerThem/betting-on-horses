@@ -18,8 +18,8 @@ export function SpaceCard({ id }: { id: OwnableId }) {
 /** A card has a fixed size; this draws one at four fifths of it, to fit the board's centre. */
 export function CentreCard({ children }: { children: ReactNode }) {
   return (
-    <div className="h-[22.4rem] w-[16.4rem] shrink-0">
-      <div className="origin-top-left scale-80">{children}</div>
+    <div className="h-[22.4rem] w-[16.4rem] shrink-0 max-md:h-[14rem] max-md:w-[10.25rem]">
+      <div className="origin-top-left scale-80 max-md:scale-50">{children}</div>
     </div>
   )
 }

@@ -23,6 +23,9 @@ import { CoachCard } from './cards/CoachCard'
 import { FinanceCard, FinanceCardBack } from './cards/FinanceCard'
 import { FortuneCard, FortuneCardBack } from './cards/FortuneCard'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useIsPhone } from '@/hooks/useIsPhone'
+import { useMenu } from '@/store/menu'
 import { previewFinanceCardId } from '@/game/finance'
 import { previewFortuneCardId } from '@/game/fortune'
 import { playerColor } from './playerColors'
@@ -47,15 +50,13 @@ import { moveTrail } from './board/moveTrail'
 import { TrailLayer } from './board/TrailLayer'
 import { FeeCard } from './board/FeeCard'
 import { RentCard } from './board/RentCard'
+import { GRID_SIZE, position, SPACES_PER_SIDE } from './board/boardGrid'
 import { Tile, type Side } from './board/Tile'
 import { TOKEN_SIZE } from './board/tokenSizes'
 import { Token } from './board/Token'
 import { useHoppingPositions } from './board/hops'
 import { HoppingToken } from './board/HoppingToken'
 
-const SPACES_PER_SIDE = board.length / 4
-// A side's spaces plus the corner that starts the next side.
-const GRID_SIZE = SPACES_PER_SIDE + 1
 const CORNER_SIZE = '1.6fr'
 const GRID_TEMPLATE = `${CORNER_SIZE} repeat(${GRID_SIZE - 2}, 1fr) ${CORNER_SIZE}`
 
@@ -70,25 +71,6 @@ const OUTER_CORNER: Record<Side, string> = {
   left: 'rounded-bl-[1.375rem]',
   top: 'rounded-tl-[1.375rem]',
   right: 'rounded-tr-[1.375rem]',
-}
-
-// Places a board index on the grid, starting at the bottom-right corner and moving
-// clockwise: left along the bottom, up the left side, right along the top, down the right.
-function position(index: number): { row: number; column: number; side: Side } {
-  const side = Math.floor(index / SPACES_PER_SIDE)
-  const step = index % SPACES_PER_SIDE
-  const last = GRID_SIZE
-
-  switch (side) {
-    case 0:
-      return { row: last, column: last - step, side: 'bottom' }
-    case 1:
-      return { row: last - step, column: 1, side: 'left' }
-    case 2:
-      return { row: 1, column: 1 + step, side: 'top' }
-    default:
-      return { row: 1 + step, column: last, side: 'right' }
-  }
 }
 
 const TYPE_CARD_MAP: Record<
@@ -348,6 +330,7 @@ export function Board({
 }) {
   const { text, t } = useI18n()
   const [currentCard, setCurrentCard] = useState<React.ReactNode | null>(null)
+  const [tappedId, setTappedId] = useState<SpaceId | null>(null)
   const feltId = useSkin((s) => s.felt)
 
   const felt = feltMap.get(feltId) ?? feltMap.get(defaultFeltSkinId)!
@@ -388,7 +371,21 @@ export function Board({
   // While the thrown dice are still where they landed, the title stays as it is.
   const stagePlayer = trail && rolledMove && diceAtRest && doubles > 0 ? trail.playerId : null
   // Nothing else takes the centre while a move is shown, not even hovering a tile.
-  const shownContent = trail ? null : centerContent
+  const moment = trail ? null : centerContent
+
+  // On a phone the board is too small to hold a moment: it goes in the sheet under the board.
+  const isPhone = useIsPhone() && !preview
+  const stageElement = useMenu((s) => s.stageElement)
+  const phoneStage = isPhone ? stageElement : null
+  const shownContent = phoneStage ? null : moment
+  const setStage = useMenu((s) => s.setStage)
+  const stageOpen = phoneStage !== null && Boolean(moment)
+  const stageSpace = focus && moment === focus.sheet ? focus.spaceId : null
+  useEffect(() => {
+    if (!isPhone) return
+    setStage(stageOpen, stageSpace)
+    return () => setStage(false, null)
+  }, [isPhone, stageOpen, stageSpace, setStage])
 
   // Once the move is over, or if a roll led nowhere, the dice have no place to rest.
   const parked = useDice((d) => d.parked)
@@ -444,8 +441,14 @@ export function Board({
                     ? `0 0 0 3px ${playerColor(state, trail.playerId)}`
                     : undefined,
               }}
-              onPointerEnter={() => setCurrentCard(card)}
-              onPointerLeave={() => setCurrentCard(null)}
+              onPointerEnter={(e) => e.pointerType !== 'touch' && setCurrentCard(card)}
+              onPointerLeave={(e) => e.pointerType !== 'touch' && setCurrentCard(null)}
+              role="presentation"
+              onClick={() => {
+                if (!isPhone) return
+                setTappedId(tappedId === id ? null : id)
+                setCurrentCard(tappedId === id ? null : card)
+              }}
             >
               <Tile
                 spaceId={id}
@@ -642,6 +645,9 @@ export function Board({
         />
       )}
       {state && <TokenLayer state={state} positions={positions} />}
+      {phoneStage &&
+        moment &&
+        createPortal(<div className="flex flex-1 flex-col">{moment}</div>, phoneStage)}
     </div>
   )
 }

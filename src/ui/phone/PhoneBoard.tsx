@@ -1,0 +1,81 @@
+import { useEffect, useRef, useState } from 'react'
+import { board } from '@/data/board'
+import type { GameState } from '@/game/gameState'
+import { useI18n } from '@/i18n/useI18n'
+import { useMenu } from '@/store/menu'
+import { Board } from '@/ui/Board'
+import { GRID_SIZE, position } from '@/ui/board/boardGrid'
+
+// The board is drawn at its full size and zoomed, so it looks like the desktop board everywhere.
+const BOARD_SIZE = 800
+const CLOSE_ZOOM = 0.62
+const CLOSE_HEIGHT = 186
+const CORNER_UNITS = 1.6
+const TOTAL_UNITS = GRID_SIZE - 2 + CORNER_UNITS * 2
+
+/** A row or column's centre on the board, in board pixels. */
+function cellCentre(cell: number): number {
+  const units =
+    cell === 1
+      ? CORNER_UNITS / 2
+      : cell === GRID_SIZE
+        ? TOTAL_UNITS - CORNER_UNITS / 2
+        : CORNER_UNITS + cell - 1.5
+  return (units / TOTAL_UNITS) * BOARD_SIZE
+}
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
+
+/** The board fits the screen, and closes in on the space a moment is about. */
+export function PhoneBoard({ state }: { state: GameState }) {
+  const { t } = useI18n()
+  const frame = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  const spaceId = useMenu((s) => s.stage.spaceId)
+  const [wholeFor, setWholeFor] = useState<string | null>(null)
+
+  useEffect(() => {
+    const el = frame.current
+    if (!el) return
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const close = spaceId !== null && wholeFor !== spaceId
+  const zoom = close ? CLOSE_ZOOM : width / BOARD_SIZE
+  const height = close ? CLOSE_HEIGHT : width
+  let left = 0
+  let top = 0
+  if (close) {
+    const { row, column } = position(board.indexOf(spaceId))
+    const scaled = BOARD_SIZE * CLOSE_ZOOM
+    left = clamp(width / 2 - cellCentre(column) * CLOSE_ZOOM, width - scaled, 0)
+    top = clamp(height / 2 - cellCentre(row) * CLOSE_ZOOM, height - scaled, 0)
+  }
+
+  return (
+    <div
+      ref={frame}
+      className="relative shrink-0 overflow-hidden rounded-2xl"
+      style={{ height: height || undefined, aspectRatio: height ? undefined : '1' }}
+    >
+      {width > 0 && (
+        <div className="absolute" style={{ left, top }}>
+          <div style={{ zoom, width: BOARD_SIZE, height: BOARD_SIZE }}>
+            <Board state={state} />
+          </div>
+        </div>
+      )}
+      {spaceId && (
+        <button
+          type="button"
+          onClick={() => setWholeFor(close ? spaceId : null)}
+          className="absolute top-2 right-2 z-30 cursor-pointer rounded-full bg-page/80 px-3 py-1.5 text-xs font-medium text-ink backdrop-blur"
+        >
+          ⛶ {t('phone.wholeBoard')}
+        </button>
+      )}
+    </div>
+  )
+}

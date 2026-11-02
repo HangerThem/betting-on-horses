@@ -4,6 +4,7 @@ import { Navigate } from 'react-router'
 import { nextDice } from '@/game/engine'
 import type { GameState } from '@/game/gameState'
 import { useBotDriver } from '@/hooks/useBotDriver'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { useI18n } from '@/i18n/useI18n'
 import { diceTotal, useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
@@ -12,6 +13,7 @@ import { Board } from '@/ui/Board'
 import { FlightLayer } from '@/ui/effects/FlightLayer'
 import { Button } from '@/ui/inputs/Button'
 import { DICE_FADE_MS, GAME_OVER_PAUSE_MS } from '@/ui/motion'
+import { PhoneGame } from '@/ui/phone/PhoneGame'
 import { PlayersPanel } from '@/ui/PlayersPanel'
 import { GameOverScreen } from '@/ui/gameover/GameOverScreen'
 import { GameHeader } from '@/ui/layout/GameHeader'
@@ -33,6 +35,7 @@ export function GamePage() {
   const appliedRollId = useRef(0)
   const [revealed, setRevealed] = useState<GameState | null>(null)
   useBotDriver()
+  const isPhone = useIsPhone()
 
   useEffect(() => {
     if (status !== 'settled') return
@@ -68,61 +71,69 @@ export function GamePage() {
 
   const canRoll = state.phase.type === 'awaitingRoll' && !state.players[state.phase.playerId].isBot
 
+  const rollButton = (
+    <Button
+      size="large"
+      cover="full"
+      onClick={() => roll({ values: nextDice(state), seed: state.rng })}
+      onPointerEnter={loadDiceOverlay}
+      onFocus={loadDiceOverlay}
+      disabled={!canRoll || status === 'rolling'}
+    >
+      {status === 'rolling' ? t('dice.rolling') : t('dice.roll')}
+    </Button>
+  )
+
   return (
     <>
-      <div className="flex h-screen flex-col">
-        <GameHeader state={state} />
+      {isPhone ? (
+        <PhoneGame state={state} rollButton={rollButton} />
+      ) : (
+        <div className="flex h-screen flex-col">
+          <GameHeader state={state} />
 
-        <div className="grid min-h-0 flex-1 grid-cols-[17rem_minmax(0,1fr)_19rem] gap-4 px-2.5 pb-2.5">
-          <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto">
-            <PlayersPanel state={state} />
-            <TableLogPanel />
-          </aside>
+          <div className="grid min-h-0 flex-1 grid-cols-[17rem_minmax(0,1fr)_19rem] gap-4 px-2.5 pb-2.5">
+            <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto">
+              <PlayersPanel state={state} />
+              <TableLogPanel />
+            </aside>
 
-          {/* The board is the largest square that fits the middle column. */}
-          <div className="@container-size flex min-h-0 items-center justify-center">
-            <div className="size-[min(100cqw,100cqh)]">
-              <Board state={state} />
+            {/* The board is the largest square that fits the middle column. */}
+            <div className="@container-size flex min-h-0 items-center justify-center">
+              <div className="size-[min(100cqw,100cqh)]">
+                <Board state={state} />
+              </div>
             </div>
-          </div>
 
-          <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto">
-            <TurnPanel state={state}>
-              <Button
-                size="large"
-                cover="full"
-                onClick={() => roll({ values: nextDice(state), seed: state.rng })}
-                onPointerEnter={loadDiceOverlay}
-                onFocus={loadDiceOverlay}
-                disabled={!canRoll || status === 'rolling'}
-              >
-                {status === 'rolling' ? t('dice.rolling') : t('dice.roll')}
-              </Button>
-              <output aria-live="polite" className="min-h-6 px-1 text-sm">
-                <AnimatePresence mode="wait">
-                  {results.length > 0 && (
-                    <motion.span
-                      key={rollId}
-                      initial={{ opacity: 0, scale: 0.6 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="inline-block"
-                    >
-                      {t('dice.rolled')} <strong>{number(diceTotal(results))}</strong>
-                      {results.length > 1 && (
-                        <span className="text-muted"> ({results.join(' + ')})</span>
-                      )}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </output>
-            </TurnPanel>
-            <ActionPanel state={state} />
-            <AnytimePanel state={state} />
-            <HeldCardsPanel state={state} />
-          </aside>
+            <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto">
+              <TurnPanel state={state}>
+                {rollButton}
+                <output aria-live="polite" className="min-h-6 px-1 text-sm">
+                  <AnimatePresence mode="wait">
+                    {results.length > 0 && (
+                      <motion.span
+                        key={rollId}
+                        initial={{ opacity: 0, scale: 0.6 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="inline-block"
+                      >
+                        {t('dice.rolled')} <strong>{number(diceTotal(results))}</strong>
+                        {results.length > 1 && (
+                          <span className="text-muted"> ({results.join(' + ')})</span>
+                        )}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </output>
+              </TurnPanel>
+              <ActionPanel state={state} />
+              <AnytimePanel state={state} />
+              <HeldCardsPanel state={state} />
+            </aside>
+          </div>
         </div>
-      </div>
+      )}
 
       <FlightLayer />
 

@@ -95,14 +95,14 @@ export function GameOverScreen({ state, winnerId }: { state: GameState; winnerId
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.6 }}
-      className="flex min-h-screen items-center justify-center overflow-y-auto p-8"
+      className="flex min-h-screen items-center justify-center overflow-y-auto p-8 max-md:p-4"
       style={{
         background:
           'radial-gradient(ellipse 80% 70% at 50% 0%, var(--color-felt), var(--color-felt-deep) 60%, var(--color-felt-deepest))',
       }}
     >
       <Confetti color={playerColor(state, winnerId)} />
-      <div className="grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 max-md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <motion.div
           className="flex flex-col gap-5"
           initial={{ opacity: 0, y: 16 }}

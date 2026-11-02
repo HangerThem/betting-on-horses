@@ -8,6 +8,7 @@ import { ownsStable } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import type { MessageKey } from '@/i18n/messages/en'
 import { useGame } from '@/store/game'
+import { useMenu } from '@/store/menu'
 import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
 import { FortuneCardFace } from '@/ui/cards/FortuneCard'
@@ -206,14 +207,22 @@ const ANYTIME: { id: string; title: MessageKey }[] = [
   { id: 'mortgages', title: 'anytime.mortgages' },
 ]
 
-export function AnytimePanel({ state }: { state: GameState }) {
+export function AnytimePanel({
+  state,
+  rowsHidden = false,
+}: {
+  state: GameState
+  /** Only the sheets: the phone opens them from its bottom bar. */
+  rowsHidden?: boolean
+}) {
   const { t, text } = useI18n()
-  const [open, setOpen] = useState<'trade' | 'stable' | 'mortgages' | null>(null)
+  const open = useMenu((s) => s.anytime)
+  const setOpen = useMenu((s) => s.setAnytime)
   const [draft, setDraft] = useState<TradeOffer | undefined>()
   const close = useCallback(() => {
     setOpen(null)
     setDraft(undefined)
-  }, [])
+  }, [setOpen])
   const currentId = tradingPlayerId(state)
   const canTrade = currentId !== null && state.turnOrder.length > 1
 
@@ -246,19 +255,8 @@ export function AnytimePanel({ state }: { state: GameState }) {
     },
   }
 
-  return (
-    <Panel title={t('anytime.title')}>
-      <ul className="flex flex-col">
-        {ANYTIME.map(({ id, title }) => (
-          <li key={id}>
-            <AnytimeRow
-              title={t(title)}
-              {...actions[id]}
-              note={actions[id].disabled ? t('anytime.offTurn') : actions[id].note}
-            />
-          </li>
-        ))}
-      </ul>
+  const sheets = (
+    <>
       <TradeDialog state={state} open={open === 'trade'} draft={draft} onClose={close} />
       <StableDialog
         state={state}
@@ -278,6 +276,24 @@ export function AnytimePanel({ state }: { state: GameState }) {
           }}
         />
       )}
+    </>
+  )
+  if (rowsHidden) return sheets
+
+  return (
+    <Panel title={t('anytime.title')}>
+      <ul className="flex flex-col">
+        {ANYTIME.map(({ id, title }) => (
+          <li key={id}>
+            <AnytimeRow
+              title={t(title)}
+              {...actions[id]}
+              note={actions[id].disabled ? t('anytime.offTurn') : actions[id].note}
+            />
+          </li>
+        ))}
+      </ul>
+      {sheets}
     </Panel>
   )
 }

@@ -216,7 +216,7 @@ export function HowToPlayPage() {
 
       <div className="mx-auto flex max-w-5xl flex-col gap-5 px-5 pt-8 pb-10">
         <span className="type-label text-muted">{copy.eyebrow}</span>
-        <h1 className="type-display text-ink">
+        <h1 className="type-display text-ink max-md:text-[2.75rem]">
           {copy.headline[0]}
           <br />
           {copy.headline[1]}

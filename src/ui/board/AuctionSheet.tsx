@@ -88,10 +88,12 @@ export function AuctionSheet({ state, phase }: { state: GameState; phase: Auctio
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.2 }}
     >
-      <CentreCard>
-        <SpaceCard id={phase.spaceId} />
-      </CentreCard>
-      <div className="flex w-72 shrink-0 flex-col gap-3">
+      <div className="max-md:hidden">
+        <CentreCard>
+          <SpaceCard id={phase.spaceId} />
+        </CentreCard>
+      </div>
+      <div className="flex w-72 shrink-0 flex-col gap-3 max-md:w-full">
         <span className="type-label text-felt-text">
           {t('auction.eyebrow', { price: money(ownableBuyPrice(phase.spaceId)) })}
         </span>
