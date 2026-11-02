@@ -11,7 +11,6 @@ export const en = {
 
   money: '{amount}',
 
-  'dice.roll': 'Roll dice',
   'dice.rolling': 'Rolling…',
   'dice.rolled': 'Rolled',
 
@@ -130,7 +129,6 @@ export const en = {
   'turn.rentNote':
     "Rent is taken automatically. If {name} can't cover it, the debt sheet opens instead.",
   'turn.title': "{name}'s turn",
-  'turn.seat': 'Seat {n}',
   'turn.step.roll': 'Roll the dice',
   'turn.step.move': 'Move',
   'turn.step.resolve': 'Resolve the space',
@@ -340,6 +338,13 @@ export const en = {
   'final.chartTitle': 'Net worth by round',
   'final.round': 'Round {round}',
   'final.roundHeader': 'Round',
+  'turn.seatHuman': 'Human · seat {n}',
+  'turn.seatBot': 'Bot · seat {n}',
+  'turn.botThinking': '{name} is thinking…',
+  'turn.waiting': 'Waiting for {name} to decide.',
+  'anytime.offTurn': 'Not on your turn',
+  'held.note': 'Cancels a disqualification. Can be sold.',
+  'dice.roll': 'Roll the dice',
   'held.title': 'Held cards',
   'held.empty': 'None. Keepable Fortune cards land here.',
   'trade.title': 'Propose a trade',

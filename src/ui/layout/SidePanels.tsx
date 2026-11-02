@@ -1,4 +1,6 @@
+import { motion } from 'motion/react'
 import { useCallback, useState, type ReactNode } from 'react'
+import { fortuneCardMap, type FortuneCardId } from '@/data/fortune'
 import { MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
 import { stables } from '@/data/stables'
 import { activePlayerId, ownedBy, type GameState, type TradeOffer } from '@/game/gameState'
@@ -8,7 +10,9 @@ import type { MessageKey } from '@/i18n/messages/en'
 import { useGame } from '@/store/game'
 import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
+import { FortuneCardFace } from '@/ui/cards/FortuneCard'
 import { LogLine } from '@/ui/feedback/LogLine'
+import { Button } from '@/ui/inputs/Button'
 import { StableDialog } from '@/ui/stable/StableDialog'
 import { TradeDialog } from '@/ui/trade/TradeDialog'
 import { TradeResultDialog } from '@/ui/trade/TradeResultDialog'
@@ -61,6 +65,14 @@ function currentStep(state: GameState): number {
   }
 }
 
+function Note({ children }: { children: ReactNode }) {
+  return (
+    <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-muted">
+      {children}
+    </p>
+  )
+}
+
 export function TurnPanel({ state, children }: { state: GameState; children: ReactNode }) {
   const { t } = useI18n()
   const custom = useTurnSteps(state)
@@ -70,6 +82,7 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
   const step = custom ? custom.step : currentStep(state)
   const stepLabels = custom ? custom.labels : STEPS.map((key) => t(key))
   const doubles = state.phase.type === 'awaitingRoll' ? state.phase.doublesCount : 0
+  const waitingOnOther = state.phase.type === 'trade' || state.phase.type === 'debt'
 
   return (
     <Panel>
@@ -81,7 +94,9 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
           </span>
           <span className="text-sm text-muted">
             {custom?.heading?.subtitle ??
-              t('turn.seat', { n: state.turnOrder.indexOf(playerId) + 1 })}
+              t(player.isBot ? 'turn.seatBot' : 'turn.seatHuman', {
+                n: Object.keys(state.players).indexOf(playerId) + 1,
+              })}
           </span>
         </div>
       </div>
@@ -96,7 +111,7 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
               className={`size-3 rounded-full border-2 ${
                 i === step
                   ? 'border-ink bg-ink ring-2 ring-ink/20 ring-offset-2 ring-offset-panel'
-                  : custom && i < step
+                  : i < step
                     ? 'border-muted bg-muted'
                     : 'border-white/25'
               }`}
@@ -107,13 +122,26 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
         ))}
       </ol>
 
-      {custom
-        ? custom.note && (
-            <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-muted">
-              {custom.note}
-            </p>
-          )
-        : children}
+      {custom?.note && <Note>{custom.note}</Note>}
+      {!custom && player.isBot && (
+        <Note>
+          <span className="mr-2 inline-flex gap-1 align-middle" aria-hidden>
+            {[0, 1, 2].map((dot) => (
+              <motion.span
+                key={dot}
+                className="size-1.5 rounded-full bg-warning"
+                animate={{ opacity: [0.3, 1, 0.3] }}
+                transition={{ duration: 1.2, repeat: Infinity, delay: dot * 0.2 }}
+              />
+            ))}
+          </span>
+          {t('turn.botThinking', { name: player.name })}
+        </Note>
+      )}
+      {!custom && !player.isBot && waitingOnOther && (
+        <Note>{t('turn.waiting', { name: player.name })}</Note>
+      )}
+      {!custom && !player.isBot && !waitingOnOther && children}
 
       <p className="px-1 text-right text-xs text-muted">
         {t('turn.doubles', { count: doubles, max: MAX_CONSECUTIVE_DOUBLES })}
@@ -173,7 +201,11 @@ export function AnytimePanel({ state }: { state: GameState }) {
       <ul className="flex flex-col">
         {ANYTIME.map(({ id, title }) => (
           <li key={id}>
-            <AnytimeRow title={t(title)} {...actions[id]} />
+            <AnytimeRow
+              title={t(title)}
+              {...actions[id]}
+              note={actions[id].disabled ? t('anytime.offTurn') : actions[id].note}
+            />
           </li>
         ))}
       </ul>
@@ -195,11 +227,55 @@ export function AnytimePanel({ state }: { state: GameState }) {
   )
 }
 
-export function HeldCardsPanel() {
+/** A held card: a miniature of it, what it does, and its Use button while that's possible. */
+export function HeldCardRow({ cardId, onUse }: { cardId: FortuneCardId; onUse?: () => void }) {
+  const { t, text } = useI18n()
+  return (
+    <li className="flex items-center gap-3">
+      <div className="h-[4.5rem] w-[3.3rem] shrink-0 overflow-hidden rounded" aria-hidden>
+        <div className="origin-top-left scale-[0.16]">
+          <FortuneCardFace fortuneCardId={cardId} />
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="truncate type-name text-ink">
+          {text(fortuneCardMap.get(cardId)!.title)}
+        </span>
+        <span className="text-xs text-muted">{t('held.note')}</span>
+        {onUse && (
+          <Button variant="secondary" size="small" cover="fit" onClick={onUse}>
+            {t('action.useCard')}
+          </Button>
+        )}
+      </div>
+    </li>
+  )
+}
+
+export function HeldCardsPanel({ state }: { state: GameState }) {
   const { t } = useI18n()
+  const playHeldCard = useGame((s) => s.playHeldCard)
+  const holderId = activePlayerId(state.phase)
+  const holder = holderId ? state.players[holderId] : null
+  const cards = holder && !holder.isBot ? [...new Set(holder.heldCards)] : []
+  const canUse =
+    state.phase.type === 'awaitingRoll' && holder !== null && holder.disqualified !== null
+
   return (
     <Panel title={t('held.title')} className="min-h-0 flex-1">
-      <p className="px-1 text-sm text-muted">{t('held.empty')}</p>
+      {cards.length === 0 ? (
+        <p className="px-1 text-sm text-muted">{t('held.empty')}</p>
+      ) : (
+        <ul className="flex flex-col gap-3 px-1">
+          {cards.map((cardId) => (
+            <HeldCardRow
+              key={cardId}
+              cardId={cardId}
+              onUse={canUse ? () => playHeldCard(holder.id) : undefined}
+            />
+          ))}
+        </ul>
+      )}
     </Panel>
   )
 }

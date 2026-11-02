@@ -7,8 +7,6 @@ import { Button } from '@/ui/inputs/Button'
 import { Panel } from '@/ui/layout/Panel'
 import { TradeOfferDialog } from '@/ui/trade/TradeOfferDialog'
 
-const subtitle = 'text-sm text-muted'
-
 export function ActionPanel({ state }: { state: GameState }) {
   const { t } = useI18n()
   const game = useGame()
@@ -31,30 +29,11 @@ export function ActionPanel({ state }: { state: GameState }) {
     return null
   }
 
-  // A bot's move: nothing for anyone to press until it's done.
+  // A bot's move: the turn panel says so, and there's nothing for anyone to press.
   const activeId = activePlayerId(phase)
-  if (activeId && state.players[activeId].isBot) {
-    return (
-      <Panel>
-        <p className={subtitle}>
-          {t('action.botThinking', { name: state.players[activeId].name })}
-        </p>
-      </Panel>
-    )
-  }
+  if (activeId && state.players[activeId].isBot) return null
 
-  if (phase.type === 'awaitingRoll') {
-    const player = state.players[phase.playerId]
-    const canUseCard = player.disqualified && player.heldCards.includes('cancel-disqualification')
-    if (!canUseCard) return null
-    return (
-      <Panel>
-        <Button onClick={() => game.playHeldCard(phase.playerId)} variant="secondary">
-          {t('action.useCard')}
-        </Button>
-      </Panel>
-    )
-  }
+  if (phase.type === 'awaitingRoll') return null
 
   if (phase.type === 'debt') return <DebtDialog state={state} phase={phase} />
 

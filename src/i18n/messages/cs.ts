@@ -11,7 +11,6 @@ export const cs = {
 
   money: '{amount}',
 
-  'dice.roll': 'Hodit kostkou',
   'dice.rolling': 'Kostky se kutálí…',
   'dice.rolled': 'Padlo',
 
@@ -130,7 +129,6 @@ export const cs = {
   'turn.rentNote':
     'Nájem se strhává automaticky. Pokud na něj {name} nemá, otevře se přehled dluhu.',
   'turn.title': 'Na tahu: {name}',
-  'turn.seat': '{n}. místo',
   'turn.step.roll': 'Hodit kostkami',
   'turn.step.move': 'Posun',
   'turn.step.resolve': 'Vyřešit pole',
@@ -338,6 +336,13 @@ export const cs = {
   'final.chartTitle': 'Čisté jmění po kolech',
   'final.round': '{round}. kolo',
   'final.roundHeader': 'Kolo',
+  'turn.seatHuman': 'Člověk · {n}. místo',
+  'turn.seatBot': 'Bot · {n}. místo',
+  'turn.botThinking': '{name} přemýšlí…',
+  'turn.waiting': 'Čeká se na rozhodnutí: {name}.',
+  'anytime.offTurn': 'Teď nejsi na tahu',
+  'held.note': 'Zruší distanc. Lze prodat.',
+  'dice.roll': 'Hodit kostkami',
   'held.title': 'Karty v ruce',
   'held.empty': 'Žádné. Sem se ukládají karty Náhody, které si můžete nechat.',
   'trade.title': 'Navrhnout obchod',

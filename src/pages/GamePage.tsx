@@ -109,7 +109,7 @@ export function GamePage() {
             </TurnPanel>
             <ActionPanel state={state} />
             <AnytimePanel state={state} />
-            <HeldCardsPanel />
+            <HeldCardsPanel state={state} />
           </aside>
         </div>
       </div>
