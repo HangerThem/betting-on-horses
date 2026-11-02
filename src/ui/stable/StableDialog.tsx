@@ -25,6 +25,8 @@ import { Sheet, SheetFooter, SheetHeader, SheetTitle } from '@/ui/layout/Sheet'
 import { spaceColor } from '@/ui/spaceColor'
 import { tradingPlayerId } from '@/ui/trade/tradeText'
 
+type StableTab = 'races' | 'mortgages'
+
 const MAX_PREPARATIONS = 4
 const SEASONAL_LEVEL = 5
 const ENGLISH_ORDINALS = ['1st', '2nd', '3rd', '4th']
@@ -80,8 +82,10 @@ function AssetRow({
   middle,
   rent,
   actions,
+  mortgaged,
 }: {
   id: OwnableId
+  mortgaged: boolean
   selected: boolean
   onSelect: () => void
   middle: ReactNode
@@ -110,7 +114,13 @@ function AssetRow({
         >
           <span
             className="h-9 w-1.5 shrink-0 rounded-full"
-            style={{ backgroundColor: spaceColor(space) }}
+            style={
+              mortgaged
+                ? {
+                    background: `repeating-linear-gradient(135deg, ${spaceColor(space)} 0 3px, transparent 3px 6px)`,
+                  }
+                : { backgroundColor: spaceColor(space) }
+            }
           />
           <span className="flex min-w-0 flex-col">
             <span className="truncate type-name text-ink">{text(space.name)}</span>
@@ -208,10 +218,12 @@ function ActionPreview({
 function StableForm({
   state,
   playerId,
+  initialTab,
   onClose,
 }: {
   state: GameState
   playerId: PlayerId
+  initialTab: StableTab
   onClose: () => void
 }) {
   const { t, text, money } = useI18n()
@@ -220,6 +232,8 @@ function StableForm({
   const player = state.players[playerId]
   const owned = ownedBy(state, playerId)
   const [selection, setSelection] = useState<OwnableId | null>(null)
+  const [tab, setTab] = useState(initialTab)
+  const mortgagedCount = owned.filter((id) => state.ownership[id].mortgaged).length
   const selected = selection && owned.includes(selection) ? selection : (owned[0] ?? null)
 
   const rentNow = (id: OwnableId) => {
@@ -265,6 +279,7 @@ function StableForm({
     return (
       <AssetRow
         key={id}
+        mortgaged={state.ownership[id].mortgaged}
         id={id}
         selected={selected === id}
         onSelect={() => setSelection(id)}
@@ -359,124 +374,183 @@ function StableForm({
         </div>
       </SheetHeader>
 
+      <div role="tablist" className="flex gap-6 border-b border-white/10 px-6">
+        {(['races', 'mortgages'] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`flex cursor-pointer items-center gap-2 border-b-2 py-3 text-sm font-medium transition-colors ${tab === id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+          >
+            {t(id === 'races' ? 'stable.tab.races' : 'stable.tab.mortgages')}
+            {id === 'mortgages' && mortgagedCount > 0 && (
+              <StatusPill tone="warning">{mortgagedCount}</StatusPill>
+            )}
+          </button>
+        ))}
+      </div>
+
       <div className="grid min-h-0 flex-1 grid-cols-1 divide-white/10 md:grid-cols-[minmax(0,1fr)_21rem] md:divide-x">
         <div className="flex min-h-0 flex-col gap-6 overflow-y-auto p-6">
           {owned.length === 0 && <p className="text-sm text-muted">{t('stable.empty')}</p>}
 
-          {ownedStables.map(({ stable, all, mine }) => {
-            const complete = mine.length === all.length
-            return (
-              <Group
-                key={stable.id}
-                heading={
-                  <>
-                    <GroupTitle
-                      color={stable.color}
-                      title={t('stable.stableName', { name: text(stable.name) })}
-                    />
-                    {complete ? (
-                      <StatusPill tone="complete">{t('stable.complete')}</StatusPill>
-                    ) : (
-                      <span>{t('stable.ownedOf', { count: mine.length, total: all.length })}</span>
-                    )}
-                  </>
-                }
-              >
-                {mine.map(horseRow)}
-              </Group>
-            )
-          })}
-
-          {myCoaches.length > 0 && (
-            <Group
-              heading={
-                <>
-                  <GroupTitle color="var(--color-space-coach)" title={t('stable.coaches')} />
-                  <span>
-                    {t('stable.coachesNote', { count: myCoaches.length, total: coaches.length })}
-                  </span>
-                </>
-              }
-            >
-              {myCoaches.map(({ id, licensePrices }) => {
-                const current = Math.min(myCoaches.length, licensePrices.length) - 1
-                return (
+          {tab === 'mortgages' && owned.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {owned
+                .toSorted(
+                  (a, b) =>
+                    Number(state.ownership[b].mortgaged) - Number(state.ownership[a].mortgaged),
+                )
+                .map((id) => (
                   <AssetRow
                     key={id}
                     id={id}
+                    mortgaged={state.ownership[id].mortgaged}
                     selected={selected === id}
                     onSelect={() => setSelection(id)}
                     rent={rentNow(id)}
                     middle={
-                      <span className="flex flex-wrap gap-1">
-                        {licensePrices.map((price, tier) => (
-                          <span
-                            key={price}
-                            className={`rounded px-1.5 py-0.5 text-xs tabular-nums ${
-                              tier === current
-                                ? 'bg-space-coach font-semibold text-page'
-                                : 'border border-white/10 text-muted'
-                            }`}
-                          >
-                            {money(price)}
-                          </span>
-                        ))}
+                      <span className="text-xs text-muted">
+                        {t(
+                          state.ownership[id].mortgaged
+                            ? 'stable.mortgaged'
+                            : 'stable.tab.notMortgaged',
+                        )}
                       </span>
                     }
                     actions={mortgageButton(id)}
                   />
+                ))}
+            </ul>
+          )}
+
+          {tab === 'races' && (
+            <>
+              {ownedStables.map(({ stable, all, mine }) => {
+                const complete = mine.length === all.length
+                return (
+                  <Group
+                    key={stable.id}
+                    heading={
+                      <>
+                        <GroupTitle
+                          color={stable.color}
+                          title={t('stable.stableName', { name: text(stable.name) })}
+                        />
+                        {complete ? (
+                          <StatusPill tone="complete">{t('stable.complete')}</StatusPill>
+                        ) : (
+                          <span>
+                            {t('stable.ownedOf', { count: mine.length, total: all.length })}
+                          </span>
+                        )}
+                      </>
+                    }
+                  >
+                    {mine.map(horseRow)}
+                  </Group>
                 )
               })}
-            </Group>
-          )}
 
-          {myUtilities.length > 0 && (
-            <Group
-              heading={
-                <>
-                  <GroupTitle color="var(--color-space-service)" title={t('stable.services')} />
-                  <span>{t('stable.servicesNote')}</span>
-                </>
-              }
-            >
-              {myUtilities.map(({ id }) => (
-                <AssetRow
-                  key={id}
-                  id={id}
-                  selected={selected === id}
-                  onSelect={() => setSelection(id)}
-                  rent={rentNow(id)}
-                  middle={null}
-                  actions={mortgageButton(id)}
-                />
-              ))}
-            </Group>
-          )}
+              {myCoaches.length > 0 && (
+                <Group
+                  heading={
+                    <>
+                      <GroupTitle color="var(--color-space-coach)" title={t('stable.coaches')} />
+                      <span>
+                        {t('stable.coachesNote', {
+                          count: myCoaches.length,
+                          total: coaches.length,
+                        })}
+                      </span>
+                    </>
+                  }
+                >
+                  {myCoaches.map(({ id, licensePrices }) => {
+                    const current = Math.min(myCoaches.length, licensePrices.length) - 1
+                    return (
+                      <AssetRow
+                        key={id}
+                        mortgaged={state.ownership[id].mortgaged}
+                        id={id}
+                        selected={selected === id}
+                        onSelect={() => setSelection(id)}
+                        rent={rentNow(id)}
+                        middle={
+                          <span className="flex flex-wrap gap-1">
+                            {licensePrices.map((price, tier) => (
+                              <span
+                                key={price}
+                                className={`rounded px-1.5 py-0.5 text-xs tabular-nums ${
+                                  tier === current
+                                    ? 'bg-space-coach font-semibold text-page'
+                                    : 'border border-white/10 text-muted'
+                                }`}
+                              >
+                                {money(price)}
+                              </span>
+                            ))}
+                          </span>
+                        }
+                        actions={mortgageButton(id)}
+                      />
+                    )
+                  })}
+                </Group>
+              )}
 
-          {gettingClose.length > 0 && (
-            <section className="flex flex-col gap-2.5">
-              <h3 className="font-semibold text-ink">{t('stable.gettingClose')}</h3>
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {gettingClose.map(({ stable, all, unowned }) => (
-                  <li
-                    key={stable.id}
-                    className="flex items-center gap-3 rounded-xl border border-dashed border-white/15 px-4 py-3 text-sm text-muted"
-                  >
-                    <span
-                      className="size-3.5 shrink-0 rounded"
-                      style={{ backgroundColor: stable.color }}
-                      aria-hidden
+              {myUtilities.length > 0 && (
+                <Group
+                  heading={
+                    <>
+                      <GroupTitle color="var(--color-space-service)" title={t('stable.services')} />
+                      <span>{t('stable.servicesNote')}</span>
+                    </>
+                  }
+                >
+                  {myUtilities.map(({ id }) => (
+                    <AssetRow
+                      key={id}
+                      mortgaged={state.ownership[id].mortgaged}
+                      id={id}
+                      selected={selected === id}
+                      onSelect={() => setSelection(id)}
+                      rent={rentNow(id)}
+                      middle={null}
+                      actions={mortgageButton(id)}
                     />
-                    {t('stable.closeNote', {
-                      stable: text(stable.name),
-                      count: all.length - unowned.length,
-                      total: all.length,
-                      missing: unowned.map((horse) => text(horse.name)).join(', '),
-                    })}
-                  </li>
-                ))}
-              </ul>
-            </section>
+                  ))}
+                </Group>
+              )}
+
+              {gettingClose.length > 0 && (
+                <section className="flex flex-col gap-2.5">
+                  <h3 className="font-semibold text-ink">{t('stable.gettingClose')}</h3>
+                  <ul className="grid gap-2 sm:grid-cols-2">
+                    {gettingClose.map(({ stable, all, unowned }) => (
+                      <li
+                        key={stable.id}
+                        className="flex items-center gap-3 rounded-xl border border-dashed border-white/15 px-4 py-3 text-sm text-muted"
+                      >
+                        <span
+                          className="size-3.5 shrink-0 rounded"
+                          style={{ backgroundColor: stable.color }}
+                          aria-hidden
+                        />
+                        {t('stable.closeNote', {
+                          stable: text(stable.name),
+                          count: all.length - unowned.length,
+                          total: all.length,
+                          missing: unowned.map((horse) => text(horse.name)).join(', '),
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
           )}
         </div>
 
@@ -510,17 +584,21 @@ function StableForm({
 export function StableDialog({
   state,
   open,
+  tab = 'races',
   onClose,
 }: {
   state: GameState
   open: boolean
+  tab?: StableTab
   onClose: () => void
 }) {
   const playerId = open ? tradingPlayerId(state) : null
 
   return (
     <Sheet open={playerId !== null} onDismiss={onClose} className="h-full max-h-[52rem] max-w-6xl">
-      {playerId && <StableForm state={state} playerId={playerId} onClose={onClose} />}
+      {playerId && (
+        <StableForm state={state} playerId={playerId} initialTab={tab} onClose={onClose} />
+      )}
     </Sheet>
   )
 }

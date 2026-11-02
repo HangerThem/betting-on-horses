@@ -158,7 +158,7 @@ const ANYTIME: { id: string; title: MessageKey }[] = [
 
 export function AnytimePanel({ state }: { state: GameState }) {
   const { t, text } = useI18n()
-  const [open, setOpen] = useState<'trade' | 'stable' | null>(null)
+  const [open, setOpen] = useState<'trade' | 'stable' | 'mortgages' | null>(null)
   const [draft, setDraft] = useState<TradeOffer | undefined>()
   const close = useCallback(() => {
     setOpen(null)
@@ -187,7 +187,7 @@ export function AnytimePanel({ state }: { state: GameState }) {
       note: t('anytime.trade.note'),
     },
     mortgages: {
-      onClick: () => setOpen('stable'),
+      onClick: () => setOpen('mortgages'),
       disabled: currentId === null,
       note:
         mortgaged > 0
@@ -210,7 +210,12 @@ export function AnytimePanel({ state }: { state: GameState }) {
         ))}
       </ul>
       <TradeDialog state={state} open={open === 'trade'} draft={draft} onClose={close} />
-      <StableDialog state={state} open={open === 'stable'} onClose={close} />
+      <StableDialog
+        state={state}
+        open={open === 'stable' || open === 'mortgages'}
+        tab={open === 'mortgages' ? 'mortgages' : 'races'}
+        onClose={close}
+      />
       {state.lastTradeResult && (
         <TradeResultDialog
           state={state}
