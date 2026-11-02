@@ -4,6 +4,7 @@ import { getSpace, type Space, type SpaceId } from "@/data/spaces"
 import type { RaceLevel } from "@/game/gameState"
 import type { RentQuote } from "@/game/engine"
 import { useI18n } from "@/i18n/useI18n"
+import { CornerTile } from "@/ui/board/CornerTile"
 import { inkOn } from "@/ui/color"
 import { tv } from "tailwind-variants"
 
@@ -59,14 +60,6 @@ const tile = tv({
 const IN_PLAY_RING =
   "shadow-[inset_0_0_0_calc(var(--u)*4)_var(--color-card),inset_0_0_0_calc(var(--u)*8)_var(--color-felt-deep)]"
 const DIMMED = "bg-felt-deepest/65"
-
-// Corners sit diagonally between two sides, so their labels face the center at 45°.
-const CORNER_ROTATION: Record<Side, string> = {
-  bottom: "-rotate-45",
-  left: "rotate-45",
-  top: "rotate-135",
-  right: "-rotate-135",
-}
 
 function iconFor(space: Space): string | null {
   switch (space.type) {
@@ -142,18 +135,24 @@ export function Tile({
   const skin = tileMap.get(tileSkinId) ?? tileMap.get(defaultTileSkinId)!
   const space = getSpace(spaceId)
 
-  // Corners are landmarks rather than stable spaces: always in their colour, label at 45°.
+  // Dimming and the in-play ring go over corners and ordinary tiles alike.
+  const overlays = (
+    <>
+      {dimmed && <div aria-hidden className={`pointer-events-none absolute inset-0 ${DIMMED}`} />}
+      {inPlay && (
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute inset-0 rounded-md ${IN_PLAY_RING}`}
+        />
+      )}
+    </>
+  )
+
   if (corner) {
     return (
-      <div
-        className="absolute inset-0 flex items-center justify-center rounded-md p-0.5 text-center"
-        style={{ backgroundColor: color }}
-      >
-        <span
-          className={`font-katari text-sm font-semibold text-card-ink ${CORNER_ROTATION[side]}`}
-        >
-          {text(space.name)}
-        </span>
+      <div className="absolute inset-0 overflow-hidden rounded-md [--u:1cqw]">
+        <CornerTile spaceId={spaceId} side={side} />
+        {overlays}
       </div>
     )
   }
@@ -218,10 +217,7 @@ export function Tile({
       )}
       {fee !== null && <div className={styles.price()}>{number(fee)}</div>}
 
-      {dimmed && <div aria-hidden className={`pointer-events-none absolute inset-0 ${DIMMED}`} />}
-      {inPlay && (
-        <div aria-hidden className={`pointer-events-none absolute inset-0 rounded-md ${IN_PLAY_RING}`} />
-      )}
+      {overlays}
     </div>
   )
 }

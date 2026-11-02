@@ -67,6 +67,8 @@ export const en = {
 
   'action.useCard': 'Use Bribed Referee card',
   'tile.diceRent': 'dice × {multiplier}',
+  'tile.startNote': 'Collect {amount}',
+  'tile.disqualificationNote': 'Doubles or {turns} turns',
   'tile.mortgaged': 'Mortgaged',
   'action.endTurn': 'End Turn',
   'action.botThinking': '{name} is thinking…',

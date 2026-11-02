@@ -73,6 +73,12 @@
   --color-space-fortune: #86b86b;
   --color-space-corner: #f5d76e;
 
+  /* Each corner's own accent. */
+  --color-corner-start: #e0b030;
+  --color-corner-disqualification: #e05252;
+  --color-corner-parking: #3f8bc9;
+  --color-corner-doping: #8a5cdc;
+
   /* Player colours; the first six are the default seat order. Mirrors
      data/playerColors.ts (a test keeps them equal). */
   --color-player-red: #e63946;

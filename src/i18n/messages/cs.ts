@@ -67,6 +67,8 @@ export const cs = {
 
   'action.useCard': 'Použít kartu Podplacený rozhodčí',
   'tile.diceRent': 'hod × {multiplier}',
+  'tile.startNote': 'Získáš {amount}',
+  'tile.disqualificationNote': 'Dvojice nebo {turns} tahy',
   'tile.mortgaged': 'Zastaveno',
   'action.endTurn': 'Ukončit tah',
   'action.botThinking': '{name} přemýšlí…',

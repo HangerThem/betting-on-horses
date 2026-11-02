@@ -250,6 +250,23 @@ export function KitPage() {
               </div>
             ))}
           </div>
+          <div className="flex flex-wrap gap-3 rounded-xl bg-felt-deep p-4">
+            {(
+              [
+                ['start', 'bottom'],
+                ['disqualification', 'left'],
+                ['free-parking', 'top'],
+                ['doping', 'right'],
+              ] as const
+            ).map(([spaceId, side]) => (
+              <div
+                key={spaceId}
+                className="[container-type:size] relative size-24 overflow-hidden rounded-md"
+              >
+                <Tile spaceId={spaceId} side={side} corner color="" />
+              </div>
+            ))}
+          </div>
           <p className="px-1 text-sm text-muted">
             Band = stable colour, dots = race preparations, star = seasonal race. Foot shows the
             price while free and the rent now once owned, in the owner’s colour.
