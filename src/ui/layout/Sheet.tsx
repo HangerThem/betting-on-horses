@@ -1,33 +1,65 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { createContext, useContext, useEffect, useId, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { twMerge } from 'tailwind-merge'
+import { defaultTarget, focusables } from '@/input/focus'
 
 const TitleId = createContext<string | undefined>(undefined)
 
 /** A modal over the table, rendered into <body> so no panel's blur or overflow can clip it. With
- * `onDismiss`, Escape and clicking outside close it; without, the game is waiting on an answer. */
+ * `onDismiss`, Escape and clicking outside close it; without, the game is waiting on an answer.
+ * Focus moves in when it opens, stays in, and goes back when it closes. With `anyone`, every
+ * controller can use it, whoever's turn it is: it's about the table, not the game. */
 export function Sheet({
   open = true,
   onDismiss,
+  anyone = false,
   className = '',
   children,
 }: {
   open?: boolean
   onDismiss?: () => void
+  anyone?: boolean
   className?: string
   children: ReactNode
 }) {
   const titleId = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     if (!open || !onDismiss) return
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onDismiss()
+      const sheets = document.querySelectorAll('dialog[open]')
+      if (e.key === 'Escape' && sheets[sheets.length - 1] === dialog.current) onDismiss()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onDismiss])
+
+  useEffect(() => {
+    if (!open) return
+    const before = document.activeElement as HTMLElement | null
+    const el = dialog.current
+    if (el) (defaultTarget(el) ?? el).focus({ preventScroll: true })
+    return () => {
+      if (before?.isConnected) before.focus({ preventScroll: true })
+    }
+  }, [open])
+
+  const trapTab = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !dialog.current) return
+    const items = focusables(dialog.current)
+    if (items.length === 0) return e.preventDefault()
+    const first = items[0]
+    const last = items[items.length - 1]
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
 
   return createPortal(
     <AnimatePresence>
@@ -44,7 +76,11 @@ export function Sheet({
             onClick={onDismiss}
           />
           <motion.dialog
+            ref={dialog}
             open
+            tabIndex={-1}
+            data-pad-anyone={anyone ? true : undefined}
+            onKeyDown={trapTab}
             aria-modal
             aria-labelledby={titleId}
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
