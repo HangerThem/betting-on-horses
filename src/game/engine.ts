@@ -32,7 +32,7 @@ import { horseRent, seasonalRacePreparationPrice } from './race'
 import { rng } from './rng'
 
 export const MAX_CONSECUTIVE_DOUBLES = 3
-const MAX_DISQUALIFICATION_TURNS = 3
+export const MAX_DISQUALIFICATION_TURNS = 3
 // Guards against a pathological chain of fortune cards that keep moving the player onto
 // another fortune space; the current card data can't actually produce a chain this long.
 const MAX_LANDING_CHAIN = 8

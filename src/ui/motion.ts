@@ -26,5 +26,8 @@ export function cardReadingMs(words: number): number {
   return Math.min(1200 + 40 * words, 3000)
 }
 
+/** How long a holding chip pulses after changing hands. */
+export const HOLDING_PULSE_MS = 1200
+
 /** A card turning over. */
 export const CARD_FLIP_MS = 600
