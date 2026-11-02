@@ -52,10 +52,7 @@ export function DeckStack({
           {back}
         </div>
       </div>
-      <span
-        className="type-label"
-        style={{ color: labelColor }}
-      >
+      <span className="type-label" style={{ color: labelColor }}>
         {label}
       </span>
     </div>
