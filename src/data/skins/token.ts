@@ -14,27 +14,21 @@ export const tokens = [
   {
     id: 'disc',
     name: { en: 'Discs', cs: 'Kotouče' },
-    note: { en: 'Default. Seat colour with an initial.', cs: 'Výchozí. Barva hráče s iniciálou.' },
+    note: { en: 'Default, seat colour and initial', cs: 'Výchozí, barva hráče a iniciála' },
     fill: 'color',
     showInitial: true,
   },
   {
     id: 'silks',
     name: { en: 'Racing silks', cs: 'Dostihové barvy' },
-    note: {
-      en: 'Stripes, hoops, quarters, diamonds, zig-zags. Readable without colours.',
-      cs: 'Pruhy, obruče, čtvrtky, kosočtverce, cikcaky. Čitelné i bez barev.',
-    },
+    note: { en: 'Patterns, colour-blind friendly', cs: 'Vzory, vhodné pro barvoslepé' },
     fill: 'silks',
     showInitial: false,
   },
   {
     id: 'horse',
     name: { en: 'Horse heads', cs: 'Koňské hlavy' },
-    note: {
-      en: 'Horse head in a seat-coloured ring.',
-      cs: 'Koňská hlava v kroužku barvy hráče.',
-    },
+    note: { en: 'Horse head in a seat ring', cs: 'Koňská hlava v kroužku barvy hráče' },
     fill: 'horse',
     showInitial: false,
   },

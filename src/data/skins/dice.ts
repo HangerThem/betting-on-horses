@@ -20,7 +20,7 @@ export const dice = [
   {
     id: 'ivory',
     name: { en: 'Ivory', cs: 'Slonovina' },
-    note: { en: 'Default. Black pips.', cs: 'Výchozí. Černá oka.' },
+    note: { en: 'Default, black pips', cs: 'Výchozí, černá oka' },
     color: '#f7f3ea',
     pipColor: '#1a1a1a',
     outlineColor: '#d2c8b8',
@@ -30,7 +30,7 @@ export const dice = [
   {
     id: 'bone',
     name: { en: 'Bone and red', cs: 'Kost a červená' },
-    note: { en: 'Red pips, classic casino.', cs: 'Červená oka jako v kasinu.' },
+    note: { en: 'Red pips', cs: 'Červená oka' },
     color: '#ece2cc',
     pipColor: '#b91c1c',
     outlineColor: '#c2ae8c',
@@ -40,7 +40,7 @@ export const dice = [
   {
     id: 'obsidian',
     name: { en: 'Obsidian', cs: 'Obsidián' },
-    note: { en: 'Black glass, gold pips.', cs: 'Černé sklo, zlatá oka.' },
+    note: { en: 'Black glass, gold pips', cs: 'Černé sklo, zlatá oka' },
     color: '#1a1a1a',
     pipColor: '#f5d76e',
     outlineColor: '#5c3d2a',
@@ -50,7 +50,7 @@ export const dice = [
   {
     id: 'felt',
     name: { en: 'Felt green', cs: 'Zelené sukno' },
-    note: { en: 'Matches the board.', cs: 'Ladí s hracím plánem.' },
+    note: { en: 'Matches the board', cs: 'Ladí s plánem' },
     color: '#0f5e45',
     pipColor: '#ecfdf5',
     outlineColor: '#5c9582',
@@ -60,7 +60,7 @@ export const dice = [
   {
     id: 'silks',
     name: { en: 'Your colours', cs: 'Vaše barvy' },
-    note: { en: 'Takes the roller’s seat colour.', cs: 'Barva hráče, který hází.' },
+    note: { en: 'Roller’s seat colour', cs: 'Barva hráče, který hází' },
     color: 'seat',
     pipColor: '#ffffff',
     outlineColor: '#2b2b2b',
@@ -70,7 +70,7 @@ export const dice = [
   {
     id: 'wood',
     name: { en: 'Maple', cs: 'Javor' },
-    note: { en: 'Wood grain, burnt pips.', cs: 'Dřevěná kresba, vypálená oka.' },
+    note: { en: 'Wood grain', cs: 'Dřevěná kresba' },
     color: '#c8955c',
     pipColor: '#3b2412',
     outlineColor: '#5c3d2a',

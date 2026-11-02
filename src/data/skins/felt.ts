@@ -21,7 +21,7 @@ export const felts = [
   {
     id: 'green',
     name: { en: 'Racecourse green', cs: 'Dostihová zelená' },
-    note: { en: 'Default. Deep felt, light text.', cs: 'Výchozí. Tmavé sukno, světlý text.' },
+    note: { en: 'Default', cs: 'Výchozí' },
     background:
       'radial-gradient(ellipse 120% 100% at 50% 0%, #0f5e45 0%, #06281d 70%, #031510 100%)',
     title: 'linear-gradient(135deg, #ecfdf5, rgba(167,243,208,0.6))',
@@ -33,7 +33,7 @@ export const felts = [
   {
     id: 'midnight',
     name: { en: 'Midnight', cs: 'Půlnoc' },
-    note: { en: 'Navy for evening play.', cs: 'Námořnická modrá na večerní hraní.' },
+    note: { en: 'Navy, light text', cs: 'Námořnická modrá, světlý text' },
     background:
       'radial-gradient(ellipse 120% 100% at 50% 0%, #1d3b63 0%, #0b1a2f 70%, #050b16 100%)',
     title: 'linear-gradient(135deg, #eff6ff, rgba(191,219,254,0.6))',
@@ -45,7 +45,7 @@ export const felts = [
   {
     id: 'burgundy',
     name: { en: 'Jockey club', cs: 'Jockey klub' },
-    note: { en: 'Wine-red, card-room feel.', cs: 'Vínově červená jako v herně.' },
+    note: { en: 'Wine-red', cs: 'Vínově červená' },
     background:
       'radial-gradient(ellipse 120% 100% at 50% 0%, #6e1f2c 0%, #3b0e17 70%, #1d060b 100%)',
     title: 'linear-gradient(135deg, #fff1f2, rgba(254,205,211,0.6))',
@@ -57,7 +57,7 @@ export const felts = [
   {
     id: 'turf',
     name: { en: 'Mown turf', cs: 'Posekaný trávník' },
-    note: { en: 'Stripes and white rails.', cs: 'Pruhy a bílé ohrady.' },
+    note: { en: 'Stripes and white rails', cs: 'Pruhy a bílé ohrady' },
     background:
       'radial-gradient(ellipse 90% 80% at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.38) 100%), repeating-linear-gradient(90deg, #2e7d3f 0 66px, #286f37 66px 132px)',
     title: 'linear-gradient(135deg, #ffffff, rgba(240,253,244,0.8))',
@@ -69,7 +69,7 @@ export const felts = [
   {
     id: 'sand',
     name: { en: 'Dirt track', cs: 'Písková dráha' },
-    note: { en: 'Warm and light, dark text.', cs: 'Teplá a světlá, tmavý text.' },
+    note: { en: 'Light, dark text', cs: 'Světlá, tmavý text' },
     background:
       'radial-gradient(ellipse 120% 100% at 50% 0%, #e6c99a 0%, #c9a26c 70%, #a47c47 100%)',
     title: 'linear-gradient(135deg, #3b2a14, rgba(59,42,20,0.75))',
@@ -81,7 +81,7 @@ export const felts = [
   {
     id: 'paper',
     name: { en: 'Printed board', cs: 'Tištěný plán' },
-    note: { en: 'Cream, like a printed board.', cs: 'Krémová jako tištěný herní plán.' },
+    note: { en: 'Cream, dark text', cs: 'Krémová, tmavý text' },
     background:
       'radial-gradient(ellipse 120% 100% at 50% 0%, #f7f0e1 0%, #ebe0c8 75%, #dccfb2 100%)',
     title: 'linear-gradient(135deg, #2b2116, rgba(43,33,22,0.75))',

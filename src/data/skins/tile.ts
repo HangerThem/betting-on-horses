@@ -16,10 +16,7 @@ export const tiles = [
   {
     id: 'band',
     name: { en: 'Colour band', cs: 'Barevný pruh' },
-    note: {
-      en: 'Default. White face, stable colour toward the centre, prep dots on the band.',
-      cs: 'Výchozí. Bílé pole, barva stáje směrem ke středu, tečky dostihů na pruhu.',
-    },
+    note: { en: 'Default, white face', cs: 'Výchozí, bílé pole' },
     face: 'white',
     band: 'full',
     inkIcons: false,
@@ -27,10 +24,7 @@ export const tiles = [
   {
     id: 'classic',
     name: { en: 'Classic print', cs: 'Klasický tisk' },
-    note: {
-      en: 'Whole tile in the stable colour, as on the original board.',
-      cs: 'Celé pole v barvě stáje jako na původním plánu.',
-    },
+    note: { en: 'Whole tile in colour', cs: 'Celé pole v barvě' },
     face: 'stable',
     band: 'none',
     inkIcons: true,
@@ -38,10 +32,7 @@ export const tiles = [
   {
     id: 'minimal',
     name: { en: 'Minimal', cs: 'Minimální' },
-    note: {
-      en: 'White face with a thin colour rule. Calmest, for long games.',
-      cs: 'Bílé pole s tenkou barevnou linkou. Nejklidnější na dlouhé hry.',
-    },
+    note: { en: 'Thin colour rule', cs: 'Tenká barevná linka' },
     face: 'white',
     band: 'rule',
     inkIcons: false,
