@@ -102,7 +102,7 @@ export function Token({
     <span
       aria-label={name}
       title={name}
-      className={`inline-flex shrink-0 rounded-full bg-card shadow-sm transition-[opacity,outline-color] select-none ${stateClass({ active, bankrupt, disqualified })} ${className}`}
+      className={`inline-flex shrink-0 rounded-full bg-card shadow-sm transition-[opacity,outline-color,filter] duration-500 select-none ${stateClass({ active, bankrupt, disqualified })} ${className}`}
       style={
         {
           width: size,

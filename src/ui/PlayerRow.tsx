@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import type { GameState, PlayerId } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
@@ -25,12 +25,23 @@ export function PlayerRow({ state, playerId }: { state: GameState; playerId: Pla
       {/* The ring and tint sit on a plain element: a motion element keeps the last value of a
           style that's taken away, which left every row that had been lit still ringed. */}
       <div
-        className="flex items-start gap-3 rounded-xl p-2.5"
+        className="relative flex items-start gap-3 overflow-visible rounded-xl p-2.5"
         style={{
           backgroundColor: lit ? 'rgb(255 255 255 / 0.06)' : undefined,
           boxShadow: lit ? `inset 0 0 0 1px ${playerColor(state, playerId)}` : undefined,
         }}
       >
+        <AnimatePresence initial={false}>
+          {bankrupt && (
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-xl bg-loss"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 0.5, 0] }}
+              transition={{ duration: 0.9 }}
+            />
+          )}
+        </AnimatePresence>
         <Token
           name={player.name}
           color={player.color}
@@ -53,7 +64,7 @@ export function PlayerRow({ state, playerId }: { state: GameState; playerId: Pla
             </span>
             <Money
               amount={player.money}
-            anchorId={playerId}
+              anchorId={playerId}
               className={`shrink-0 text-lg ${bankrupt ? 'text-muted' : ''}`}
             />
           </div>
