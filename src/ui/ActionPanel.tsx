@@ -14,7 +14,7 @@ import { ownsStable, seasonalRacePreparationPrice } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { Button } from '@/ui/inputs/Button'
-import { TradeResponse } from '@/ui/trade/TradeResponse'
+import { TradeOfferDialog } from '@/ui/trade/TradeOfferDialog'
 import { Input } from '@/ui/inputs/Input'
 
 function spaceName(id: OwnableId, text: (t: Text) => string) {
@@ -273,7 +273,8 @@ export function ActionPanel({ state }: { state: GameState }) {
     )
   }
 
-  if (phase.type === 'trade') return <TradeResponse state={state} />
+  if (phase.type === 'trade')
+    return <TradeOfferDialog key={JSON.stringify(phase.offer)} state={state} />
 
   // awaitingEndTurn
   return (

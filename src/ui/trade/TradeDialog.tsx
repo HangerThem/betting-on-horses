@@ -173,17 +173,28 @@ function SideEditor({
   )
 }
 
-function TradeForm({ state, onClose }: { state: GameState; onClose: () => void }) {
+function TradeForm({
+  state,
+  counter,
+  onClose,
+}: {
+  state: GameState
+  counter?: TradeOffer
+  onClose: () => void
+}) {
   const i18n = useI18n()
   const { t, money } = i18n
   const proposeTrade = useGame((s) => s.proposeTrade)
+  const counterTrade = useGame((s) => s.counterTrade)
   const titleId = useId()
 
-  const fromId = tradingPlayerId(state)!
-  const partners = state.turnOrder.filter((id) => id !== fromId)
+  // A counter starts from the offer's terms, seen from the other side, and goes back to its
+  // proposer; a new offer starts empty and can go to anyone.
+  const fromId = counter ? counter.toId : tradingPlayerId(state)!
+  const partners = counter ? [counter.fromId] : state.turnOrder.filter((id) => id !== fromId)
   const [toId, setToId] = useState(partners[0])
-  const [give, setGive] = useState(EMPTY_SIDE)
-  const [receive, setReceive] = useState(EMPTY_SIDE)
+  const [give, setGive] = useState(counter?.receive ?? EMPTY_SIDE)
+  const [receive, setReceive] = useState(counter?.give ?? EMPTY_SIDE)
 
   const from = state.players[fromId]
   const to = state.players[toId]
@@ -204,7 +215,7 @@ function TradeForm({ state, onClose }: { state: GameState; onClose: () => void }
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 p-6 sm:p-7">
         <div className="flex flex-col gap-1">
           <h2 id={titleId} className="type-heading text-ink">
-            {t('trade.title')}
+            {t(counter ? 'trade.counterTitle' : 'trade.title')}
           </h2>
           <p className="text-sm text-muted">{t('trade.rule')}</p>
         </div>
@@ -281,7 +292,8 @@ function TradeForm({ state, onClose }: { state: GameState; onClose: () => void }
             size="large"
             locked={problem ?? undefined}
             onClick={() => {
-              proposeTrade(offer)
+              if (counter) counterTrade(offer)
+              else proposeTrade(offer)
               onClose()
             }}
           >
@@ -293,18 +305,23 @@ function TradeForm({ state, onClose }: { state: GameState; onClose: () => void }
   )
 }
 
-/** "Propose a trade" dialog for the player whose turn it is. Rendered into <body> so no
+/** "Propose a trade" dialog for the player whose turn it is, or for answering an offer with
+ * different terms. Rendered into <body> so no
  * panel's blur or overflow can clip it. */
 export function TradeDialog({
   state,
   open,
+  counter,
   onClose,
 }: {
   state: GameState
   open: boolean
+  /** The offer being countered, if this isn't a new one. */
+  counter?: TradeOffer
   onClose: () => void
 }) {
-  const canTrade = open && tradingPlayerId(state) !== null && state.turnOrder.length > 1
+  const canTrade =
+    open && (counter !== undefined || tradingPlayerId(state) !== null) && state.turnOrder.length > 1
 
   useEffect(() => {
     if (!canTrade) return
@@ -326,7 +343,7 @@ export function TradeDialog({
           exit={{ opacity: 0 }}
         >
           <div aria-hidden className="absolute inset-0 bg-page/70 backdrop-blur-sm" onClick={onClose} />
-          <TradeForm state={state} onClose={onClose} />
+          <TradeForm state={state} counter={counter} onClose={onClose} />
         </motion.div>
       )}
     </AnimatePresence>,
