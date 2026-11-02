@@ -1,7 +1,7 @@
 import { board } from '@/data/board'
 import type { FinanceCardId } from '@/data/finance'
 import type { FortuneCardId } from '@/data/fortune'
-import { getSpace, type SpaceId } from '@/data/spaces'
+import type { SpaceId } from '@/data/spaces'
 import { cardToShow, doublesThisTurn, drawDice, MAX_CONSECUTIVE_DOUBLES } from './engine'
 import type { GamePhase, GameState, OwnableId, PlayerId, TradeOffer } from './gameState'
 
@@ -119,7 +119,7 @@ function landingEvents(prev: GameState, next: GameState, phase: MovingPhase): Lo
     events.push(doubles > 0 ? { ...rolled, doubles } : rolled)
   }
   if (spaceId === 'doping') events.push({ type: 'doped', playerId })
-  return [...events, ...chargeEvents(next, playerId)]
+  return [...events, ...chargeEvents(next)]
 }
 
 /** A card being played out: what it did, then whatever its move led to. */
@@ -139,20 +139,15 @@ function cardEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEv
   if (next.players[playerId].disqualified && !prev.players[playerId].disqualified) {
     events.push({ type: 'disqualified', playerId })
   }
-  if (next.phase.type === 'debt') events.push(...chargeEvents(next, playerId))
+  if (next.phase.type === 'debt') events.push(...chargeEvents(next))
   return events
 }
 
-/** What landing cost: a fee, or a debt where it couldn't be paid. Rent is logged when it's paid. */
-function chargeEvents(next: GameState, playerId: PlayerId): LogEvent[] {
-  const events: LogEvent[] = []
-  const spaceId = board[next.players[playerId].position]
-  if (next.phase.type === 'debt') {
-    const { debtorId, creditorId, amount } = next.phase
-    events.push({ type: 'owes', playerId: debtorId, toId: creditorId, amount })
-    return events
-  }
-  return events
+/** A landing that couldn't be paid. Rent and fees are logged when they're paid. */
+function chargeEvents(next: GameState): LogEvent[] {
+  if (next.phase.type !== 'debt') return []
+  const { debtorId, creditorId, amount } = next.phase
+  return [{ type: 'owes', playerId: debtorId, toId: creditorId, amount }]
 }
 
 function tradeWasAccepted(prev: GameState, next: GameState, offer: TradeOffer): boolean {
