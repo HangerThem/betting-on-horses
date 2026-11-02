@@ -200,23 +200,23 @@ describe('counterTrade', () => {
   })
 })
 
-function terms() {
+function fantomeForCash() {
   return offer({ spaceIds: ['fantome'] }, { money: 100 })
 }
 
 describe('telling the proposer how it went', () => {
   it('records an accepted offer and the cash from before', () => {
     const state = game()
-    const next = acceptTrade(proposeTrade(state, terms()))
+    const next = acceptTrade(proposeTrade(state, fantomeForCash()))
     expect(next.lastTradeResult).toEqual({
-      offer: terms(),
+      offer: fantomeForCash(),
       accepted: true,
       cashBefore: state.players.p1.money,
     })
   })
 
   it('records a declined offer, until it has been seen', () => {
-    const next = declineTrade(proposeTrade(game(), terms()))
+    const next = declineTrade(proposeTrade(game(), fantomeForCash()))
     expect(next.lastTradeResult).toMatchObject({ accepted: false })
     expect(acknowledgeTrade(next).lastTradeResult).toBeNull()
   })
@@ -224,7 +224,7 @@ describe('telling the proposer how it went', () => {
   it('does not tell a bot', () => {
     const state = game()
     state.players.p1.isBot = true
-    expect(declineTrade(proposeTrade(state, terms())).lastTradeResult).toBeNull()
+    expect(declineTrade(proposeTrade(state, fantomeForCash())).lastTradeResult).toBeNull()
   })
 })
 
