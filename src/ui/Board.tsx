@@ -30,6 +30,7 @@ import { useSkin } from '@/store/skin'
 import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
 import { spaceColor } from './spaceColor'
+import { AuctionSheet } from './board/AuctionSheet'
 import { CardDrawSheet } from './board/CardDrawSheet'
 import { PurchaseSheet } from './board/PurchaseSheet'
 import { RentCard } from './board/RentCard'
@@ -146,6 +147,18 @@ function centreFocus(
       key: `buy-${phase.spaceId}`,
       spaceId: phase.spaceId as SpaceId,
       sheet: <PurchaseSheet state={state} phase={phase} />,
+      blocking: true,
+    }
+  }
+  if (phase.type === 'auction') {
+    const humanStillIn = state.turnOrder.some(
+      (id) => !state.players[id].isBot && !phase.passed.includes(id),
+    )
+    if (!humanStillIn) return null
+    return {
+      key: `auction-${phase.spaceId}`,
+      spaceId: phase.spaceId as SpaceId,
+      sheet: <AuctionSheet state={state} phase={phase} />,
       blocking: true,
     }
   }

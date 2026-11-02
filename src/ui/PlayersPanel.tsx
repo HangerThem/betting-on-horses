@@ -18,6 +18,7 @@ export function PlayersPanel({ state }: { state: GameState }) {
   const activeId = activePlayerId(state.phase)
   const winnerId = state.phase.type === 'gameOver' ? state.phase.winnerId : null
   const { phase } = state
+  const decliner = phase.type === 'auction' ? phase.resume.playerId : null
   const drawn = cardToShow(state)
 
   // What this player is in the middle of, when the board's centre is about them.
@@ -32,6 +33,12 @@ export function PlayersPanel({ state }: { state: GameState }) {
     if (phase.type === 'awaitingPurchase' && phase.playerId === id) {
       return t('players.deciding', { space: text(getSpace(phase.spaceId as SpaceId).name) })
     }
+    if (phase.type === 'auction') {
+      if (phase.currentBidderId === id) return t('players.bidding')
+      if (decliner === id) {
+        return t('players.declined', { space: text(getSpace(phase.spaceId as SpaceId).name) })
+      }
+    }
     return null
   }
 
@@ -43,7 +50,7 @@ export function PlayersPanel({ state }: { state: GameState }) {
       <ul className="flex flex-col gap-2">
         {state.turnOrder.map((id) => {
           const player = state.players[id]
-          const isActive = id === activeId
+          const isActive = id === activeId || id === decliner
           const isWinner = id === winnerId
           const color = playerColor(state, id)
           return (

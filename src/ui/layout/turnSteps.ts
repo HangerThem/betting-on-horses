@@ -71,5 +71,24 @@ export function useTurnSteps(state: GameState): TurnSteps | null {
     }
   }
 
+  if (phase.type === 'auction') {
+    const space = spaceName(phase.spaceId as SpaceId)
+    const bidder = state.players[phase.currentBidderId]
+    return {
+      heading: {
+        title: t('turn.auction'),
+        subtitle: t('turn.auctionNext', { name: bidder.name }),
+      },
+      labels: [
+        rolled,
+        t('turn.declined', { space }),
+        t('turn.auctionBidding', { name: bidder.name }),
+        end,
+      ],
+      step: CURRENT_STEP,
+      note: bidder.isBot ? t('turn.auctionRounds') : t('turn.auctionPass', { name: bidder.name }),
+    }
+  }
+
   return null
 }

@@ -1,23 +1,9 @@
-import { useState } from 'react'
-import { getSpace } from '@/data/spaces'
-import type { Text } from '@/i18n/text'
-import {
-  activePlayerId,
-  cardToShow,
-  rentToConfirm,
-  type GameState,
-  type OwnableId,
-} from '@/game/gameState'
+import { activePlayerId, cardToShow, rentToConfirm, type GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { DebtDialog } from '@/ui/debt/DebtDialog'
 import { Button } from '@/ui/inputs/Button'
 import { TradeOfferDialog } from '@/ui/trade/TradeOfferDialog'
-import { Input } from '@/ui/inputs/Input'
-
-function spaceName(id: OwnableId, text: (t: Text) => string) {
-  return text(getSpace(id).name)
-}
 
 const panel =
   'flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 p-4 shadow-xl shadow-black/30 backdrop-blur-sm'
@@ -25,9 +11,8 @@ const title = 'font-katari text-lg font-semibold'
 const subtitle = 'text-sm text-neutral-400'
 
 export function ActionPanel({ state }: { state: GameState }) {
-  const { t, text, money } = useI18n()
+  const { t } = useI18n()
   const game = useGame()
-  const [bidAmount, setBidAmount] = useState('')
 
   const phase = state.phase
 
@@ -52,8 +37,10 @@ export function ActionPanel({ state }: { state: GameState }) {
     )
   }
 
-  // A card comes first, and purchases happen in the board's centre.
-  if (cardToShow(state) || phase.type === 'awaitingPurchase') return null
+  // A card comes first, and purchases and auctions happen in the board's centre.
+  if (cardToShow(state) || phase.type === 'awaitingPurchase' || phase.type === 'auction') {
+    return null
+  }
 
   // A bot's move: nothing for anyone to press until it's done.
   const activeId = activePlayerId(phase)
@@ -76,49 +63,6 @@ export function ActionPanel({ state }: { state: GameState }) {
         <Button onClick={() => game.playHeldCard(phase.playerId)} variant="secondary">
           {t('action.useCard')}
         </Button>
-      </div>
-    )
-  }
-
-  if (phase.type === 'auction') {
-    const name = spaceName(phase.spaceId, text)
-    const bidder = state.players[phase.currentBidderId]
-    const highBidderName = phase.highBidderId ? state.players[phase.highBidderId].name : null
-    return (
-      <div className={panel}>
-        <p className={title}>{t('action.auctionTitle', { name })}</p>
-        <p className={subtitle}>
-          {highBidderName
-            ? t('action.auctionHighBid', { amount: money(phase.highBid), name: highBidderName })
-            : t('action.auctionNoBid')}
-        </p>
-        <p className="text-sm text-neutral-200">
-          {t('action.currentBidder', { name: bidder.name })}
-        </p>
-        <div className="flex gap-2">
-          <Input
-            type="number"
-            min={phase.highBid + 1}
-            value={bidAmount}
-            onChange={(e) => setBidAmount(e.target.value)}
-            placeholder={t('action.bidAmount')}
-            size="small"
-            cover="fit"
-            className="w-28"
-          />
-          <Button
-            onClick={() => {
-              game.placeBid(phase.currentBidderId, Number(bidAmount))
-              setBidAmount('')
-            }}
-            disabled={!(Number(bidAmount) > phase.highBid && Number(bidAmount) <= bidder.money)}
-          >
-            {t('action.placeBid')}
-          </Button>
-          <Button onClick={() => game.passAuction(phase.currentBidderId)} variant="secondary">
-            {t('action.pass')}
-          </Button>
-        </div>
       </div>
     )
   }
