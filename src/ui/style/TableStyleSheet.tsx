@@ -208,7 +208,7 @@ export function TableStyleSheet({
         <Button variant="secondary" size="large" onClick={skin.reset}>
           {t('style.reset')}
         </Button>
-        <Button variant="confirm" size="large" onClick={onClose}>
+        <Button variant="confirm" size="large" data-focus-default onClick={onClose}>
           {t('stable.done')}
         </Button>
       </SheetFooter>

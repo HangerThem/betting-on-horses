@@ -243,6 +243,7 @@ function TradeForm({
           <Button
             size="large"
             locked={problem ?? undefined}
+            data-focus-default
             onClick={() => {
               if (counter) counterTrade(offer)
               else proposeTrade(offer)

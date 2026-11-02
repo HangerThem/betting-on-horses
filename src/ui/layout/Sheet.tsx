@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { createContext, useContext, useEffect, useId, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { twMerge } from 'tailwind-merge'
+import { focusables, initialFocus } from './sheetFocus'
 
 const TitleId = createContext<string | undefined>(undefined)
 
 /** A modal over the table, rendered into <body> so no panel's blur or overflow can clip it. With
- * `onDismiss`, Escape and clicking outside close it; without, the game is waiting on an answer. */
+ * `onDismiss`, Escape and clicking outside close it; without, the game is waiting on an answer.
+ * Focus moves in when it opens, stays in, and goes back when it closes. */
 export function Sheet({
   open = true,
   onDismiss,
@@ -19,15 +21,45 @@ export function Sheet({
   children: ReactNode
 }) {
   const titleId = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     if (!open || !onDismiss) return
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onDismiss()
+      // Only the top sheet answers, when one has opened over another.
+      const sheets = document.querySelectorAll('dialog[open]')
+      if (e.key === 'Escape' && sheets[sheets.length - 1] === dialog.current) onDismiss()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onDismiss])
+
+  useEffect(() => {
+    if (!open) return
+    const before = document.activeElement as HTMLElement | null
+    const el = dialog.current
+    if (el) (initialFocus(el) ?? el).focus({ preventScroll: true })
+    return () => {
+      if (before?.isConnected) before.focus({ preventScroll: true })
+    }
+  }, [open])
+
+  const trapTab = (e: ReactKeyboardEvent) => {
+    const el = dialog.current
+    // React bubbles through portals, so a sheet opened from inside this one lands here too.
+    if (e.key !== 'Tab' || !el || (e.target as Element).closest('dialog') !== el) return
+    const items = focusables(el)
+    if (items.length === 0) return e.preventDefault()
+    const first = items[0]
+    const last = items[items.length - 1]
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
 
   return createPortal(
     <AnimatePresence>
@@ -44,7 +76,10 @@ export function Sheet({
             onClick={onDismiss}
           />
           <motion.dialog
+            ref={dialog}
             open
+            tabIndex={-1}
+            onKeyDown={trapTab}
             aria-modal
             aria-labelledby={titleId}
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -52,7 +87,7 @@ export function Sheet({
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.2 }}
             className={twMerge(
-              'relative m-0 flex max-h-full w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-panel p-0 text-ink shadow-2xl shadow-black/60',
+              'relative m-0 flex outline-none max-h-full w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-panel p-0 text-ink shadow-2xl shadow-black/60',
               className,
             )}
           >

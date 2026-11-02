@@ -163,7 +163,7 @@ export function TradeResultDialog({
             {t(accepted ? 'tradeResult.openStable' : 'tradeResult.change')}
           </Button>
         )}
-        <Button size="large" cover="full" onClick={() => close()}>
+        <Button size="large" cover="full" data-focus-default onClick={() => close()}>
           {t(accepted ? 'tradeResult.back' : 'tradeResult.ok')}
         </Button>
       </div>

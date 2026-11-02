@@ -339,6 +339,7 @@ export function DebtDialog({ state, phase }: { state: GameState; phase: DebtPhas
                   ? undefined
                   : t('debt.short', { amount: money(phase.amount - debtor.money) })
               }
+              data-focus-default
               onClick={game.payDebt}
             >
               {t('debt.pay', { creditor: creditorName, amount: money(phase.amount) })}
