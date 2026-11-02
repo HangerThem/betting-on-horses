@@ -5,14 +5,18 @@ import { twMerge } from 'tailwind-merge'
 export function Panel({
   title,
   className = '',
+  dataHeldCards = false,
   children,
 }: {
   title?: string
   className?: string
+  /** Marks where a kept card flies to. */
+  dataHeldCards?: boolean
   children: ReactNode
 }) {
   return (
     <section
+      data-held-cards={dataHeldCards || undefined}
       className={twMerge(
         'flex flex-col gap-3 rounded-2xl border border-white/10 bg-panel/80 p-4 shadow-xl shadow-black/30 backdrop-blur-sm',
         className,

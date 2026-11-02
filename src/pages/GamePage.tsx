@@ -8,6 +8,7 @@ import { diceTotal, useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
 import { ActionPanel } from '@/ui/ActionPanel'
 import { Board } from '@/ui/Board'
+import { FlightLayer } from '@/ui/effects/FlightLayer'
 import { Button } from '@/ui/inputs/Button'
 import { PlayersPanel } from '@/ui/PlayersPanel'
 import { GameOverScreen } from '@/ui/gameover/GameOverScreen'
@@ -113,6 +114,8 @@ export function GamePage() {
           </aside>
         </div>
       </div>
+
+      <FlightLayer />
 
       <AnimatePresence>
         {status !== 'idle' && (

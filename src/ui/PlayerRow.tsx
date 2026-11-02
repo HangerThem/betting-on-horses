@@ -53,6 +53,7 @@ export function PlayerRow({ state, playerId }: { state: GameState; playerId: Pla
             </span>
             <Money
               amount={player.money}
+            anchorId={playerId}
               className={`shrink-0 text-lg ${bankrupt ? 'text-muted' : ''}`}
             />
           </div>

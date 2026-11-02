@@ -9,6 +9,9 @@ export const DESTINATION_PAUSE_MS = 700
 /** Money counts up or down in the rail over this long; the log line lands at the same time. */
 export const MONEY_COUNT_MS = 400
 
+/** How long a change in money floats off the balance. */
+export const MONEY_FLOAT_MS = 1100
+
 /** How long a bot seems to think before each move. */
 export const BOT_THINK_MS = 900
 

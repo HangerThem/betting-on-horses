@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useState, type ReactNode } from 'react'
 import { fortuneCardMap, type FortuneCardId } from '@/data/fortune'
 import { MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
@@ -33,11 +33,19 @@ export function TableLogPanel() {
         <p className="px-1 text-sm text-muted">{t('log.empty')}</p>
       ) : (
         <ol className="flex min-h-0 flex-col gap-3 overflow-y-auto px-1">
-          {log.toReversed().map((event) => (
-            <li key={event.id}>
-              <LogLine event={event} state={state} />
-            </li>
-          ))}
+          <AnimatePresence initial={false}>
+            {log.toReversed().map((event) => (
+              <motion.li
+                key={event.id}
+                layout="position"
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
+              >
+                <LogLine event={event} state={state} />
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ol>
       )}
     </Panel>
@@ -258,7 +266,7 @@ export function HeldCardsPanel({ state }: { state: GameState }) {
   const cards = holder && !holder.isBot ? [...new Set(holder.heldCards)] : []
 
   return (
-    <Panel title={t('held.title')} className="min-h-0 flex-1">
+    <Panel title={t('held.title')} className="min-h-0 flex-1" dataHeldCards>
       {cards.length === 0 ? (
         <p className="px-1 text-sm text-muted">{t('held.empty')}</p>
       ) : (
