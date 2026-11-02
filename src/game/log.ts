@@ -1,29 +1,44 @@
 import { board } from '@/data/board'
 import type { FinanceCardId } from '@/data/finance'
 import type { FortuneCardId } from '@/data/fortune'
-import type { SpaceId } from '@/data/spaces'
-import type { GameState, OwnableId, PlayerId } from './gameState'
+import { getSpace, type SpaceId } from '@/data/spaces'
+import { drawDice, MAX_CONSECUTIVE_DOUBLES } from './engine'
+import type { GameState, OwnableId, PlayerId, TradeOffer } from './gameState'
 
 /** One line of the table log. Facts only: the UI words them for the current language. */
 export type LogEvent =
-  | { type: 'landed'; playerId: PlayerId; spaceId: SpaceId }
-  | { type: 'card'; playerId: PlayerId; deck: 'finance'; cardId: FinanceCardId }
-  | { type: 'card'; playerId: PlayerId; deck: 'fortune'; cardId: FortuneCardId }
-  | { type: 'charged'; playerId: PlayerId; amount: number }
-  | { type: 'owes'; playerId: PlayerId; amount: number }
+  | { type: 'passedStart'; playerId: PlayerId; amount: number }
+  | { type: 'rolled'; playerId: PlayerId; dice: number[]; spaceId: SpaceId; own: boolean }
+  | { type: 'sentOff'; playerId: PlayerId; doubles: number }
+  | { type: 'servedTurn'; playerId: PlayerId; dice: number[] }
+  | { type: 'card'; playerId: PlayerId; deck: 'finance'; cardId: FinanceCardId; amount: number }
+  | { type: 'card'; playerId: PlayerId; deck: 'fortune'; cardId: FortuneCardId; amount: number }
+  | { type: 'moved'; playerId: PlayerId; spaceId: SpaceId }
+  | { type: 'disqualified'; playerId: PlayerId }
+  | { type: 'cardPlayed'; playerId: PlayerId }
+  | { type: 'paidRent'; playerId: PlayerId; toId: PlayerId; spaceId: SpaceId; amount: number }
+  | { type: 'paidFee'; playerId: PlayerId; spaceId: SpaceId; amount: number }
+  | { type: 'owes'; playerId: PlayerId; toId: PlayerId | 'bank'; amount: number }
+  | { type: 'debtPaid'; playerId: PlayerId; toId: PlayerId | 'bank'; amount: number }
   | { type: 'bought'; playerId: PlayerId; spaceId: OwnableId; amount: number }
   | { type: 'declined'; playerId: PlayerId; spaceId: OwnableId }
+  | { type: 'bid'; playerId: PlayerId; spaceId: OwnableId; amount: number }
   | { type: 'auctionWon'; playerId: PlayerId; spaceId: OwnableId; amount: number }
-  | { type: 'mortgaged'; playerId: PlayerId; spaceId: OwnableId }
-  | { type: 'lifted'; playerId: PlayerId; spaceId: OwnableId }
-  | { type: 'prepared'; playerId: PlayerId; spaceId: OwnableId }
-  | { type: 'preparationSold'; playerId: PlayerId; spaceId: OwnableId }
-  | { type: 'debtPaid'; playerId: PlayerId; amount: number }
-  | { type: 'tradeOffered'; playerId: PlayerId; toId: PlayerId }
-  | { type: 'tradeAccepted'; playerId: PlayerId; fromId: PlayerId }
-  | { type: 'tradeDeclined'; playerId: PlayerId; fromId: PlayerId }
-  | { type: 'bankrupt'; playerId: PlayerId }
+  | { type: 'auctionUnsold'; playerId: PlayerId; spaceId: OwnableId }
+  | { type: 'mortgaged'; playerId: PlayerId; spaceId: OwnableId; amount: number }
+  | { type: 'lifted'; playerId: PlayerId; spaceId: OwnableId; amount: number }
+  | { type: 'prepared'; playerId: PlayerId; spaceId: OwnableId; level: number; amount: number }
+  | { type: 'preparationSold'; playerId: PlayerId; spaceId: OwnableId; amount: number }
+  | { type: 'tradeOffered'; playerId: PlayerId; offer: TradeOffer }
+  | { type: 'tradeAccepted'; playerId: PlayerId; offer: TradeOffer }
+  | { type: 'tradeDeclined'; playerId: PlayerId; offer: TradeOffer }
+  | { type: 'skippedTurn'; playerId: PlayerId; left: number }
+  | { type: 'bankrupt'; playerId: PlayerId; toId: PlayerId | 'bank' }
   | { type: 'won'; playerId: PlayerId }
+
+function moneyChange(prev: GameState, next: GameState, playerId: PlayerId): number {
+  return next.players[playerId].money - prev.players[playerId].money
+}
 
 function assetEvents(prev: GameState, next: GameState): LogEvent[] {
   const events: LogEvent[] = []
@@ -32,36 +47,93 @@ function assetEvents(prev: GameState, next: GameState): LogEvent[] {
     const after = next.ownership[spaceId]
     const playerId = after.ownerId
     if (!playerId || before.ownerId !== playerId) continue
-    if (!before.mortgaged && after.mortgaged) events.push({ type: 'mortgaged', playerId, spaceId })
-    if (before.mortgaged && !after.mortgaged) events.push({ type: 'lifted', playerId, spaceId })
-    if (after.raceLevel > before.raceLevel) events.push({ type: 'prepared', playerId, spaceId })
+    const amount = Math.abs(moneyChange(prev, next, playerId))
+    if (!before.mortgaged && after.mortgaged) {
+      events.push({ type: 'mortgaged', playerId, spaceId, amount })
+    }
+    if (before.mortgaged && !after.mortgaged) {
+      events.push({ type: 'lifted', playerId, spaceId, amount })
+    }
+    if (after.raceLevel > before.raceLevel) {
+      events.push({ type: 'prepared', playerId, spaceId, level: after.raceLevel, amount })
+    }
     if (after.raceLevel < before.raceLevel) {
-      events.push({ type: 'preparationSold', playerId, spaceId })
+      events.push({ type: 'preparationSold', playerId, spaceId, amount })
     }
   }
   return events
 }
 
+/** A roll, broken into what it did: reads the dice the roll drew from the RNG state it started
+ * on, then explains the money that moved. */
 function rollEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEvent[] {
   const before = prev.players[playerId]
   const after = next.players[playerId]
-  const events: LogEvent[] = []
+  const dice = drawDice(prev.rng)[0]
+  const total = dice.reduce((sum, value) => sum + value, 0)
+  const doublesCount = prev.phase.type === 'awaitingRoll' ? prev.phase.doublesCount : 0
 
-  if (after.position !== before.position) {
-    events.push({ type: 'landed', playerId, spaceId: board[after.position] })
+  if (before.disqualified && after.disqualified) return [{ type: 'servedTurn', playerId, dice }]
+  if (before.disqualified && after.position === before.position) {
+    return [{ type: 'servedTurn', playerId, dice }]
   }
+  if (dice[0] === dice[1] && doublesCount + 1 >= MAX_CONSECUTIVE_DOUBLES) {
+    return [{ type: 'sentOff', playerId, doubles: MAX_CONSECUTIVE_DOUBLES }]
+  }
+
+  const events: LogEvent[] = []
+  const raw = before.position + total
+  const landing = raw % board.length
+  const bonus = raw >= board.length ? next.config.passStartBonus : 0
+  if (bonus > 0) events.push({ type: 'passedStart', playerId, amount: bonus })
+
+  const rolledOnto = board[landing]
+  const own = next.ownership[rolledOnto as OwnableId]?.ownerId === playerId
+  events.push({ type: 'rolled', playerId, dice, spaceId: rolledOnto, own })
+
+  // Whatever money isn't the bonus, rent or a fee came from the card.
+  const finalSpaceId = board[after.position]
+  const finalSpace = getSpace(finalSpaceId)
+  const ownerId = next.ownership[finalSpaceId as OwnableId]?.ownerId
+  const rent = ownerId && ownerId !== playerId ? Math.max(moneyChange(prev, next, ownerId), 0) : 0
+  const owing = next.phase.type === 'debt'
+  const fee = finalSpace.type === 'veterinary' && !owing ? finalSpace.price : 0
+  const cardAmount = moneyChange(prev, next, playerId) - bonus + rent + fee
+
   const drawn = next.lastDrawnCard
   if (drawn?.type === 'finance') {
-    events.push({ type: 'card', playerId, deck: 'finance', cardId: drawn.cardId })
+    const { cardId } = drawn
+    events.push({ type: 'card', playerId, deck: 'finance', cardId, amount: cardAmount })
   } else if (drawn?.type === 'fortune') {
-    events.push({ type: 'card', playerId, deck: 'fortune', cardId: drawn.cardId })
+    const { cardId } = drawn
+    events.push({ type: 'card', playerId, deck: 'fortune', cardId, amount: cardAmount })
   }
-  const change = after.money - before.money
-  if (change !== 0) events.push({ type: 'charged', playerId, amount: change })
+
+  if (after.disqualified) events.push({ type: 'disqualified', playerId })
+  else if (after.position !== landing) {
+    events.push({ type: 'moved', playerId, spaceId: finalSpaceId })
+  }
+
+  if (rent > 0 && ownerId) {
+    events.push({ type: 'paidRent', playerId, toId: ownerId, spaceId: finalSpaceId, amount: rent })
+  }
+  if (fee > 0) events.push({ type: 'paidFee', playerId, spaceId: finalSpaceId, amount: fee })
   if (next.phase.type === 'debt') {
-    events.push({ type: 'owes', playerId: next.phase.debtorId, amount: next.phase.amount })
+    const { debtorId, creditorId, amount } = next.phase
+    events.push({ type: 'owes', playerId: debtorId, toId: creditorId, amount })
   }
   return events
+}
+
+function tradeWasAccepted(prev: GameState, next: GameState, offer: TradeOffer): boolean {
+  return (
+    moneyChange(prev, next, offer.toId) !== 0 ||
+    moneyChange(prev, next, offer.fromId) !== 0 ||
+    next.players[offer.toId].heldCards.length !== prev.players[offer.toId].heldCards.length ||
+    (Object.keys(next.ownership) as OwnableId[]).some(
+      (id) => next.ownership[id].ownerId !== prev.ownership[id].ownerId,
+    )
+  )
 }
 
 /** What happened between two game states, for the table log. The engine stays free of logging;
@@ -71,13 +143,20 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
   const events: LogEvent[] = []
 
   switch (phase.type) {
-    case 'awaitingRoll':
-      if (next.rng !== prev.rng) events.push(...rollEvents(prev, next, phase.playerId))
+    case 'awaitingRoll': {
+      const before = prev.players[phase.playerId]
+      if (next.rng !== prev.rng) {
+        events.push(...rollEvents(prev, next, phase.playerId))
+      } else if (next.players[phase.playerId].heldCards.length < before.heldCards.length) {
+        if (next.phase.type !== 'trade')
+          events.push({ type: 'cardPlayed', playerId: phase.playerId })
+      }
       break
+    }
     case 'awaitingPurchase': {
       const { playerId, spaceId } = phase
       if (next.ownership[spaceId].ownerId === playerId) {
-        const amount = prev.players[playerId].money - next.players[playerId].money
+        const amount = -moneyChange(prev, next, playerId)
         events.push({ type: 'bought', playerId, spaceId, amount })
       } else if (next.phase.type !== 'awaitingPurchase') {
         events.push({ type: 'declined', playerId, spaceId })
@@ -85,34 +164,34 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
       break
     }
     case 'auction': {
-      const owner = next.ownership[phase.spaceId].ownerId
-      if (owner) {
-        events.push({
-          type: 'auctionWon',
-          playerId: owner,
-          spaceId: phase.spaceId,
-          amount: phase.highBid,
-        })
+      const { spaceId, currentBidderId } = phase
+      const owner = next.ownership[spaceId].ownerId
+      if (next.phase.type === 'auction') {
+        if (next.phase.highBid > phase.highBid) {
+          const amount = next.phase.highBid
+          events.push({ type: 'bid', playerId: currentBidderId, spaceId, amount })
+        }
+      } else if (owner) {
+        events.push({ type: 'auctionWon', playerId: owner, spaceId, amount: phase.highBid })
+      } else {
+        events.push({ type: 'auctionUnsold', playerId: currentBidderId, spaceId })
       }
       break
     }
-    case 'debt':
+    case 'debt': {
+      const { debtorId, creditorId, amount } = phase
       if (next.turnOrder.length < prev.turnOrder.length) {
-        events.push({ type: 'bankrupt', playerId: phase.debtorId })
+        events.push({ type: 'bankrupt', playerId: debtorId, toId: creditorId })
       } else if (next.phase.type !== 'debt') {
-        events.push({ type: 'debtPaid', playerId: phase.debtorId, amount: phase.amount })
+        events.push({ type: 'debtPaid', playerId: debtorId, toId: creditorId, amount })
       }
       break
+    }
     case 'trade':
       if (next.phase.type !== 'trade') {
-        const { fromId, toId } = phase.offer
-        const changed =
-          next.players[toId].money !== prev.players[toId].money ||
-          next.players[toId].heldCards.length !== prev.players[toId].heldCards.length ||
-          (Object.keys(next.ownership) as OwnableId[]).some(
-            (id) => next.ownership[id].ownerId !== prev.ownership[id].ownerId,
-          )
-        events.push({ type: changed ? 'tradeAccepted' : 'tradeDeclined', playerId: toId, fromId })
+        const { offer } = phase
+        const type = tradeWasAccepted(prev, next, offer) ? 'tradeAccepted' : 'tradeDeclined'
+        events.push({ type, playerId: offer.toId, offer })
       }
       break
     default:
@@ -120,13 +199,15 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
   }
 
   if (next.phase.type === 'trade' && phase.type !== 'trade') {
-    events.push({
-      type: 'tradeOffered',
-      playerId: next.phase.offer.fromId,
-      toId: next.phase.offer.toId,
-    })
+    const { offer } = next.phase
+    events.push({ type: 'tradeOffered', playerId: offer.fromId, offer })
   }
-  events.push(...assetEvents(prev, next))
+  if (phase.type !== 'trade') events.push(...assetEvents(prev, next))
+  for (const player of Object.values(next.players)) {
+    if (player.skipTurns < prev.players[player.id].skipTurns) {
+      events.push({ type: 'skippedTurn', playerId: player.id, left: player.skipTurns })
+    }
+  }
   if (next.phase.type === 'gameOver' && phase.type !== 'gameOver') {
     events.push({ type: 'won', playerId: next.phase.winnerId })
   }

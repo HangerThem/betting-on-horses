@@ -122,7 +122,7 @@ export const useGame = create<GameStore>()(
     },
     {
       name: 'game',
-      version: 2,
+      version: 3,
       // v0 saves have no player colours (they came from seat order): give each player the
       // colour their seat used to show, so a continued game looks the same as before.
       migrate: (persisted, version) => {
@@ -140,6 +140,8 @@ export const useGame = create<GameStore>()(
             player.lastTradeRound ??= null
           }
         }
+        // v2 log lines have an older shape, and the log is only a record: start it afresh.
+        if (version < 3) (saved as { log?: unknown[] }).log = []
         return saved as GameStore
       },
     },

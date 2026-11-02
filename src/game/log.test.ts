@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { buySpace, declinePurchase, newGame, rollForTurn } from './engine'
+import {
+  buySpace,
+  declinePurchase,
+  drawDice,
+  endTurn,
+  newGame,
+  placeBid,
+  rollDice,
+  rollForTurn,
+} from './engine'
 import type { GameState } from './gameState'
 import { describeTransition } from './log'
+import { applyBotCommand, decideBotCommand } from './bot'
 import { acceptTrade, declineTrade, proposeTrade } from './trade'
 
 function game(): GameState {
@@ -11,14 +21,81 @@ function game(): GameState {
   ])
 }
 
+/** A game whose next roll totals `total`, without doubles. */
+function rollingTo(total: number): GameState {
+  const state = game()
+  for (let rng = 1; ; rng++) {
+    const [a, b] = drawDice(rng)[0]
+    if (a + b === total && a !== b) return { ...state, rng }
+  }
+}
+
 describe('describeTransition', () => {
-  it('reports where a roll lands', () => {
-    const prev = game()
-    const next = { ...rollForTurn(prev, [1, 2]), rng: prev.rng + 1 }
-    expect(describeTransition(prev, next)).toContainEqual({
-      type: 'landed',
+  it('copes with every move of a full bot game', () => {
+    let state = newGame(11, [
+      { id: 'p1', name: 'A', isBot: true },
+      { id: 'p2', name: 'B', isBot: true },
+      { id: 'p3', name: 'C', isBot: true },
+    ])
+    const seen = new Set<string>()
+    for (let step = 0; step < 20000 && state.phase.type !== 'gameOver'; step++) {
+      const next = applyBotCommand(state, decideBotCommand(state)!)
+      for (const event of describeTransition(state, next)) seen.add(event.type)
+      state = next
+    }
+    expect(seen).toContain('rolled')
+    expect(seen).toContain('won')
+  })
+
+  it('reports the dice and where they land', () => {
+    const prev = rollingTo(3)
+    const dice = drawDice(prev.rng)[0]
+    expect(describeTransition(prev, rollDice(prev))).toEqual([
+      { type: 'rolled', playerId: 'p1', dice, spaceId: 'gavora', own: false },
+    ])
+  })
+
+  it('says when a player lands on their own space', () => {
+    const prev = rollingTo(3)
+    prev.ownership.gavora.ownerId = 'p1'
+    expect(describeTransition(prev, rollDice(prev))[0]).toMatchObject({ own: true })
+  })
+
+  it('explains rent and who it went to', () => {
+    const prev = rollingTo(3)
+    prev.ownership.gavora.ownerId = 'p2'
+    expect(describeTransition(prev, rollDice(prev))).toContainEqual({
+      type: 'paidRent',
       playerId: 'p1',
+      toId: 'p2',
       spaceId: 'gavora',
+      amount: 40,
+    })
+  })
+
+  it('separates the Start bonus from the roll', () => {
+    const prev = rollingTo(3)
+    prev.players.p1.position = 39
+    const events = describeTransition(prev, rollDice(prev))
+    expect(events[0]).toEqual({ type: 'passedStart', playerId: 'p1', amount: 600 })
+    expect(events[1]).toMatchObject({ type: 'rolled' })
+  })
+
+  it('says who bid at an auction', () => {
+    const rolled = declinePurchase(rollForTurn(game(), [1, 2]))
+    expect(describeTransition(rolled, placeBid(rolled, 'p2', 500))).toEqual([
+      { type: 'bid', playerId: 'p2', spaceId: 'gavora', amount: 500 },
+    ])
+  })
+
+  it('reports a player sitting out', () => {
+    const state = game()
+    state.players.p2.skipTurns = 1
+    state.phase = { type: 'awaitingEndTurn', playerId: 'p1' }
+    expect(describeTransition(state, endTurn(state))).toContainEqual({
+      type: 'skippedTurn',
+      playerId: 'p2',
+      left: 0,
     })
   })
 
@@ -46,13 +123,13 @@ describe('describeTransition', () => {
     })
 
     expect(describeTransition(state, offered)).toEqual([
-      { type: 'tradeOffered', playerId: 'p1', toId: 'p2' },
+      { type: 'tradeOffered', playerId: 'p1', offer: expect.anything() },
     ])
     expect(describeTransition(offered, acceptTrade(offered))).toEqual([
-      { type: 'tradeAccepted', playerId: 'p2', fromId: 'p1' },
+      { type: 'tradeAccepted', playerId: 'p2', offer: expect.anything() },
     ])
     expect(describeTransition(offered, declineTrade(offered))).toEqual([
-      { type: 'tradeDeclined', playerId: 'p2', fromId: 'p1' },
+      { type: 'tradeDeclined', playerId: 'p2', offer: expect.anything() },
     ])
   })
 
