@@ -27,6 +27,17 @@ export function useTurnSteps(state: GameState): TurnSteps | null {
   const spaceName = (id: SpaceId) => text(getSpace(id).name)
   const end = t('turn.step.end')
 
+  if (phase.type === 'awaitingRoll') {
+    const player = state.players[phase.playerId]
+    if (player.disqualified && !player.isBot) {
+      return {
+        labels: [t('turn.disqualified'), t('turn.rollOrCard'), end],
+        step: 1,
+        note: t('turn.disqualifiedNote', { name: player.name }),
+      }
+    }
+  }
+
   const drawn = cardToShow(state)
   if (drawn) {
     const card =

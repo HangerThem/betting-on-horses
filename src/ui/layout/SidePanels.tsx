@@ -12,7 +12,6 @@ import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
 import { FortuneCardFace } from '@/ui/cards/FortuneCard'
 import { LogLine } from '@/ui/feedback/LogLine'
-import { Button } from '@/ui/inputs/Button'
 import { StableDialog } from '@/ui/stable/StableDialog'
 import { TradeDialog } from '@/ui/trade/TradeDialog'
 import { TradeResultDialog } from '@/ui/trade/TradeResultDialog'
@@ -232,8 +231,8 @@ export function AnytimePanel({ state }: { state: GameState }) {
   )
 }
 
-/** A held card: a miniature of it, what it does, and its Use button while that's possible. */
-export function HeldCardRow({ cardId, onUse }: { cardId: FortuneCardId; onUse?: () => void }) {
+/** A held card: a miniature of it and what it does. */
+export function HeldCardRow({ cardId }: { cardId: FortuneCardId }) {
   const { t, text } = useI18n()
   return (
     <li className="flex items-center gap-3">
@@ -247,11 +246,6 @@ export function HeldCardRow({ cardId, onUse }: { cardId: FortuneCardId; onUse?: 
           {text(fortuneCardMap.get(cardId)!.title)}
         </span>
         <span className="text-xs text-muted">{t('held.note')}</span>
-        {onUse && (
-          <Button variant="secondary" size="small" cover="fit" onClick={onUse}>
-            {t('action.useCard')}
-          </Button>
-        )}
       </div>
     </li>
   )
@@ -259,12 +253,9 @@ export function HeldCardRow({ cardId, onUse }: { cardId: FortuneCardId; onUse?: 
 
 export function HeldCardsPanel({ state }: { state: GameState }) {
   const { t } = useI18n()
-  const playHeldCard = useGame((s) => s.playHeldCard)
   const holderId = activePlayerId(state.phase)
   const holder = holderId ? state.players[holderId] : null
   const cards = holder && !holder.isBot ? [...new Set(holder.heldCards)] : []
-  const canUse =
-    state.phase.type === 'awaitingRoll' && holder !== null && holder.disqualified !== null
 
   return (
     <Panel title={t('held.title')} className="min-h-0 flex-1">
@@ -273,11 +264,7 @@ export function HeldCardsPanel({ state }: { state: GameState }) {
       ) : (
         <ul className="flex flex-col gap-3 px-1">
           {cards.map((cardId) => (
-            <HeldCardRow
-              key={cardId}
-              cardId={cardId}
-              onUse={canUse ? () => playHeldCard(holder.id) : undefined}
-            />
+            <HeldCardRow key={cardId} cardId={cardId} />
           ))}
         </ul>
       )}

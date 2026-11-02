@@ -33,6 +33,7 @@ import { spaceColor } from './spaceColor'
 import { AuctionResultSheet } from './board/AuctionResultSheet'
 import { AuctionSheet } from './board/AuctionSheet'
 import { CardDrawSheet } from './board/CardDrawSheet'
+import { DisqualifiedSheet } from './board/DisqualifiedSheet'
 import { PurchaseSheet } from './board/PurchaseSheet'
 import { RentCard } from './board/RentCard'
 import { Tile, type Side } from './board/Tile'
@@ -166,6 +167,17 @@ function centreFocus(
       spaceId: state.lastAuction.spaceId as SpaceId,
       sheet: <AuctionResultSheet state={state} result={state.lastAuction} />,
       blocking: true,
+    }
+  }
+  if (phase.type === 'awaitingRoll' && hasArrived(phase.playerId)) {
+    const player = state.players[phase.playerId]
+    if (player.disqualified && !player.isBot) {
+      return {
+        key: `disqualified-${player.id}`,
+        spaceId: 'disqualification',
+        sheet: <DisqualifiedSheet state={state} playerId={player.id} />,
+        blocking: true,
+      }
     }
   }
   const rent = state.lastRent
