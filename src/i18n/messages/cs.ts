@@ -1,7 +1,9 @@
 import type { Messages } from './en'
 
 export const cs = {
-  'app.title': 'Dostihy a Sázky',
+  'app.title': 'Dostihy a sázky',
+  'app.gameName': 'Dostihy a sázky',
+  'lobby.eyebrow': 'Dostihy a sázky',
   'app.description':
     'Československá desková hra o dostizích. Kupujte koně, doplňujte stáje, připravujte je na dostihy. Dva až šest hráčů na jedné obrazovce, s boty pro prázdná místa.',
 
@@ -48,7 +50,7 @@ export const cs = {
   'setup.houseRules': 'Domácí pravidla',
   'setup.houseRules.auctionOnDecline': 'Aukce při odmítnutí koupě',
   'setup.houseRules.startingMoney': 'Počáteční peníze',
-  'setup.houseRules.passStartBonus': 'Bonus za průchod startem',
+  'setup.houseRules.passStartBonus': 'Průchod startem platí',
   'setup.seed': 'Seed (volitelný, opakuje stejné hody kostkou a balíčky)',
   'setup.seedPlaceholder': 'Náhodné',
   'setup.start': 'Spustit hru',

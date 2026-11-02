@@ -6,6 +6,7 @@ import { useNavigate } from "react-router"
 import { DEFAULT_RULES_CONFIG } from "@/game/engine"
 import { firstFreeColor, type PlayerColorId } from "@/data/playerColors"
 import { Panel } from "./layout/Panel"
+import { TOKEN_SIZE } from "./board/tokenSizes"
 import { Token } from "./board/Token"
 import { Button } from "./inputs/Button"
 import { ColorPicker } from "./inputs/ColorPicker"
@@ -23,6 +24,34 @@ type SetupPlayer = {
   type: "player" | "bot"
 }
 
+/** A whole-number amount, shown in the language's number format. */
+function AmountField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: number
+  onChange: (value: number) => void
+}) {
+  const { number } = useI18n()
+  return (
+    <Input
+      label={label}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      size="large"
+      cover="full"
+      value={number(value)}
+      onChange={(e) => {
+        const next = Number(e.target.value.replace(/\D/g, ""))
+        if (next <= 2 ** 32 - 1) onChange(next)
+      }}
+    />
+  )
+}
+
 export function GameSetup() {
   const { t } = useI18n()
   const navigate = useNavigate()
@@ -32,19 +61,19 @@ export function GameSetup() {
     {
       id: "p1",
       name: t("setup.playerName", { n: 1 }),
-      color: "blue",
+      color: "red",
       type: "player",
     },
     {
       id: "p2",
       name: t("setup.playerName", { n: 2 }),
-      color: "red",
+      color: "blue",
       type: "player",
     },
   ])
   const [houseRules, setHouseRules] = useState(DEFAULT_RULES_CONFIG)
   const [seed, setSeed] = useState<number | null>(null)
-  const [houseRulesOpen, setHouseRulesOpen] = useState(false)
+  const [houseRulesOpen, setHouseRulesOpen] = useState(true)
 
   const addPlayer = () => {
     if (players.length >= MAX_PLAYERS) return
@@ -93,9 +122,8 @@ export function GameSetup() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="h-full"
     >
-      <Panel className="h-full gap-5 p-7 shadow-2xl shadow-black/40">
+      <Panel className="gap-5 rounded-3xl p-7 shadow-2xl shadow-black/40">
       <div className="flex items-center justify-between">
         <h2 className="type-heading text-ink">
           {t("setup.title")}
@@ -120,7 +148,7 @@ export function GameSetup() {
               taken={players.filter((_, j) => j !== i).map((p) => p.color)}
               aria-label={t("setup.chooseColor", { name: player.name })}
             >
-              <Token name={player.name} color={player.color} active />
+              <Token name={player.name} color={player.color} size={TOKEN_SIZE.list} />
             </ColorPicker>
             <Input
               value={player.name}
@@ -166,12 +194,12 @@ export function GameSetup() {
 
       <button
         onClick={() => setHouseRulesOpen(!houseRulesOpen)}
-        className="flex items-center gap-2 cursor-pointer select-none text-muted tracking-wider text-sm font-semibold"
+        className="flex cursor-pointer items-center gap-2 border-t border-white/10 pt-5 text-muted select-none"
       >
-        <motion.span animate={{ rotate: houseRulesOpen ? 90 : 0 }}>
+        <motion.span className="text-xs" animate={{ rotate: houseRulesOpen ? 90 : 0 }}>
           ▶
         </motion.span>
-        <h3 className="uppercase">{t("setup.houseRules")}</h3>
+        <h3 className="type-label">{t("setup.houseRules")}</h3>
       </button>
 
       <AnimatePresence>
@@ -184,72 +212,21 @@ export function GameSetup() {
           >
             <div className="flex flex-col gap-4">
               <div className="flex gap-2 w-full">
-                <Input
+                <AmountField
                   label={t("setup.houseRules.startingMoney")}
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete="off"
-                  size="large"
-                  cover="full"
                   value={houseRules.startingMoney}
-                  onChange={(e) => {
-                    const value = e.target.value
-                    if (value === "") {
-                      setHouseRules((prev) => ({ ...prev, startingMoney: 0 }))
-                      return
-                    }
-                    if (!/^\d+$/.test(value)) return
-                    const num = Number(value)
-                    if (num > 2 ** 32 - 1) return
-                    setHouseRules((prev) => ({ ...prev, startingMoney: num }))
-                  }}
+                  onChange={(startingMoney) =>
+                    setHouseRules((prev) => ({ ...prev, startingMoney }))
+                  }
                 />
-                <Input
+                <AmountField
                   label={t("setup.houseRules.passStartBonus")}
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  autoComplete="off"
-                  size="large"
-                  cover="full"
                   value={houseRules.passStartBonus}
-                  onChange={(e) => {
-                    const value = e.target.value
-                    if (value === "") {
-                      setHouseRules((prev) => ({ ...prev, passStartBonus: 0 }))
-                      return
-                    }
-                    if (!/^\d+$/.test(value)) return
-                    const num = Number(value)
-                    if (num > 2 ** 32 - 1) return
-                    setHouseRules((prev) => ({ ...prev, passStartBonus: num }))
-                  }}
+                  onChange={(passStartBonus) =>
+                    setHouseRules((prev) => ({ ...prev, passStartBonus }))
+                  }
                 />
               </div>
-
-              <Input
-                label={t("setup.seed")}
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoComplete="off"
-                size="large"
-                cover="full"
-                value={seed ?? undefined}
-                onChange={(e) => {
-                  const value = e.target.value
-                  if (value === "") {
-                    setSeed(null)
-                    return
-                  }
-                  if (!/^\d+$/.test(value)) return
-                  const num = Number(value)
-                  if (num > 2 ** 32 - 1) return
-                  setSeed(num)
-                }}
-                placeholder={t("setup.seedPlaceholder")}
-              />
 
               <div className="flex items-center justify-between gap-2 w-full">
                 <button
@@ -274,12 +251,34 @@ export function GameSetup() {
                   size="large"
                 />
               </div>
+              <Input
+                label={t("setup.seed")}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                size="large"
+                cover="full"
+                value={seed ?? ""}
+                onChange={(e) => {
+                  const value = e.target.value
+                  if (value === "") {
+                    setSeed(null)
+                    return
+                  }
+                  if (!/^\d+$/.test(value)) return
+                  const num = Number(value)
+                  if (num > 2 ** 32 - 1) return
+                  setSeed(num)
+                }}
+                placeholder={t("setup.seedPlaceholder")}
+              />
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <Button size="large" cover="full" onClick={start} className="mt-auto">
+      <Button size="large" cover="full" onClick={start}>
         {t("setup.start")}
       </Button>
       {previousGame && (

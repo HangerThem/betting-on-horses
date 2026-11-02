@@ -7,7 +7,7 @@ import { useI18n } from "@/i18n/useI18n"
 const colorPicker = tv({
   slots: {
     trigger:
-      "cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
+      "flex cursor-pointer rounded-xl border border-white/10 bg-panel p-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
     popover:
       "absolute top-full w-max left-0 z-20 mt-2 grid grid-cols-4 gap-2 rounded-xl border border-white/15 bg-field p-2 shadow-xl shadow-black/40",
     swatch:

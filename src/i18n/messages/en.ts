@@ -1,7 +1,9 @@
 // Source of truth for UI strings; other languages must provide the same keys.
 // `{name}` placeholders are filled by `t()`; numbers are formatted for the language.
 export const en = {
-  'app.title': 'Bets and Races',
+  'app.title': 'Betting on Horses',
+  'app.gameName': 'Dostihy a sázky',
+  'lobby.eyebrow': 'Betting on Horses',
   'app.description':
     'The Czechoslovak horse-racing board game. Buy horses, complete stables, prepare them for races. Two to six players on one screen, with bots for empty seats.',
 
@@ -37,7 +39,7 @@ export const en = {
   'coach.license': 'License',
   'coach.imageAlt': 'Stopwatch',
 
-  'setup.title': 'New Game',
+  'setup.title': 'New game',
   'setup.outOfSeats': '{count} of {max} seats',
   'setup.playerName': 'Player {n}',
   'setup.addPlayer': 'Add seat',
@@ -46,13 +48,13 @@ export const en = {
   'setup.player.human': 'Human',
   'setup.player.bot': 'Bot',
   'setup.houseRules': 'House rules',
-  'setup.houseRules.auctionOnDecline': "Auction a space it's declined",
+  'setup.houseRules.auctionOnDecline': 'Auction a space when it\'s declined',
   'setup.houseRules.startingMoney': 'Starting money',
-  'setup.houseRules.passStartBonus': 'Pass Start bonus',
+  'setup.houseRules.passStartBonus': 'Passing Start pays',
   'setup.seed': 'Seed (optional, replays the same dice and decks)',
   'setup.seedPlaceholder': 'Random',
-  'setup.start': 'Start Game',
-  'setup.continueLast': 'Continue Last Game · round {round}',
+  'setup.start': 'Start game',
+  'setup.continueLast': 'Continue last game · round {round}',
 
   'players.title': 'Players',
   'players.out': 'Out in round {round}',

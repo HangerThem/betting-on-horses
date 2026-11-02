@@ -413,7 +413,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
                 className="relative z-10 flex flex-col items-center gap-2"
                 style={{ color: felt.label }}
               >
-                <span className="type-stat">{t('app.title')}</span>
+                <span className="type-stat">{t('app.gameName')}</span>
                 {state && (
                   <span className="text-sm font-medium tracking-[0.3em] uppercase opacity-80">
                     {t('layout.round', { round: state.round })}
