@@ -5,6 +5,7 @@ import {
   decideAssetToLiquidate,
   decideBid,
   decideBotCommand,
+  decideMortgageLift,
   decidePurchase,
   decideRacePreparation,
 } from './bot'
@@ -183,6 +184,40 @@ describe('smarter money decisions', () => {
     state.players.p1.position = 0
     state.players.p1.money = 1000
     expect(decideBotCommand(state)).toEqual({ type: 'roll' })
+  })
+})
+
+describe('decideMortgageLift', () => {
+  it('lifts a space in a full stable before a more valuable stray one', () => {
+    const state = monopolizedState()
+    state.ownership.fantome.mortgaged = true
+    state.ownership = {
+      ...state.ownership,
+      'coach-1': { ownerId: 'p1', mortgaged: true, raceLevel: 0 },
+    }
+    expect(decideMortgageLift(state, 'p1')).toBe('fantome')
+  })
+
+  it('waits while it can not spare the cash', () => {
+    const state = monopolizedState()
+    state.ownership.fantome.mortgaged = true
+    state.players.p1.money = 1000
+    expect(decideMortgageLift(state, 'p1')).toBeNull()
+  })
+
+  it('comes before preparing or ending the turn', () => {
+    const state = monopolizedState()
+    state.ownership.fantome.mortgaged = true
+    state.phase = { type: 'awaitingEndTurn', playerId: 'p1' }
+    expect(decideBotCommand(state)).toEqual({ type: 'lift', playerId: 'p1', spaceId: 'fantome' })
+  })
+})
+
+describe('decideRacePreparation by return', () => {
+  it('prefers the preparation that adds the most rent for the money', () => {
+    const state = monopolizedState()
+    state.ownership.fantome.raceLevel = 3
+    expect(decideRacePreparation(state, 'p1')).toEqual({ type: 'prepare', horseId: 'fantome' })
   })
 })
 

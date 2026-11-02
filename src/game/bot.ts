@@ -19,16 +19,20 @@ import {
   placeBid,
   playHeldCard,
   rollDice,
+  unmortgageCost,
+  unmortgageSpace,
 } from './engine'
 import {
   ownedBy,
   type GameState,
   type OwnableId,
   type PlayerId,
+  type RaceLevel,
   type TradeOffer,
   type TradeSide,
 } from './gameState'
 import {
+  horseRent,
   ownsStable,
   prepareForRace,
   prepareForSeasonalRace,
@@ -138,34 +142,54 @@ export type RaceDecision =
   | { type: 'prepareSeasonal'; horseId: HorseId }
   | null
 
+/** Rent a horse gains from its next level of preparation. */
+function rentGain(horseId: HorseId, level: RaceLevel): number {
+  return horseRent(horseId, (level + 1) as RaceLevel) - horseRent(horseId, level)
+}
+
 /**
- * Once in a while, spends spare cash improving a fully owned stable — this exists mainly so
- * simulated games actually exercise the race-preparation system instead of leaving it unused.
+ * Spends cash above its reserve on whichever preparation adds the most rent for the money,
+ * across every full stable it owns.
  */
 export function decideRacePreparation(state: GameState, playerId: PlayerId): RaceDecision {
-  const player = state.players[playerId]
-  const reserve = cashReserve(state, playerId)
+  const spare = state.players[playerId].money - cashReserve(state, playerId)
+  let best: RaceDecision = null
+  let bestReturn = 0
 
   for (const spaceId of ownedBy(state, playerId)) {
-    if (!horseMap.has(spaceId as HorseId)) continue
     const horseId = spaceId as HorseId
-    const ownership = state.ownership[horseId]
-    if (ownership.mortgaged) continue
+    const horse = horseMap.get(horseId)
+    if (!horse || !ownsStable(state, playerId, horse.stableId)) continue
+    const ownership = state.ownership[spaceId]
+    if (ownership.mortgaged || ownership.raceLevel >= 5) continue
 
-    const horse = horseMap.get(horseId)!
-    if (!ownsStable(state, playerId, horse.stableId)) continue
+    const seasonal = ownership.raceLevel === 4
+    const cost = seasonal ? seasonalRacePreparationPrice(horseId) : horse.racePreparationPrice
+    if (cost > spare) continue
 
-    if (ownership.raceLevel === 4) {
-      if (player.money - seasonalRacePreparationPrice(horseId) >= reserve) {
-        return { type: 'prepareSeasonal', horseId }
-      }
-      continue
-    }
-    if (ownership.raceLevel < 4 && player.money - horse.racePreparationPrice >= reserve) {
-      return { type: 'prepare', horseId }
+    const value = rentGain(horseId, ownership.raceLevel) / cost
+    if (value > bestReturn) {
+      bestReturn = value
+      best = { type: seasonal ? 'prepareSeasonal' : 'prepare', horseId }
     }
   }
-  return null
+  return best
+}
+
+/**
+ * Buys back a mortgaged space once it can spare the cash: a mortgaged space earns nothing and
+ * blocks preparing its stable. Spaces in a full stable come first, then the most valuable.
+ */
+export function decideMortgageLift(state: GameState, playerId: PlayerId): OwnableId | null {
+  const spare = state.players[playerId].money - cashReserve(state, playerId)
+  const affordable = ownedBy(state, playerId)
+    .filter((id) => state.ownership[id].mortgaged && unmortgageCost(id) <= spare)
+    .toSorted(
+      (a, b) =>
+        Number(inFullStable(state, playerId, b)) - Number(inFullStable(state, playerId, a)) ||
+        spaceValue(state, playerId, b) - spaceValue(state, playerId, a),
+    )
+  return affordable[0] ?? null
 }
 
 // What a bot thinks a held card is worth in a trade.
@@ -214,6 +238,7 @@ export type BotCommand =
   | { type: 'sellPreparation'; playerId: PlayerId; horseId: HorseId }
   | { type: 'mortgage'; playerId: PlayerId; spaceId: OwnableId }
   | { type: 'bankrupt' }
+  | { type: 'lift'; playerId: PlayerId; spaceId: OwnableId }
   | { type: 'prepare'; playerId: PlayerId; horseId: HorseId }
   | { type: 'prepareSeasonal'; playerId: PlayerId; horseId: HorseId }
   | { type: 'acceptTrade' }
@@ -262,6 +287,8 @@ export function decideBotCommand(state: GameState): BotCommand | null {
 
     case 'awaitingEndTurn': {
       const playerId = phase.playerId
+      const lift = decideMortgageLift(state, playerId)
+      if (lift) return { type: 'lift', playerId, spaceId: lift }
       const preparation = decideRacePreparation(state, playerId)
       if (!preparation) return { type: 'endTurn' }
       return { type: preparation.type, playerId, horseId: preparation.horseId }
@@ -292,6 +319,8 @@ export function applyBotCommand(state: GameState, command: BotCommand): GameStat
       return mortgageSpace(state, command.playerId, command.spaceId)
     case 'bankrupt':
       return declareBankruptcy(state)
+    case 'lift':
+      return unmortgageSpace(state, command.playerId, command.spaceId)
     case 'prepare':
       return prepareForRace(state, command.playerId, command.horseId)
     case 'prepareSeasonal':

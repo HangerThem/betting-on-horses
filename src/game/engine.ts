@@ -611,6 +611,11 @@ export function mortgageSpace(state: GameState, playerId: PlayerId, spaceId: Own
   }
 }
 
+/** What lifting a mortgage on this space costs. */
+export function unmortgageCost(spaceId: OwnableId): number {
+  return Math.ceil(ownableBuyPrice(spaceId) * MORTGAGE_RATE * (1 + UNMORTGAGE_INTEREST_RATE))
+}
+
 export function unmortgageSpace(
   state: GameState,
   playerId: PlayerId,
@@ -621,7 +626,7 @@ export function unmortgageSpace(
     throw new Error('This space is not mortgaged by you')
   }
 
-  const cost = Math.ceil(ownableBuyPrice(spaceId) * MORTGAGE_RATE * (1 + UNMORTGAGE_INTEREST_RATE))
+  const cost = unmortgageCost(spaceId)
   const player = state.players[playerId]
   if (player.money < cost) {
     throw new Error('Not enough money to lift the mortgage')
