@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
 import { stables } from '@/data/stables'
-import { activePlayerId, ownedBy, type GameState } from '@/game/gameState'
+import { activePlayerId, ownedBy, type GameState, type TradeOffer } from '@/game/gameState'
 import { ownsStable } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import type { MessageKey } from '@/i18n/messages/en'
@@ -10,6 +10,7 @@ import { Token } from '@/ui/board/Token'
 import { LogLine } from '@/ui/feedback/LogLine'
 import { StableDialog } from '@/ui/stable/StableDialog'
 import { TradeDialog } from '@/ui/trade/TradeDialog'
+import { TradeResultDialog } from '@/ui/trade/TradeResultDialog'
 import { tradingPlayerId } from '@/ui/trade/tradeText'
 import { Panel } from './Panel'
 import { useTurnSteps } from './turnSteps'
@@ -128,7 +129,11 @@ const ANYTIME: { id: string; title: MessageKey }[] = [
 export function AnytimePanel({ state }: { state: GameState }) {
   const { t, text } = useI18n()
   const [open, setOpen] = useState<'trade' | 'stable' | null>(null)
-  const close = useCallback(() => setOpen(null), [])
+  const [draft, setDraft] = useState<TradeOffer | undefined>()
+  const close = useCallback(() => {
+    setOpen(null)
+    setDraft(undefined)
+  }, [])
   const currentId = tradingPlayerId(state)
   const canTrade = currentId !== null && state.turnOrder.length > 1
 
@@ -183,8 +188,20 @@ export function AnytimePanel({ state }: { state: GameState }) {
           </li>
         ))}
       </ul>
-      <TradeDialog state={state} open={open === 'trade'} onClose={close} />
+      <TradeDialog state={state} open={open === 'trade'} draft={draft} onClose={close} />
       <StableDialog state={state} open={open === 'stable'} onClose={close} />
+      {state.lastTradeResult && (
+        <TradeResultDialog
+          state={state}
+          result={state.lastTradeResult}
+          onDismiss={close}
+          onOpenStable={() => setOpen('stable')}
+          onChangeOffer={() => {
+            setDraft(state.lastTradeResult?.offer)
+            setOpen('trade')
+          }}
+        />
+      )}
     </Panel>
   )
 }

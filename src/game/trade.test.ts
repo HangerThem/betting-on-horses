@@ -4,6 +4,7 @@ import { newGame } from './engine'
 import type { GameState, TradeOffer, TradeSide } from './gameState'
 import {
   acceptTrade,
+  acknowledgeTrade,
   counterTrade,
   declineTrade,
   offerSignature,
@@ -196,6 +197,34 @@ describe('counterTrade', () => {
     const offered = proposeTrade(game(), offer({ money: 100 }, { spaceIds: ['pasek'] }))
     const tooMuch = { ...counter, receive: side({ money: 10_000_000 }) }
     expect(() => counterTrade(offered, tooMuch)).toThrow("doesn't have that much money")
+  })
+})
+
+function terms() {
+  return offer({ spaceIds: ['fantome'] }, { money: 100 })
+}
+
+describe('telling the proposer how it went', () => {
+  it('records an accepted offer and the cash from before', () => {
+    const state = game()
+    const next = acceptTrade(proposeTrade(state, terms()))
+    expect(next.lastTradeResult).toEqual({
+      offer: terms(),
+      accepted: true,
+      cashBefore: state.players.p1.money,
+    })
+  })
+
+  it('records a declined offer, until it has been seen', () => {
+    const next = declineTrade(proposeTrade(game(), terms()))
+    expect(next.lastTradeResult).toMatchObject({ accepted: false })
+    expect(acknowledgeTrade(next).lastTradeResult).toBeNull()
+  })
+
+  it('does not tell a bot', () => {
+    const state = game()
+    state.players.p1.isBot = true
+    expect(declineTrade(proposeTrade(state, terms())).lastTradeResult).toBeNull()
   })
 })
 

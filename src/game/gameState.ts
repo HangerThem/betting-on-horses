@@ -177,6 +177,14 @@ export interface AuctionResult {
   cashBefore: number
 }
 
+/** Display-only record of how a person's trade offer was answered, until they've seen it. */
+export interface TradeResult {
+  offer: TradeOffer
+  accepted: boolean
+  /** The proposer's cash from before the answer. */
+  cashBefore: number
+}
+
 export interface GameState {
   /** PRNG state, advanced by a pure function. Same seed + commands = same game. */
   rng: number
@@ -190,6 +198,7 @@ export interface GameState {
   phase: GamePhase
   lastRent: RentPayment | null
   lastAuction: AuctionResult | null
+  lastTradeResult: TradeResult | null
   /** The dice of the latest roll, display-only. */
   lastRoll: readonly number[] | null
 }
@@ -245,6 +254,7 @@ export function createInitialState(input: NewGameInput): GameState {
     phase: { type: 'lobby' },
     lastRent: null,
     lastAuction: null,
+    lastTradeResult: null,
     lastRoll: null,
   }
 }

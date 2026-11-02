@@ -35,7 +35,13 @@ import { applyBotCommand, type BotCommand } from '@/game/bot'
 import { raiseByMortgaging, raiseBySelling, undoRaise } from '@/game/debt'
 import { describeTransition, type LogEvent } from '@/game/log'
 import { prepareForRace, prepareForSeasonalRace, sellRacePreparation } from '@/game/race'
-import { acceptTrade, counterTrade, declineTrade, proposeTrade } from '@/game/trade'
+import {
+  acceptTrade,
+  acknowledgeTrade,
+  counterTrade,
+  declineTrade,
+  proposeTrade,
+} from '@/game/trade'
 
 // The colours v0 gave each seat, in seat order.
 const V0_SEAT_COLORS: PlayerColorId[] = ['pink', 'red', 'blue', 'teal', 'orange', 'purple']
@@ -71,6 +77,7 @@ interface GameStore {
   applyDrawnCard: () => void
   acknowledgeRent: () => void
   acknowledgeAuction: () => void
+  acknowledgeTrade: () => void
   /** The moving token is crossing Start. Safe to call more than once. */
   collectStartBonus: () => void
   /** The moving token has arrived. Safe to call more than once. */
@@ -140,6 +147,7 @@ export const useGame = create<GameStore>()(
         applyDrawnCard: () => play(applyDrawnCard),
         acknowledgeRent: () => play(acknowledgeRent),
         acknowledgeAuction: () => play(acknowledgeAuction),
+        acknowledgeTrade: () => play(acknowledgeTrade),
         collectStartBonus: () => {
           const phase = get().state?.phase
           if (phase?.type === 'moving' && phase.startBonus > 0) play(collectStartBonus)

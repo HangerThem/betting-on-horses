@@ -178,12 +178,14 @@ function TradeForm({
   counter,
   proposerId,
   offering,
+  draft,
   onClose,
 }: {
   state: GameState
   counter?: TradeOffer
   proposerId?: PlayerId
   offering?: FortuneCardId
+  draft?: TradeOffer
   onClose: () => void
 }) {
   const i18n = useI18n()
@@ -196,11 +198,13 @@ function TradeForm({
   // proposer; a new offer starts empty and can go to anyone.
   const fromId = counter ? counter.toId : (proposerId ?? tradingPlayerId(state)!)
   const partners = counter ? [counter.fromId] : state.turnOrder.filter((id) => id !== fromId)
-  const [toId, setToId] = useState(partners[0])
+  const [toId, setToId] = useState(draft?.toId ?? partners[0])
   const [give, setGive] = useState<TradeSide>(
-    counter?.receive ?? (offering ? { ...EMPTY_SIDE, cards: [offering] } : EMPTY_SIDE),
+    counter?.receive ??
+      draft?.give ??
+      (offering ? { ...EMPTY_SIDE, cards: [offering] } : EMPTY_SIDE),
   )
-  const [receive, setReceive] = useState(counter?.give ?? EMPTY_SIDE)
+  const [receive, setReceive] = useState(counter?.give ?? draft?.receive ?? EMPTY_SIDE)
 
   const from = state.players[fromId]
   const to = state.players[toId]
@@ -320,6 +324,7 @@ export function TradeDialog({
   counter,
   proposerId,
   offering,
+  draft,
   onClose,
 }: {
   state: GameState
@@ -330,6 +335,8 @@ export function TradeDialog({
   proposerId?: PlayerId
   /** A held card to start the offer with. */
   offering?: FortuneCardId
+  /** Terms to start from: an earlier offer being changed. */
+  draft?: TradeOffer
   onClose: () => void
 }) {
   const canTrade =
@@ -362,6 +369,7 @@ export function TradeDialog({
             counter={counter}
             proposerId={proposerId}
             offering={offering}
+            draft={draft}
             onClose={onClose}
           />
         </motion.div>

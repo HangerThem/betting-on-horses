@@ -49,6 +49,8 @@ export function useBotDriver() {
     if (state.phase.type === 'moving') return
     // The auction's result is showing; the sheet clears it.
     if (state.lastAuction) return
+    // Someone's reading how their offer went; a bot's move would pull the table out from under it.
+    if (state.lastTradeResult) return
 
     const activeId = activePlayerId(state.phase)
     if (!activeId || !state.players[activeId].isBot || diceStatus !== 'idle') return

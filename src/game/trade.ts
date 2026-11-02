@@ -1,6 +1,13 @@
 import type { FortuneCardId } from '@/data/fortune'
 import { horseMap, type HorseId } from '@/data/horses'
-import type { GameState, OwnableId, PlayerId, TradeOffer, TradeSide } from './gameState'
+import type {
+  GameState,
+  OwnableId,
+  PlayerId,
+  TradeOffer,
+  TradeResult,
+  TradeSide,
+} from './gameState'
 
 /**
  * Trading between players. On their own turn, before rolling or before ending it, or to raise
@@ -161,6 +168,17 @@ function transfer(state: GameState, fromId: PlayerId, toId: PlayerId, side: Trad
   }
 }
 
+/** What to tell the proposer. Bots don't need telling. */
+function tradeResult(state: GameState, offer: TradeOffer, accepted: boolean): TradeResult | null {
+  const proposer = state.players[offer.fromId]
+  return proposer.isBot ? null : { offer, accepted, cashBefore: proposer.money }
+}
+
+/** The proposer has seen how their offer went. */
+export function acknowledgeTrade(state: GameState): GameState {
+  return { ...state, lastTradeResult: null }
+}
+
 /** The recipient accepts: both sides change hands at once and the turn resumes. */
 export function acceptTrade(state: GameState): GameState {
   if (state.phase.type !== 'trade') throw new Error('No trade is waiting for an answer')
@@ -170,7 +188,7 @@ export function acceptTrade(state: GameState): GameState {
 
   const given = transfer(state, offer.fromId, offer.toId, offer.give)
   const traded = transfer(given, offer.toId, offer.fromId, offer.receive)
-  return { ...traded, phase: resume }
+  return { ...traded, phase: resume, lastTradeResult: tradeResult(state, offer, true) }
 }
 
 /** The recipient declines, or the proposer withdraws: nothing changes hands and the turn
@@ -186,5 +204,6 @@ export function declineTrade(state: GameState): GameState {
     ...state,
     players: { ...state.players, [offer.fromId]: { ...proposer, offers } },
     phase: resume,
+    lastTradeResult: tradeResult(state, offer, false),
   }
 }
