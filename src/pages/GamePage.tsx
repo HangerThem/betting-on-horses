@@ -10,6 +10,7 @@ import { ActionPanel } from '@/ui/ActionPanel'
 import { Board } from '@/ui/Board'
 import { Button } from '@/ui/inputs/Button'
 import { PlayersPanel } from '@/ui/PlayersPanel'
+import { GameOverScreen } from '@/ui/gameover/GameOverScreen'
 import { GameHeader } from '@/ui/layout/GameHeader'
 import { AnytimePanel, HeldCardsPanel, TableLogPanel, TurnPanel } from '@/ui/layout/SidePanels'
 
@@ -49,6 +50,10 @@ export function GamePage() {
 
   // No game in progress (never started, or "New game" was pressed): back to setup.
   if (!state) return <Navigate to="/" replace />
+
+  if (state.phase.type === 'gameOver') {
+    return <GameOverScreen state={state} winnerId={state.phase.winnerId} />
+  }
 
   const canRoll =
     state.phase.type === 'awaitingRoll' && !state.players[state.phase.playerId].isBot
