@@ -1,8 +1,10 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import type { GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
+import { useMenu } from '@/store/menu'
 import { Button } from '@/ui/inputs/Button'
 import { LanguageSwitch } from '@/ui/LanguageSwitch'
+import { GameMenu } from './GameMenu'
 import { TableStyleSheet } from '@/ui/style/TableStyleSheet'
 
 const iconButton =
@@ -29,6 +31,7 @@ export function GameHeader({ state }: { state: GameState }) {
   const { t } = useI18n()
   const [styleOpen, setStyleOpen] = useState(false)
   const closeStyle = useCallback(() => setStyleOpen(false), [])
+  const setMenuOpen = useMenu((s) => s.setOpen)
 
   return (
     <header className="flex items-center justify-between gap-4 px-5 py-3">
@@ -67,10 +70,16 @@ export function GameHeader({ state }: { state: GameState }) {
         <span className="mx-1">
           <LanguageSwitch />
         </span>
-        <Button variant="secondary" size="small" className="rounded-full px-4">
+        <Button
+          variant="secondary"
+          size="small"
+          className="rounded-full px-4"
+          onClick={() => setMenuOpen(true)}
+        >
           {t('layout.menu')}
         </Button>
       </div>
+      <GameMenu onOpenStyle={() => setStyleOpen(true)} />
       <TableStyleSheet state={state} open={styleOpen} onClose={closeStyle} />
     </header>
   )

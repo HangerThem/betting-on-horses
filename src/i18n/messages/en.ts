@@ -79,6 +79,9 @@ export const en = {
   'layout.skins': 'Look',
   'layout.sound': 'Sound',
   'layout.menu': 'Menu',
+  'menu.resume': 'Resume',
+  'menu.tableStyle': 'Table style',
+  'menu.quit': 'Quit to lobby',
 
   'log.title': 'Table log',
   'log.empty': 'Moves will appear here as the game goes on.',

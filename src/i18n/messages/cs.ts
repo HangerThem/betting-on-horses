@@ -79,6 +79,9 @@ export const cs = {
   'layout.skins': 'Vzhled',
   'layout.sound': 'Zvuk',
   'layout.menu': 'Menu',
+  'menu.resume': 'Pokračovat',
+  'menu.tableStyle': 'Vzhled stolu',
+  'menu.quit': 'Odejít do lobby',
 
   'log.title': 'Záznam hry',
   'log.empty': 'Tahy se tu objeví v průběhu hry.',
