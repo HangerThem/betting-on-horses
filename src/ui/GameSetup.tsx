@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { Link, useNavigate } from 'react-router'
+import { PHONE_QUERY } from '@/hooks/useIsPhone'
 import { DEFAULT_RULES_CONFIG } from '@/game/engine'
 import { firstFreeColor, type PlayerColorId } from '@/data/playerColors'
 import { Panel } from './layout/Panel'
@@ -74,7 +75,7 @@ export function GameSetup() {
   const [houseRules, setHouseRules] = useState(DEFAULT_RULES_CONFIG)
   const [seed, setSeed] = useState<number | null>(null)
   const [houseRulesOpen, setHouseRulesOpen] = useState(
-    () => !window.matchMedia('(max-width: 767px)').matches,
+    () => !window.matchMedia(PHONE_QUERY).matches,
   )
 
   const addPlayer = () => {
@@ -123,7 +124,7 @@ export function GameSetup() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-      <Panel className="gap-5 rounded-3xl p-7 shadow-2xl shadow-black/40 max-md:p-4">
+      <Panel className="gap-5 rounded-3xl p-7 shadow-2xl shadow-black/40 phone:p-4">
         <div className="flex items-center justify-between">
           <h2 className="type-heading text-ink">{t('setup.title')}</h2>
           <span className="text-sm text-muted">
@@ -162,7 +163,7 @@ export function GameSetup() {
                 onChange={(value) =>
                   setPlayers((prev) => prev.map((p, j) => (j === i ? { ...p, type: value } : p)))
                 }
-                className="w-36 max-md:w-28"
+                className="w-36 phone:w-28"
               />
               {players.length > MIN_PLAYERS && (
                 <Button

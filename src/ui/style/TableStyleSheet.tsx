@@ -103,11 +103,11 @@ export function TableStyleSheet({
         </Button>
       </SheetHeader>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[13rem_minmax(0,1fr)] divide-x divide-white/10 max-md:grid-cols-1 max-md:grid-rows-[auto_minmax(0,1fr)] max-md:divide-x-0 xl:grid-cols-[13rem_minmax(0,1fr)_30rem]">
+      <div className="grid min-h-0 flex-1 grid-cols-[13rem_minmax(0,1fr)] divide-x divide-white/10 xl:grid-cols-[13rem_minmax(0,1fr)_30rem] phone:grid-cols-1 phone:grid-rows-[auto_minmax(0,1fr)] phone:divide-x-0">
         <div
           role="tablist"
           aria-orientation="vertical"
-          className="flex flex-col gap-1 p-3 max-md:flex-row max-md:overflow-x-auto"
+          className="flex flex-col gap-1 p-3 phone:flex-row phone:overflow-x-auto"
         >
           {CATEGORIES.map(({ id, title }) => {
             const name = chosenName[id]

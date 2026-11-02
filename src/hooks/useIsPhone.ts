@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
-const query = () => window.matchMedia('(max-width: 767px)')
+// Phones, and tablets held upright. Keep in step with the `phone` variant in index.css.
+export const PHONE_QUERY = '(max-width: 767px), (orientation: portrait) and (max-width: 1199px)'
+
+const query = () => window.matchMedia(PHONE_QUERY)
 
 function subscribe(change: () => void) {
   const media = query()
@@ -8,7 +11,7 @@ function subscribe(change: () => void) {
   return () => media.removeEventListener('change', change)
 }
 
-/** Below Tailwind's `md`, the game uses its phone layout. */
+/** Whether the game uses its phone layout. */
 export function useIsPhone(): boolean {
   return useSyncExternalStore(subscribe, () => query().matches)
 }

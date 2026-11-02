@@ -73,7 +73,7 @@ export function Sheet({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 max-md:bottom-[var(--phone-nav,0px)] max-md:items-end max-md:p-0"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 phone:bottom-[var(--phone-nav,0px)] phone:items-end phone:p-0"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -95,7 +95,7 @@ export function Sheet({
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.2 }}
             className={twMerge(
-              'relative m-0 flex outline-none max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-h-full w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-panel p-0 text-ink shadow-2xl shadow-black/60',
+              'relative m-0 flex outline-none phone:rounded-b-none phone:border-x-0 phone:border-b-0 max-h-full w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-panel p-0 text-ink shadow-2xl shadow-black/60',
               className,
             )}
           >

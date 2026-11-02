@@ -16,13 +16,13 @@ export function SetupPage() {
         <LanguageSwitch />
       </header>
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 overflow-x-clip px-8 pb-6 max-md:px-3 lg:grid-cols-[minmax(0,1fr)_32rem]">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 overflow-x-clip px-8 pb-6 lg:grid-cols-[minmax(0,1fr)_32rem] phone:px-3">
         <div className="flex flex-col gap-5">
           <span className="type-label text-muted">{t('lobby.eyebrow')}</span>
-          <h1 className="max-w-88 type-display text-ink max-md:max-w-none max-md:text-5xl">
+          <h1 className="max-w-88 type-display text-ink phone:max-w-none phone:text-5xl">
             {t('app.gameName')}
           </h1>
-          <p className="max-w-md text-lg text-muted max-md:hidden">{t('app.description')}</p>
+          <p className="max-w-md text-lg text-muted phone:hidden">{t('app.description')}</p>
           <div className="max-lg:hidden">
             <CardFan />
           </div>

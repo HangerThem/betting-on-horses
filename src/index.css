@@ -176,3 +176,10 @@ input[type='number']::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* The phone layout: phones, and tablets held upright. Keep in step with useIsPhone. */
+@custom-variant phone {
+  @media (max-width: 767px), (orientation: portrait) and (max-width: 1199px) {
+    @slot;
+  }
+}

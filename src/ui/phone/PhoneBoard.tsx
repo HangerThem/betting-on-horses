@@ -43,15 +43,18 @@ export function PhoneBoard({ state }: { state: GameState }) {
   }, [])
 
   const close = spaceId !== null && wholeFor !== spaceId
-  const zoom = close ? CLOSE_ZOOM : width / BOARD_SIZE
-  const height = close ? CLOSE_HEIGHT : width
+  const fit = width / BOARD_SIZE
+  // A tablet's board is already large, so it only shows less of it.
+  const closeZoom = Math.max(CLOSE_ZOOM, fit)
+  const zoom = close ? closeZoom : fit
+  const height = close ? (CLOSE_HEIGHT * closeZoom) / CLOSE_ZOOM : width
   let left = 0
   let top = 0
   if (close) {
     const { row, column } = position(board.indexOf(spaceId))
-    const scaled = BOARD_SIZE * CLOSE_ZOOM
-    left = clamp(width / 2 - cellCentre(column) * CLOSE_ZOOM, width - scaled, 0)
-    top = clamp(height / 2 - cellCentre(row) * CLOSE_ZOOM, height - scaled, 0)
+    const scaled = BOARD_SIZE * closeZoom
+    left = clamp(width / 2 - cellCentre(column) * closeZoom, width - scaled, 0)
+    top = clamp(height / 2 - cellCentre(row) * closeZoom, height - scaled, 0)
   }
 
   // The dice canvas can't live inside the zoom, which it would be sized by twice. This keeps a
@@ -71,8 +74,13 @@ export function PhoneBoard({ state }: { state: GameState }) {
   return (
     <div
       ref={frame}
-      className="relative shrink-0 overflow-hidden rounded-2xl"
-      style={{ height: height || undefined, aspectRatio: height ? undefined : '1' }}
+      className="relative mx-auto w-full shrink-0 overflow-hidden rounded-2xl"
+      // Short of the full width on a tall screen's board, so the turn card still fits below it.
+      style={{
+        height: height || undefined,
+        aspectRatio: height ? undefined : '1',
+        maxWidth: close ? undefined : 'calc(100dvh - 22rem)',
+      }}
     >
       {width > 0 && (
         <div className="absolute" style={{ left, top }}>
