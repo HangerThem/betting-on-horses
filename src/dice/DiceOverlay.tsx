@@ -8,7 +8,9 @@ import { DiceScene } from './DiceScene'
 // resizes. Falls back to the whole screen if the board isn't there. Loaded lazily, so
 // three.js and the physics engine stay out of the main bundle until the first roll.
 export default function DiceOverlay() {
-  const area = document.querySelector('[data-dice-area]')
+  // On a phone the board is zoomed, so the dice get their own layer over its centre.
+  const area =
+    document.querySelector('[data-dice-host]') ?? document.querySelector('[data-dice-area]')
 
   const layer = (
     <div className={`pointer-events-none z-20 ${area ? 'absolute inset-0' : 'fixed inset-0'}`}>

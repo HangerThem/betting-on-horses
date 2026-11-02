@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { board } from '@/data/board'
 import type { GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
@@ -54,6 +54,20 @@ export function PhoneBoard({ state }: { state: GameState }) {
     top = clamp(height / 2 - cellCentre(row) * CLOSE_ZOOM, height - scaled, 0)
   }
 
+  // The dice canvas can't live inside the zoom, which it would be sized by twice. This keeps a
+  // layer for it exactly over the board's centre.
+  const diceHost = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const host = diceHost.current
+    const box = frame.current?.getBoundingClientRect()
+    const area = frame.current?.querySelector('[data-dice-area]')?.getBoundingClientRect()
+    if (!host || !box || !area) return
+    host.style.left = `${area.left - box.left}px`
+    host.style.top = `${area.top - box.top}px`
+    host.style.width = `${area.width}px`
+    host.style.height = `${area.height}px`
+  }, [width, left, top, zoom])
+
   return (
     <div
       ref={frame}
@@ -67,6 +81,7 @@ export function PhoneBoard({ state }: { state: GameState }) {
           </div>
         </div>
       )}
+      <div ref={diceHost} data-dice-host className="pointer-events-none absolute z-20" />
       {spaceId && (
         <button
           type="button"
