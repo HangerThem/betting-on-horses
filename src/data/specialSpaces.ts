@@ -17,11 +17,13 @@ export interface StartSpace extends SpecialSpace {
   money: number
 }
 
+// The default Start bonus. A game credits its own config.passStartBonus, which house rules can
+// change. Was 4000 before balance tuning; see ORIGINAL_RULES_CONFIG in game/engine.ts and
+// src/scripts/tune.ts.
+export const DEFAULT_START_MONEY = 600
+
 export const specialSpaces = [
-  // Display-only copy of the Start bonus, kept in sync with config.passStartBonus in
-  // game/engine.ts (the value actually credited). Was 4000 before balance tuning; see
-  // ORIGINAL_RULES_CONFIG in game/engine.ts and src/scripts/tune.ts.
-  { id: 'start', type: 'start', name: 'Start', money: 600 },
+  { id: 'start', type: 'start', name: 'Start', money: DEFAULT_START_MONEY },
   { id: 'finance-1', type: 'finance', name: { en: 'Finance', cs: 'Finance' } },
   { id: 'finance-2', type: 'finance', name: { en: 'Finance', cs: 'Finance' } },
   { id: 'finance-3', type: 'finance', name: { en: 'Finance', cs: 'Finance' } },

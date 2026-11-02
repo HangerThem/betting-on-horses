@@ -46,6 +46,12 @@ describe('renderCardText', () => {
     expect(parsePlaceholders(renderCardText(card, language))).toEqual([])
   })
 
+  it("shows the game's Start bonus instead of the default when given one", () => {
+    const card = fortuneCards.find((c) => c.id === 'back-to-start-with-money')!
+    expect(renderCardText(card, 'en')).toContain('**600**')
+    expect(renderCardText(card, 'en', 1500)).toContain('**1,500**')
+  })
+
   it('fills space and target placeholders in the chosen language', () => {
     const card = fortuneCards.find((c) => c.id === 'disqualified')!
     expect(renderText(renderCardText(card, 'en'), 'en')).toBe(

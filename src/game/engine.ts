@@ -4,6 +4,7 @@ import { financeCards } from '@/data/finance'
 import { fortuneCards } from '@/data/fortune'
 import { horses, type HorseId } from '@/data/horses'
 import { getSpace, type SpaceId } from '@/data/spaces'
+import { DEFAULT_START_MONEY } from '@/data/specialSpaces'
 import { utilities } from '@/data/utilities'
 import {
   createInitialState,
@@ -301,7 +302,7 @@ export const ORIGINAL_RULES_CONFIG: RulesConfig = {
 
 export const DEFAULT_RULES_CONFIG: RulesConfig = {
   startingMoney: 17000,
-  passStartBonus: 600,
+  passStartBonus: DEFAULT_START_MONEY,
   auctionOnDecline: true,
 }
 

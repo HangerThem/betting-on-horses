@@ -81,9 +81,19 @@ function cardScope(card: FortuneCard | FinanceAction): PlaceholderScope {
 }
 
 // Renders a fortune card's or finance action's text in the chosen language, resolving its placeholders.
-export function renderCardText(card: FortuneCard | FinanceAction, language: Language): string {
+// Pass the game's Start bonus so `{start.money}` shows what it pays; without one (no game running),
+// cards show the default.
+export function renderCardText(
+  card: FortuneCard | FinanceAction,
+  language: Language,
+  passStartBonus?: number,
+): string {
   const source = 'id' in card ? `Card "${card.id}"` : 'Finance action'
-  return resolvePlaceholders(card.text, language, cardScope(card), source)
+  const scope =
+    passStartBonus === undefined
+      ? cardScope(card)
+      : { ...cardScope(card), start: { ...getSpace('start'), money: passStartBonus } }
+  return resolvePlaceholders(card.text, language, scope, source)
 }
 
 // Renders a translatable text in the chosen language, converting Markdown to HTML.

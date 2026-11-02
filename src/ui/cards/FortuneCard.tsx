@@ -2,6 +2,7 @@ import { useI18n } from '@/i18n/useI18n'
 import { Card, DoubleSidedCard } from './Card'
 import { FORTUNE_COLOR, fortuneCardMap, type FortuneCardId } from '@/data/fortune'
 import { renderCardText, renderText } from '@/game/cardText'
+import { useGame } from '@/store/game'
 
 export function FortuneCardBack() {
   const { t } = useI18n()
@@ -21,6 +22,7 @@ export function FortuneCard({ fortuneCardId }: { fortuneCardId: FortuneCardId })
   }
 
   const { text, language, t } = useI18n()
+  const passStartBonus = useGame((s) => s.state?.config.passStartBonus)
 
   return (
     <DoubleSidedCard
@@ -36,7 +38,7 @@ export function FortuneCard({ fortuneCardId }: { fortuneCardId: FortuneCardId })
           <p
             className="text-center text-lg"
             dangerouslySetInnerHTML={{
-              __html: renderText(renderCardText(fortune, language), language),
+              __html: renderText(renderCardText(fortune, language, passStartBonus), language),
             }}
           />
         </Card>
