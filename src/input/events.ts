@@ -3,7 +3,26 @@ import { PAD_BUTTONS, type PadButton, type PadFrame, type Stick } from './pad'
 // Turns a controller's frames into press, repeat and release events. Pure: time comes in, so it
 // runs the same however often frames arrive, and Bluetooth jitter doesn't change repeat speed.
 
-export type PadEvent = { type: 'press' | 'repeat' | 'release'; button: PadButton }
+/** The right stick, pointing round the board's tiles. */
+export type InspectDirection = 'inspectUp' | 'inspectDown' | 'inspectLeft' | 'inspectRight'
+export type PadInput = PadButton | InspectDirection
+
+const PAD_INPUTS: readonly PadInput[] = [
+  ...PAD_BUTTONS,
+  'inspectUp',
+  'inspectDown',
+  'inspectLeft',
+  'inspectRight',
+]
+
+const INSPECT_FOR: Partial<Record<PadButton, InspectDirection>> = {
+  up: 'inspectUp',
+  down: 'inspectDown',
+  left: 'inspectLeft',
+  right: 'inspectRight',
+}
+
+export type PadEvent = { type: 'press' | 'repeat' | 'release'; button: PadInput }
 
 export type EventConfig = {
   /** How far the stick has to move to count as a direction, from 0 to 1. */
@@ -26,26 +45,43 @@ export const DEFAULT_EVENT_CONFIG: EventConfig = {
 }
 
 /** Directions and amount triggers repeat while held; everything else fires once. */
-const REPEATS: ReadonlySet<PadButton> = new Set(['up', 'down', 'left', 'right', 'lt', 'rt'])
+const REPEATS: ReadonlySet<PadInput> = new Set([
+  'up',
+  'down',
+  'left',
+  'right',
+  'lt',
+  'rt',
+  'inspectUp',
+  'inspectDown',
+  'inspectLeft',
+  'inspectRight',
+])
 
 type Held = { since: number; nextRepeat: number }
 
 export type PadMemory = {
-  held: Partial<Record<PadButton, Held>>
+  held: Partial<Record<PadInput, Held>>
   /** Down when input was last cleared: these count only after being released. */
-  ignored: Partial<Record<PadButton, true>>
+  ignored: Partial<Record<PadInput, true>>
   /** Which way the left stick is pointing, kept so it doesn't flicker around the dead zone. */
   stick: PadButton | null
+  rightStick: PadButton | null
 }
 
-export const emptyMemory = (): PadMemory => ({ held: {}, ignored: {}, stick: null })
+export const emptyMemory = (): PadMemory => ({
+  held: {},
+  ignored: {},
+  stick: null,
+  rightStick: null,
+})
 
 /** Forget what's held, and wait for anything still down to be let go. For coming back to the tab:
  * a button still held mustn't fire as if it had just been pressed. */
 export function ignoreUntilReleased(frame: PadFrame | undefined): PadMemory {
   const ignored: PadMemory['ignored'] = {}
   if (frame) for (const name of PAD_BUTTONS) if (frame.pressed[name]) ignored[name] = true
-  return { held: {}, ignored, stick: null }
+  return { held: {}, ignored, stick: null, rightStick: null }
 }
 
 /** The direction a stick points in, or null inside the dead zone. Leaving a direction takes a
@@ -71,11 +107,16 @@ export function stepPad(
 ): { memory: PadMemory; events: PadEvent[] } {
   const events: PadEvent[] = []
   const stick = stickDirection(frame.left, memory.stick, config.deadZone)
+  const rightStick = stickDirection(frame.right, memory.rightStick, config.deadZone)
+  const inspecting = rightStick && INSPECT_FOR[rightStick]
   const held: PadMemory['held'] = {}
   const ignored: PadMemory['ignored'] = {}
 
-  for (const name of PAD_BUTTONS) {
-    const down = frame.pressed[name] || stick === name
+  for (const name of PAD_INPUTS) {
+    const down =
+      name === inspecting ||
+      (name in frame.pressed && frame.pressed[name as PadButton]) ||
+      stick === name
     const before = memory.held[name]
 
     if (memory.ignored[name]) {
@@ -101,5 +142,5 @@ export function stepPad(
     }
   }
 
-  return { memory: { held, ignored, stick }, events }
+  return { memory: { held, ignored, stick, rightStick }, events }
 }

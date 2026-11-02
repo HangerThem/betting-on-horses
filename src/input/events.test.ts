@@ -83,6 +83,14 @@ describe('stepPad', () => {
     ).toEqual([{ type: 'press', button: 'up' }])
   })
 
+  it('points the right stick round the board without moving focus', () => {
+    let memory = emptyMemory()
+    const f = { ...frame(), right: { x: 0, y: -1 } }
+    const step = stepPad(memory, f, 0)
+    memory = step.memory
+    expect(step.events).toEqual([{ type: 'press', button: 'inspectUp' }])
+  })
+
   it('ignores a button still held after clearing, until it has been let go', () => {
     const memory = ignoreUntilReleased(frame(['a']))
     const held = stepPad(memory, frame(['a']), 0)
