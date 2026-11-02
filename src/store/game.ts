@@ -103,7 +103,7 @@ export const useGame = create<GameStore>()(
     }),
     {
       name: 'game',
-      version: 1,
+      version: 2,
       // v0 saves have no player colours (they came from seat order): give each player the
       // colour their seat used to show, so a continued game looks the same as before.
       migrate: (persisted, version) => {
@@ -113,6 +113,13 @@ export const useGame = create<GameStore>()(
           ids.forEach((id, i) => {
             saved.state!.players[id].color ??= V0_SEAT_COLORS[i % V0_SEAT_COLORS.length]
           })
+        }
+        // v1 saves predate bots: every seat in them was played by hand.
+        if (version < 2 && saved.state) {
+          for (const player of Object.values(saved.state.players)) {
+            player.isBot ??= false
+            player.lastTradeRound ??= null
+          }
         }
         return saved as GameStore
       },

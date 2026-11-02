@@ -98,7 +98,12 @@ export function proposeTrade(state: GameState, offer: TradeOffer): GameState {
   const problem = tradeProblem(state, offer)
   if (problem) throw new Error(problem)
 
-  return { ...state, phase: { type: 'trade', offer, resume: phase } }
+  const proposer = { ...state.players[offer.fromId], lastTradeRound: state.round }
+  return {
+    ...state,
+    players: { ...state.players, [offer.fromId]: proposer },
+    phase: { type: 'trade', offer, resume: phase },
+  }
 }
 
 /** Moves one side's spaces, money and cards from `fromId` to `toId`. */

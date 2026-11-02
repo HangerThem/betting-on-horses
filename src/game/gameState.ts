@@ -64,6 +64,10 @@ export interface PlayerState {
   name: string
   /** Chosen at setup; never derived from seat, so it survives others going bankrupt. */
   color: PlayerColorId
+  /** Played by the policy in game/bot.ts instead of a person. */
+  isBot: boolean
+  /** The round of this player's latest trade offer, so a bot doesn't repeat itself. */
+  lastTradeRound: number | null
   money: number
   /** Index into the board's space order. */
   position: number
@@ -122,7 +126,7 @@ export interface NewGameInput {
   seed: number
   config: RulesConfig
   /** Seats without a `color` get the first one nobody else has. */
-  players: { id: PlayerId; name: string; color?: PlayerColorId }[]
+  players: { id: PlayerId; name: string; color?: PlayerColorId; isBot?: boolean }[]
   /** Every ownable space ID, from your data files. */
   ownableIds: OwnableId[]
   /** Already shuffled by the caller using the seeded RNG. */
@@ -142,6 +146,8 @@ export function createInitialState(input: NewGameInput): GameState {
       id: p.id,
       name: p.name,
       color,
+      isBot: p.isBot ?? false,
+      lastTradeRound: null,
       money: config.startingMoney,
       position: 0,
       skipTurns: 0,

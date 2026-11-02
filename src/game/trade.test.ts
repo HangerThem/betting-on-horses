@@ -146,8 +146,19 @@ describe('declineTrade', () => {
     const next = declineTrade(proposeTrade(state, offer({ spaceIds: ['fantome'] })))
 
     expect(next.ownership).toEqual(state.ownership)
-    expect(next.players).toEqual(state.players)
+    expect(next.players.p1.money).toBe(state.players.p1.money)
+    expect(next.players.p2).toEqual(state.players.p2)
     expect(next.phase).toEqual(state.phase)
+  })
+})
+
+describe('proposeTrade memory', () => {
+  it('records the round of the offer on the proposer', () => {
+    const state = game()
+    state.round = 7
+    const next = proposeTrade(state, offer({ money: 100 }))
+    expect(next.players.p1.lastTradeRound).toBe(7)
+    expect(next.players.p2.lastTradeRound).toBeNull()
   })
 })
 

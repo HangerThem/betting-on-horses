@@ -79,6 +79,7 @@ export function GameSetup() {
         id: `p${i + 1}`,
         name: player.name.trim() || `${t("setup.playerName", { n: i + 1 })}`,
         color: player.color,
+        isBot: player.type === "bot",
       })),
       houseRules,
       seed ?? undefined,

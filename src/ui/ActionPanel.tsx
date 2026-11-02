@@ -105,7 +105,14 @@ export function ActionPanel({ state }: { state: GameState }) {
   if (phase.type === 'gameOver') {
     const winner = state.players[phase.winnerId]
     const rematch = () =>
-      game.newGame(Object.values(state.players).map(({ id, name, color }) => ({ id, name, color })))
+      game.newGame(
+        Object.values(state.players).map(({ id, name, color, isBot }) => ({
+          id,
+          name,
+          color,
+          isBot,
+        })),
+      )
     return (
       <div className={`${panel} items-center text-center`}>
         <p className={title}>🏆 {t('action.gameOver', { name: winner.name })}</p>
