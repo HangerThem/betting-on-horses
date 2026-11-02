@@ -2,14 +2,22 @@ import { board } from '@/data/board'
 import type { FinanceCardId } from '@/data/finance'
 import type { FortuneCardId } from '@/data/fortune'
 import { getSpace, type SpaceId } from '@/data/spaces'
-import { cardToShow, drawDice, MAX_CONSECUTIVE_DOUBLES } from './engine'
+import { cardToShow, doublesThisTurn, drawDice, MAX_CONSECUTIVE_DOUBLES } from './engine'
 import type { GamePhase, GameState, OwnableId, PlayerId, TradeOffer } from './gameState'
 
 /** One line of the table log. Facts only: the UI words them for the current language. */
 export type LogEvent =
   | { type: 'passedStart'; playerId: PlayerId; amount: number }
-  | { type: 'rolled'; playerId: PlayerId; dice: number[]; spaceId: SpaceId; own: boolean }
-  | { type: 'sentOff'; playerId: PlayerId; doubles: number }
+  | {
+      type: 'rolled'
+      playerId: PlayerId
+      dice: number[]
+      spaceId: SpaceId
+      own: boolean
+      /** Which doubles of the turn this roll was, if it was. */
+      doubles?: number
+    }
+  | { type: 'sentOff'; playerId: PlayerId; dice: number[] }
   | { type: 'servedTurn'; playerId: PlayerId; dice: number[] }
   | { type: 'card'; playerId: PlayerId; deck: 'finance'; cardId: FinanceCardId; amount: number }
   | { type: 'card'; playerId: PlayerId; deck: 'fortune'; cardId: FortuneCardId; amount: number }
@@ -82,7 +90,7 @@ function rollEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEv
     return [{ type: 'servedTurn', playerId, dice }]
   }
   if (dice[0] === dice[1] && doublesCount + 1 >= MAX_CONSECUTIVE_DOUBLES) {
-    return [{ type: 'sentOff', playerId, doubles: MAX_CONSECUTIVE_DOUBLES }]
+    return [{ type: 'sentOff', playerId, dice }]
   }
 
   return []
@@ -100,7 +108,15 @@ function landingEvents(prev: GameState, next: GameState, phase: MovingPhase): Lo
     events.push({ type: 'moved', playerId, spaceId })
   } else {
     const own = next.ownership[spaceId as OwnableId]?.ownerId === playerId
-    events.push({ type: 'rolled', playerId, dice: [...(prev.lastRoll ?? [])], spaceId, own })
+    const doubles = doublesThisTurn(prev)
+    const rolled = {
+      type: 'rolled' as const,
+      playerId,
+      dice: [...(prev.lastRoll ?? [])],
+      spaceId,
+      own,
+    }
+    events.push(doubles > 0 ? { ...rolled, doubles } : rolled)
   }
   if (spaceId === 'doping') events.push({ type: 'doped', playerId })
   return [...events, ...chargeEvents(next, playerId)]

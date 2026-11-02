@@ -30,12 +30,15 @@ export function LogLine({ event, state }: { event: LogEvent; state: GameState })
       return line(t('log.passedStart', { name }), event.amount)
     case 'rolled': {
       const params = { name, dice: event.dice.join(' + '), space: space(event.spaceId) }
+      if (event.doubles === 1) return line(t('log.rolledDoubles', params))
+      if (event.doubles)
+        return line(t('log.rolledDoublesAgain', { ...params, count: event.doubles }))
       return line(t(event.own ? 'log.rolledOwn' : 'log.rolled', params))
     }
     case 'servedTurn':
       return line(t('log.servedTurn', { name, dice: event.dice.join(' + ') }))
     case 'sentOff':
-      return line(t('log.sentOff', { name, doubles: event.doubles }))
+      return line(t('log.sentOff', { name, dice: event.dice.join(' + ') }))
     case 'card': {
       const card =
         event.deck === 'fortune'

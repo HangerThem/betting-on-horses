@@ -158,6 +158,7 @@ function handOffTurn(
         round,
         lastRent: null,
         lastAuction: null,
+        turnRolls: [],
         phase: { type: 'awaitingRoll', playerId: candidate.id, doublesCount: 0 },
       }
       return round > state.round ? recordWorth(handedOff) : handedOff
@@ -625,8 +626,14 @@ function startRoll(state: GameState, diceResults: readonly number[]): GameState 
   const isDoubles = diceResults.length === 2 && diceResults[0] === diceResults[1]
 
   if (player.disqualified) {
-    return resolveDisqualifiedTurn(state, playerId, diceTotal, isDoubles)
+    return resolveDisqualifiedTurn({ ...state, turnRolls: [] }, playerId, diceTotal, isDoubles)
   }
+
+  const roll = {
+    dice: [...diceResults],
+    spaceId: board[(player.position + diceTotal) % board.length],
+  }
+  state = { ...state, turnRolls: doublesCount === 0 ? [roll] : [...state.turnRolls, roll] }
 
   const nextDoublesCount = isDoubles ? doublesCount + 1 : 0
   if (nextDoublesCount >= MAX_CONSECUTIVE_DOUBLES) {
@@ -635,6 +642,17 @@ function startRoll(state: GameState, diceResults: readonly number[]): GameState 
 
   const resume = nextPhaseAfterLanding(playerId, nextDoublesCount)
   return startMove(state, playerId, diceTotal, nextDoublesCount, resume)
+}
+
+/** How many doubles the current turn's rolls have been, if its latest roll was one. */
+export function doublesThisTurn(state: GameState): number {
+  const last = state.turnRolls.at(-1)
+  return last && last.dice[0] === last.dice[1] ? state.turnRolls.length : 0
+}
+
+/** The turn has just ended in three doubles and Disqualification. */
+export function sentOffForDoubles(state: GameState): boolean {
+  return state.phase.type === 'awaitingEndTurn' && doublesThisTurn(state) >= MAX_CONSECUTIVE_DOUBLES
 }
 
 /** Uses a held fortune card outside of the normal effect flow (currently just the

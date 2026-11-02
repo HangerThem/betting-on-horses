@@ -13,6 +13,7 @@ import {
   buySpace,
   cardToShow,
   collectStartBonus,
+  doublesThisTurn,
   drawDice,
   landToken,
   rollDice,
@@ -26,6 +27,7 @@ import {
   payDebt,
   placeBid,
   rollForTurn,
+  sentOffForDoubles,
   startGame,
   unmortgageSpace,
   playHeldCard,
@@ -732,6 +734,60 @@ function landingOnDoping(dice: number[]) {
   state.players.p1.position = board.indexOf('doping') - (dice[0] + dice[1])
   return { state, next: rollForTurn(state, dice) }
 }
+
+function rolling(doublesCount = 0) {
+  const state = makeState({ ownableIds: ['gavora'] })
+  state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount }
+  return state
+}
+
+describe('the rolls of a turn', () => {
+  it('records each roll and where it lands, and starts afresh each turn', () => {
+    const first = rollForTurn(rolling(), [1, 2])
+    expect(first.turnRolls).toEqual([{ dice: [1, 2], spaceId: board[3] }])
+    expect(doublesThisTurn(first)).toBe(0)
+
+    const handed = endTurn({ ...first, phase: { type: 'awaitingEndTurn', playerId: 'p1' } })
+    expect(handed.turnRolls).toEqual([])
+  })
+
+  it('keeps earlier doubles and counts them', () => {
+    const state = rolling()
+    const once = rollForTurn(state, [2, 2])
+    expect(doublesThisTurn(once)).toBe(1)
+
+    const again = {
+      ...once,
+      phase: { type: 'awaitingRoll', playerId: 'p1', doublesCount: 1 } as const,
+    }
+    const twice = rollForTurn(again, [3, 3])
+    expect(twice.turnRolls.map((roll) => roll.dice)).toEqual([
+      [2, 2],
+      [3, 3],
+    ])
+    expect(doublesThisTurn(twice)).toBe(2)
+  })
+
+  it('stops counting when doubles run out', () => {
+    const state = rolling(1)
+    state.turnRolls = [{ dice: [2, 2], spaceId: board[4] }]
+    expect(doublesThisTurn(rollForTurn(state, [1, 2]))).toBe(0)
+  })
+
+  it('names where a third doubles would have landed, and marks it as sent off', () => {
+    const state = rolling(2)
+    state.turnRolls = [
+      { dice: [2, 2], spaceId: board[4] },
+      { dice: [3, 3], spaceId: board[10] },
+    ]
+    state.players.p1.position = 3
+    const next = rollForTurn(state, [5, 5])
+
+    expect(next.turnRolls.at(-1)).toEqual({ dice: [5, 5], spaceId: board[13] })
+    expect(sentOffForDoubles(next)).toBe(true)
+    expect(next.players.p1.position).toBe(board.indexOf('disqualification'))
+  })
+})
 
 describe('landing on Doping', () => {
   it('sends the player to Disqualification, without a Start bonus', () => {

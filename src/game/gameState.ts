@@ -202,6 +202,12 @@ export interface Elimination {
   raceLevel: RaceLevel
 }
 
+/** A roll this turn, display-only: its dice, and the space it landed on or would have. */
+export interface TurnRoll {
+  dice: readonly number[]
+  spaceId: SpaceId
+}
+
 export interface GameState {
   /** PRNG state, advanced by a pure function. Same seed + commands = same game. */
   rng: number
@@ -222,6 +228,8 @@ export interface GameState {
   lastTradeResult: TradeResult | null
   /** The dice of the latest roll, display-only. */
   lastRoll: readonly number[] | null
+  /** The rolls of the current turn, oldest first; more than one only after doubles. */
+  turnRolls: TurnRoll[]
 }
 
 export interface NewGameInput {
@@ -279,6 +287,7 @@ export function createInitialState(input: NewGameInput): GameState {
     lastAuction: null,
     lastTradeResult: null,
     lastRoll: null,
+    turnRolls: [],
   }
 }
 
