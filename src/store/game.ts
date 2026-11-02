@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { HorseId } from '@/data/horses'
 import type { PlayerColorId } from '@/data/playerColors'
 import {
+  acknowledgeRent,
   buySpace,
   declareBankruptcy,
   declinePurchase,
@@ -60,6 +61,7 @@ interface GameStore {
   acceptTrade: () => void
   declineTrade: () => void
   endTurn: () => void
+  acknowledgeRent: () => void
   /** Plays a bot's move. Bot rolls go through the dice instead, as a person's do. */
   playBotCommand: (command: BotCommand) => void
 }
@@ -119,6 +121,7 @@ export const useGame = create<GameStore>()(
         acceptTrade: () => play(acceptTrade),
         declineTrade: () => play(declineTrade),
         endTurn: () => play(endTurn),
+        acknowledgeRent: () => play(acknowledgeRent),
         playBotCommand: (command) => play((s) => applyBotCommand(s, command)),
       }
     },

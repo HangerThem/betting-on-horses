@@ -7,6 +7,7 @@ import { horseMap, horses } from '@/data/horses'
 import { utilities, utilityMap } from '@/data/utilities'
 import { veterinaryMap } from '@/data/veterinaries'
 import {
+  acknowledgeRent,
   buySpace,
   declareBankruptcy,
   declinePurchase,
@@ -21,7 +22,7 @@ import {
   unmortgageSpace,
   playHeldCard,
 } from './engine'
-import { createInitialState, type NewGameInput } from './gameState'
+import { createInitialState, rentToConfirm, type NewGameInput } from './gameState'
 
 function makeState(overrides: Partial<NewGameInput> = {}) {
   const input: NewGameInput = {
@@ -656,6 +657,60 @@ function auctionWithOnlyP1Left() {
   }
   return state
 }
+
+function landingOnOwnedFantome() {
+  const state = makeState({ ownableIds: ['fantome'] })
+  state.ownership.fantome.ownerId = 'p2'
+  state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+  return state
+}
+
+describe('recording rent', () => {
+  it('records what was paid, with both balances from before', () => {
+    const next = rollForTurn(landingOnOwnedFantome(), [0, 1])
+
+    expect(next.lastRent).toEqual({
+      payerId: 'p1',
+      ownerId: 'p2',
+      spaceId: 'fantome',
+      amount: 40,
+      payerBefore: 5000,
+      ownerBefore: 5000,
+    })
+    expect(next.players.p1.money).toBe(4960)
+    expect(next.players.p2.money).toBe(5040)
+  })
+
+  it('clears when acknowledged, without moving more money', () => {
+    const paid = rollForTurn(landingOnOwnedFantome(), [0, 1])
+    const next = acknowledgeRent(paid)
+
+    expect(next.lastRent).toBeNull()
+    expect(next.players).toEqual(paid.players)
+  })
+
+  it('clears when the turn is handed on', () => {
+    const paid = rollForTurn(landingOnOwnedFantome(), [0, 1])
+    expect(endTurn(paid).lastRent).toBeNull()
+  })
+
+  it('records nothing when the player can not pay', () => {
+    const state = landingOnOwnedFantome()
+    state.players.p1.money = 10
+    const next = rollForTurn(state, [0, 1])
+
+    expect(next.phase.type).toBe('debt')
+    expect(next.lastRent).toBeNull()
+  })
+
+  it('asks only a person on the move to confirm it', () => {
+    const paid = rollForTurn(landingOnOwnedFantome(), [0, 1])
+    expect(rentToConfirm(paid)).toEqual(paid.lastRent)
+
+    const bot = { ...paid, players: { ...paid.players, p1: { ...paid.players.p1, isBot: true } } }
+    expect(rentToConfirm(bot)).toBeNull()
+  })
+})
 
 describe('auction with one bidder left', () => {
   it('sells to the last player the moment they bid', () => {

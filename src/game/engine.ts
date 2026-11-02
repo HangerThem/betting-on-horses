@@ -127,6 +127,7 @@ function handOffTurn(
         ...state,
         players,
         round,
+        lastRent: null,
         phase: { type: 'awaitingRoll', playerId: candidate.id, doublesCount: 0 },
       }
     }
@@ -224,7 +225,18 @@ function resolveLanding(
         return { state, interrupted: false }
       }
       const rent = calculateRent(state, ownableId, diceTotal)
-      return chargePlayer(state, playerId, rent, ownership.ownerId, resume)
+      const ownerId = ownership.ownerId
+      const charged = chargePlayer(state, playerId, rent, ownerId, resume)
+      if (charged.interrupted || rent <= 0) return charged
+      const lastRent = {
+        payerId: playerId,
+        ownerId,
+        spaceId: ownableId,
+        amount: rent,
+        payerBefore: player.money,
+        ownerBefore: state.players[ownerId].money,
+      }
+      return { ...charged, state: { ...charged.state, lastRent } }
     }
     case 'veterinary':
       return chargePlayer(state, playerId, space.price, 'bank', resume)
@@ -419,7 +431,7 @@ export function rollForTurn(state: GameState, diceResults: readonly number[]): G
     throw new Error(`Cannot roll outside of awaitingRoll phase (current: ${state.phase.type})`)
   }
   const { playerId, doublesCount } = state.phase
-  state = { ...state, lastDrawnCard: null }
+  state = { ...state, lastDrawnCard: null, lastRent: null, lastRoll: [...diceResults] }
   const player = state.players[playerId]
   const diceTotal = diceResults.reduce((sum, value) => sum + value, 0)
   const isDoubles = diceResults.length === 2 && diceResults[0] === diceResults[1]
@@ -679,6 +691,11 @@ export function declareBankruptcy(state: GameState): GameState {
     return { ...next, phase: { type: 'gameOver', winnerId: turnOrder[0] } }
   }
   return handOffTurn(next, state.turnOrder, debtorId)
+}
+
+/** The payer has seen the rent they paid. The money moved on landing, so nothing else changes. */
+export function acknowledgeRent(state: GameState): GameState {
+  return { ...state, lastRent: null }
 }
 
 export function endTurn(state: GameState): GameState {

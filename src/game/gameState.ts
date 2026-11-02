@@ -108,6 +108,19 @@ export type LastDrawnCard =
   | { type: 'fortune'; cardId: FortuneCardId }
   | null
 
+/** Display-only record of rent just taken on landing, so the UI can show what it was. The money
+ * has already moved; a person confirms it before moving on, and it clears with the next roll or
+ * turn. */
+export interface RentPayment {
+  payerId: PlayerId
+  ownerId: PlayerId
+  spaceId: OwnableId
+  amount: number
+  /** Both balances from before the payment. */
+  payerBefore: number
+  ownerBefore: number
+}
+
 export interface GameState {
   /** PRNG state, advanced by a pure function. Same seed + commands = same game. */
   rng: number
@@ -120,6 +133,9 @@ export interface GameState {
   finance: DeckState<FinanceCardId>
   phase: GamePhase
   lastDrawnCard: LastDrawnCard
+  lastRent: RentPayment | null
+  /** The dice of the latest roll, display-only. */
+  lastRoll: readonly number[] | null
 }
 
 export interface NewGameInput {
@@ -172,6 +188,8 @@ export function createInitialState(input: NewGameInput): GameState {
     finance: { deck: [...financeDeck], discardPile: [] },
     phase: { type: 'lobby' },
     lastDrawnCard: null,
+    lastRent: null,
+    lastRoll: null,
   }
 }
 
@@ -179,6 +197,13 @@ export function ownedBy(state: GameState, playerId: PlayerId): OwnableId[] {
   return (Object.keys(state.ownership) as OwnableId[]).filter(
     (id) => state.ownership[id].ownerId === playerId,
   )
+}
+
+/** Rent the player the game is waiting on still has to confirm. Bots don't confirm anything. */
+export function rentToConfirm(state: GameState): RentPayment | null {
+  const rent = state.lastRent
+  if (!rent || state.players[rent.payerId].isBot) return null
+  return activePlayerId(state.phase) === rent.payerId ? rent : null
 }
 
 /** Whose action the game is currently waiting on, if any — null in lobby/gameOver. */
