@@ -1,7 +1,7 @@
 // Animation timings from the UI kit, for anything animated from JS (motion, timers).
 
 /** A token moves tile by tile, this long per step, so passing Start is visible. */
-export const TOKEN_HOP_MS = 320
+export const TOKEN_HOP_MS = 90
 
 /** How long the tile a token is heading for stays highlighted before the token sets off. */
 export const DESTINATION_PAUSE_MS = 700
