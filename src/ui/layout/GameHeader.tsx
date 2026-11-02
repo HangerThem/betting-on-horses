@@ -61,12 +61,6 @@ export function GameHeader({ state }: { state: GameState }) {
             <circle cx="15" cy="7.5" r="1" />
           </Icon>
         </button>
-        <button type="button" className={iconButton} aria-label={t('layout.sound')}>
-          <Icon>
-            <path d="M4 9h4l5-4v14l-5-4H4V9Z" />
-            <path d="M17 9a4 4 0 0 1 0 6" />
-          </Icon>
-        </button>
         <span className="mx-1">
           <LanguageSwitch />
         </span>
