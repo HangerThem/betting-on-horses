@@ -10,7 +10,8 @@ A browser take on the Czech board game _Dostihy a sázky_.
 - **@react-three/fiber + drei (Three.js)**: 3D dice rolls only, lazily loaded as a transparent overlay
 - **motion** (`motion/react`, formerly framer-motion): DOM/HUD animations
 - **Tailwind CSS v4**: styling via `@tailwindcss/vite`; the theme lives in `src/index.css`
-- **React Router**: pages (`/` setup, `/game` board), declarative mode
+- **@react-three/rapier**: physics for the dice throw
+- **React Router**: pages (`/` setup, `/game` board, `/kit` UI kit reference), declarative mode
 - **zustand**: game state store, read by the DOM UI and the dice overlay
 - **Vitest**: unit tests for game rules
 - **oxlint**: linting · **oxfmt**: formatting, including Tailwind class sorting
@@ -25,6 +26,8 @@ A browser take on the Czech board game _Dostihy a sázky_.
 | `src/dice/`                        | 3D dice: `DiceOverlay` (lazy Canvas) and `DiceScene`. The only place that imports three/r3f. |
 | `src/pages/`                       | Routed pages; `App.tsx` holds the routes and the shared layout.                              |
 | `src/ui/`                          | DOM game UI: board, tokens, player panels, dialogs, cards.                                   |
+| `src/i18n/`                        | English and Czech UI messages and language helpers.                                          |
+| `src/scripts/`                     | Bot simulations for stress-testing (`autoplay`) and balance tuning (`tune`).                 |
 | `public/models`, `public/textures` | Dice models and textures.                                                                    |
 
 Import from `src` with the `@/` alias, e.g. `import { Board } from '@/ui/Board'`.
@@ -39,4 +42,5 @@ bun run typecheck
 bun run lint         # oxlint (lint:fix to autofix)
 bun run format       # oxfmt (format:check in CI)
 bun run test
+bun run autoplay     # simulate bot games and report stats
 ```
