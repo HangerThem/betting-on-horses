@@ -51,7 +51,7 @@ export function PlayersPanel({ state }: { state: GameState }) {
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 p-4 shadow-xl shadow-black/30 backdrop-blur-sm">
-      <h2 className="px-1 text-xs font-semibold tracking-[0.2em] text-neutral-500 uppercase">
+      <h2 className="px-1 type-label text-neutral-500">
         {t('players.title')}
       </h2>
       <ul className="flex flex-col gap-2">

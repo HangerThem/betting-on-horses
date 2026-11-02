@@ -6,6 +6,7 @@ import type { GamePhase, GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { CentreCard, SpaceCard } from '@/ui/cards/SpaceCard'
+import { BidChip } from '@/ui/inputs/BidChip'
 import { Button } from '@/ui/inputs/Button'
 import { Input } from '@/ui/inputs/Input'
 import { playerColor } from '@/ui/playerColors'
@@ -91,13 +92,11 @@ export function AuctionSheet({ state, phase }: { state: GameState; phase: Auctio
         <SpaceCard id={phase.spaceId} />
       </CentreCard>
       <div className="flex w-72 shrink-0 flex-col gap-3">
-        <span className="text-xs font-semibold tracking-[0.15em] text-felt-text uppercase">
+        <span className="type-label text-felt-text">
           {t('auction.eyebrow', { price: money(ownableBuyPrice(phase.spaceId)) })}
         </span>
         <div className="flex items-baseline gap-3">
-          <span className="font-katari text-5xl font-semibold text-ink">
-            {number(phase.highBid)}
-          </span>
+          <span className="type-stat text-ink">{number(phase.highBid)}</span>
           <span className="truncate text-sm text-felt-text">
             {highBidder
               ? t('auction.highBid', { name: highBidder.name })
@@ -110,24 +109,17 @@ export function AuctionSheet({ state, phase }: { state: GameState; phase: Auctio
             const out = phase.passed.includes(id)
             const current = id === phase.currentBidderId
             return (
-              <li
+              <BidChip
                 key={id}
-                aria-current={current || undefined}
-                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-                  current ? 'bg-ink text-page' : 'bg-felt-deepest/60 text-ink'
-                } ${out ? 'line-through opacity-60' : ''}`}
+                color={playerColor(state, id)}
+                state={out ? 'out' : current ? 'current' : 'in'}
               >
-                <span
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: playerColor(state, id) }}
-                  aria-hidden
-                />
                 {out
                   ? t('auction.out', { name: player.name })
                   : id === phase.highBidderId
                     ? `${player.name} ${number(phase.highBid)}`
                     : player.name}
-              </li>
+              </BidChip>
             )
           })}
         </ul>

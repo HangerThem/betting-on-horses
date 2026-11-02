@@ -5,6 +5,7 @@ import { useGame } from "@/store/game"
 import { useNavigate } from "react-router"
 import { DEFAULT_RULES_CONFIG } from "@/game/engine"
 import { firstFreeColor, type PlayerColorId } from "@/data/playerColors"
+import { Panel } from "./layout/Panel"
 import { Token } from "./board/Token"
 import { Button } from "./inputs/Button"
 import { ColorPicker } from "./inputs/ColorPicker"
@@ -92,10 +93,11 @@ export function GameSetup() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="flex h-full flex-col gap-5 rounded-2xl border border-white/10 bg-neutral-900/80 p-7 shadow-2xl shadow-black/40 backdrop-blur-sm"
+      className="h-full"
     >
+      <Panel className="h-full gap-5 p-7 shadow-2xl shadow-black/40">
       <div className="flex items-center justify-between">
-        <h2 className="text-neutral-50 font-katari text-3xl font-semibold tracking-wide">
+        <h2 className="type-heading text-ink">
           {t("setup.title")}
         </h2>
         <span className="text-sm text-neutral-400">
@@ -289,6 +291,7 @@ export function GameSetup() {
           {t("setup.continueLast", { round: previousGame.round })}
         </Button>
       )}
+      </Panel>
     </motion.div>
   )
 }

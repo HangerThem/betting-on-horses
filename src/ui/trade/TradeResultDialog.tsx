@@ -1,18 +1,17 @@
-import { motion } from 'motion/react'
-import { useId, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import type { ReactNode } from 'react'
 import { fortuneCardMap } from '@/data/fortune'
 import { getSpace, type SpaceId } from '@/data/spaces'
 import type { GameState, TradeResult, TradeSide } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
-import { Token } from '@/ui/board/Token'
+import { OutcomeBadge } from '@/ui/feedback/OutcomeBadge'
 import { Button } from '@/ui/inputs/Button'
+import { Sheet, SheetTitle } from '@/ui/layout/Sheet'
 import { spaceColor } from '@/ui/spaceColor'
 import { useStableProgress } from '@/ui/useStableProgress'
 import { tradingPlayerId } from './tradeText'
 
-const CASH_COLOR = '#e0a92e'
+const CASH_COLOR = 'var(--color-warning)'
 
 function SideBox({
   title,
@@ -31,9 +30,7 @@ function SideBox({
   const row = (key: string, color: string, name: string, amount?: string) => (
     <li key={key} className={`flex items-center gap-3 ${accepted ? '' : 'opacity-60'}`}>
       <span className="h-6 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-      <span className="min-w-0 flex-1 truncate font-katari text-lg font-semibold text-ink">
-        {name}
-      </span>
+      <span className="min-w-0 flex-1 truncate type-name text-ink">{name}</span>
       {amount && <span className="shrink-0 text-sm text-muted tabular-nums">{amount}</span>}
     </li>
   )
@@ -80,7 +77,6 @@ export function TradeResultDialog({
   onChangeOffer: () => void
 }) {
   const { t, money } = useI18n()
-  const titleId = useId()
   const acknowledgeTrade = useGame((s) => s.acknowledgeTrade)
   const progress = useStableProgress()
   const { offer, accepted, cashBefore } = result
@@ -107,96 +103,70 @@ export function TradeResultDialog({
     summary = parts.join(' · ') || t('tradeResult.done')
   }
 
-  return createPortal(
-    <motion.div
-      className="fixed inset-0 z-60 flex items-center justify-center p-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-    >
-      <div aria-hidden className="absolute inset-0 bg-page/70 backdrop-blur-sm" />
-      <motion.dialog
-        open
-        aria-modal
-        aria-labelledby={titleId}
-        initial={{ opacity: 0, y: 16, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.2 }}
-        className="relative m-0 flex max-h-full w-full max-w-2xl flex-col items-center gap-5 overflow-y-auto rounded-3xl border border-white/10 bg-panel p-8 text-ink shadow-2xl shadow-black/60"
-      >
-        <div className="relative">
-          <Token name={other.name} color={other.color} size={84} active={accepted} />
-          <span
-            aria-hidden
-            className={`absolute -right-1 -bottom-1 flex size-8 items-center justify-center rounded-full border-2 border-panel text-sm font-bold ${accepted ? 'bg-gain text-page' : 'bg-field text-ink'}`}
-          >
-            {accepted ? '✓' : '✕'}
-          </span>
-        </div>
-        <div className="flex flex-col items-center gap-1 text-center">
-          <span
-            className={`text-xs font-semibold tracking-[0.15em] uppercase ${accepted ? 'text-gain' : 'text-muted'}`}
-          >
-            {t(accepted ? 'tradeResult.acceptedEyebrow' : 'tradeResult.declinedEyebrow')}
-          </span>
-          <h2 id={titleId} className="type-heading text-ink">
-            {t(accepted ? 'tradeResult.acceptedTitle' : 'tradeResult.declinedTitle', {
-              name: other.name,
-            })}
-          </h2>
-          <p className="text-sm text-muted">
-            {t(
-              accepted
-                ? 'tradeResult.acceptedNote'
-                : onOwnTurn
-                  ? 'tradeResult.declinedNote'
-                  : 'tradeResult.declinedNoteLater',
-            )}
-          </p>
-        </div>
-
-        <div className="flex w-full items-stretch gap-3">
-          <SideBox
-            title={t(accepted ? 'tradeResult.got' : 'tradeResult.askedFor')}
-            side={offer.receive}
-            accepted={accepted}
-            gained
-          />
-          <span className="self-center text-muted" aria-hidden>
-            ⇄
-          </span>
-          <SideBox
-            title={t(accepted ? 'tradeResult.gave' : 'tradeResult.offered')}
-            side={offer.give}
-            accepted={accepted}
-            gained={false}
-          />
-        </div>
-
-        {(accepted || onOwnTurn) && (
-          <p
-            className={`w-full rounded-xl border px-4 py-3 text-sm ${accepted ? 'border-gain/30 bg-gain/10 text-ink' : 'border-white/10 bg-field/40 text-ink'}`}
-          >
-            {summary}
-          </p>
-        )}
-
-        <div className="flex w-full gap-3">
-          {onOwnTurn && (
-            <Button
-              variant="secondary"
-              size="large"
-              cover="full"
-              onClick={() => close(accepted ? onOpenStable : onChangeOffer)}
-            >
-              {t(accepted ? 'tradeResult.openStable' : 'tradeResult.change')}
-            </Button>
+  return (
+    <Sheet className="z-60 max-w-2xl items-center gap-5 overflow-y-auto p-8">
+      <OutcomeBadge name={other.name} color={other.color} accepted={accepted} />
+      <div className="flex flex-col items-center gap-1 text-center">
+        <span className={`type-label ${accepted ? 'text-gain' : 'text-muted'}`}>
+          {t(accepted ? 'tradeResult.acceptedEyebrow' : 'tradeResult.declinedEyebrow')}
+        </span>
+        <SheetTitle>
+          {t(accepted ? 'tradeResult.acceptedTitle' : 'tradeResult.declinedTitle', {
+            name: other.name,
+          })}
+        </SheetTitle>
+        <p className="text-sm text-muted">
+          {t(
+            accepted
+              ? 'tradeResult.acceptedNote'
+              : onOwnTurn
+                ? 'tradeResult.declinedNote'
+                : 'tradeResult.declinedNoteLater',
           )}
-          <Button size="large" cover="full" onClick={() => close()}>
-            {t(accepted ? 'tradeResult.back' : 'tradeResult.ok')}
+        </p>
+      </div>
+
+      <div className="flex w-full items-stretch gap-3">
+        <SideBox
+          title={t(accepted ? 'tradeResult.got' : 'tradeResult.askedFor')}
+          side={offer.receive}
+          accepted={accepted}
+          gained
+        />
+        <span className="self-center text-muted" aria-hidden>
+          ⇄
+        </span>
+        <SideBox
+          title={t(accepted ? 'tradeResult.gave' : 'tradeResult.offered')}
+          side={offer.give}
+          accepted={accepted}
+          gained={false}
+        />
+      </div>
+
+      {(accepted || onOwnTurn) && (
+        <p
+          className={`w-full rounded-xl border px-4 py-3 text-sm ${accepted ? 'border-gain/30 bg-gain/10 text-ink' : 'border-white/10 bg-field/40 text-ink'}`}
+        >
+          {summary}
+        </p>
+      )}
+
+      <div className="flex w-full gap-3">
+        {onOwnTurn && (
+          <Button
+            variant="secondary"
+            size="large"
+            cover="full"
+            onClick={() => close(accepted ? onOpenStable : onChangeOffer)}
+          >
+            {t(accepted ? 'tradeResult.openStable' : 'tradeResult.change')}
           </Button>
-        </div>
-      </motion.dialog>
-    </motion.div>,
-    document.body,
+        )}
+        <Button size="large" cover="full" onClick={() => close()}>
+          {t(accepted ? 'tradeResult.back' : 'tradeResult.ok')}
+        </Button>
+      </div>
+    </Sheet>
   )
 }

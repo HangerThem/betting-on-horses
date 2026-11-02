@@ -2,6 +2,7 @@ import { getSpace, type SpaceId } from '@/data/spaces'
 import { ownedBy, rentToConfirm, type GameState, type RentPayment } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
+import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
 import { Button } from '@/ui/inputs/Button'
 import { spaceColor } from '@/ui/spaceColor'
@@ -70,10 +71,10 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
       <div className="flex flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col">
-            <span className="text-xs font-semibold tracking-[0.15em] text-neutral-600 uppercase">
+            <span className="type-label text-neutral-600">
               {t('rent.owner', { name: owner.name })}
             </span>
-            <span className="truncate font-katari text-3xl font-semibold">{text(space.name)}</span>
+            <span className="truncate type-heading">{text(space.name)}</span>
           </div>
           {icon && <img src={icon} alt="" className="size-10 shrink-0" />}
         </div>
@@ -93,14 +94,14 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
 
         <div className="flex items-center justify-between gap-2 rounded-xl bg-neutral-200/70 px-3 py-2 text-sm tabular-nums">
           <span className="flex items-center gap-2">
-            <Token name={payer.name} color={payer.color} size={26} />
+            <Token name={payer.name} color={payer.color} size={TOKEN_SIZE.list} />
             <span>
               {number(rent.payerBefore)} → <strong>{number(rent.payerBefore - rent.amount)}</strong>
             </span>
           </span>
           <span aria-hidden>→</span>
           <span className="flex items-center gap-2">
-            <Token name={owner.name} color={owner.color} size={26} />
+            <Token name={owner.name} color={owner.color} size={TOKEN_SIZE.list} />
             <span>
               {number(rent.ownerBefore)} → <strong>{number(rent.ownerBefore + rent.amount)}</strong>
             </span>

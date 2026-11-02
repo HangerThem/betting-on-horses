@@ -43,6 +43,7 @@
   /* Money and outcomes: gains, losses, destructive actions, disqualification. */
   --color-gain: #7ee2a8;
   --color-loss: #f28b8b;
+  --color-warning: #f2b27a;
 
   /* Felt, from light to deep, the text on it, and the face of tiles and cards. */
   --color-felt: #0f5e45;
@@ -94,6 +95,23 @@
   font-weight: 600;
   font-size: clamp(1.5rem, 2.2vw, 2.125rem);
   line-height: 1.15;
+}
+
+/* Names in rows: spaces, cards, players' assets. */
+@utility type-name {
+  font-family: var(--font-katari);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+/* The one big number on a stage: a price, a card's amount. */
+@utility type-stat {
+  font-family: var(--font-katari);
+  font-weight: 600;
+  font-size: clamp(2.75rem, 4vw, 3.5rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 @utility type-money {

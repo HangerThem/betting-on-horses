@@ -104,10 +104,8 @@ export function PurchaseSheet({ state, phase }: { state: GameState; phase: Purch
       </CentreCard>
       <div className="flex w-64 shrink-0 flex-col gap-3">
         <div className="flex flex-col">
-          <span className="text-xs font-semibold tracking-[0.15em] text-felt-text uppercase">
-            {t('buy.eyebrow')}
-          </span>
-          <span className="truncate font-katari text-4xl font-semibold text-ink">{name}</span>
+          <span className="type-label text-felt-text">{t('buy.eyebrow')}</span>
+          <span className="truncate type-heading text-ink">{name}</span>
         </div>
         <SetBox state={state} phase={phase} />
         <div className="flex items-center justify-between gap-3 text-sm text-ink">

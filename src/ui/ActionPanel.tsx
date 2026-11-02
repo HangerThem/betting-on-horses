@@ -4,11 +4,10 @@ import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { DebtDialog } from '@/ui/debt/DebtDialog'
 import { Button } from '@/ui/inputs/Button'
+import { Panel } from '@/ui/layout/Panel'
 import { TradeOfferDialog } from '@/ui/trade/TradeOfferDialog'
 
-const panel =
-  'flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 p-4 shadow-xl shadow-black/30 backdrop-blur-sm'
-const subtitle = 'text-sm text-neutral-400'
+const subtitle = 'text-sm text-muted'
 
 export function ActionPanel({ state }: { state: GameState }) {
   const { t } = useI18n()
@@ -36,11 +35,11 @@ export function ActionPanel({ state }: { state: GameState }) {
   const activeId = activePlayerId(phase)
   if (activeId && state.players[activeId].isBot) {
     return (
-      <div className={panel}>
+      <Panel>
         <p className={subtitle}>
           {t('action.botThinking', { name: state.players[activeId].name })}
         </p>
-      </div>
+      </Panel>
     )
   }
 
@@ -49,11 +48,11 @@ export function ActionPanel({ state }: { state: GameState }) {
     const canUseCard = player.disqualified && player.heldCards.includes('cancel-disqualification')
     if (!canUseCard) return null
     return (
-      <div className={panel}>
+      <Panel>
         <Button onClick={() => game.playHeldCard(phase.playerId)} variant="secondary">
           {t('action.useCard')}
         </Button>
-      </div>
+      </Panel>
     )
   }
 
@@ -67,8 +66,8 @@ export function ActionPanel({ state }: { state: GameState }) {
 
   // awaitingEndTurn
   return (
-    <div className={panel}>
+    <Panel>
       <Button onClick={() => game.endTurn()}>{t('action.endTurn')}</Button>
-    </div>
+    </Panel>
   )
 }

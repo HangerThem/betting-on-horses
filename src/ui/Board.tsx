@@ -36,6 +36,7 @@ import { CardDrawSheet } from './board/CardDrawSheet'
 import { PurchaseSheet } from './board/PurchaseSheet'
 import { RentCard } from './board/RentCard'
 import { Tile, type Side } from './board/Tile'
+import { TOKEN_SIZE } from './board/tokenSizes'
 import { Token } from './board/Token'
 import { useHoppingPositions } from './board/hops'
 import { HoppingToken } from './board/HoppingToken'
@@ -196,7 +197,6 @@ function spaceInPlay(state: GameState, positions: Record<PlayerId, number>): Spa
   return board[shown ?? state.players[moverId].position]
 }
 
-const TOKEN_SIZE = 24
 // How far apart tokens sharing a tile sit, in pixels.
 const TOKEN_SPREAD = 15
 
@@ -230,7 +230,7 @@ function TokenLayer({
             key={id}
             position={shown}
             arrived={shown === player.position}
-            size={TOKEN_SIZE}
+            size={TOKEN_SIZE.tile}
             style={{
               gridRow: row,
               gridColumn: column,
@@ -244,7 +244,7 @@ function TokenLayer({
               name={player.name}
               active={id === activeId}
               disqualified={player.disqualified !== null}
-              size={TOKEN_SIZE}
+              size={TOKEN_SIZE.tile}
             />
           </HoppingToken>
         )
@@ -401,7 +401,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
                 className="relative z-10 flex flex-col items-center gap-2"
                 style={{ color: felt.label }}
               >
-                <span className="font-katari text-5xl font-semibold">{t('app.title')}</span>
+                <span className="type-stat">{t('app.title')}</span>
                 {state && (
                   <span className="text-sm font-medium tracking-[0.3em] uppercase opacity-80">
                     {t('layout.round', { round: state.round })}

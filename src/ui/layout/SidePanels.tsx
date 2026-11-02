@@ -6,12 +6,14 @@ import { ownsStable } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import type { MessageKey } from '@/i18n/messages/en'
 import { useGame } from '@/store/game'
+import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
 import { LogLine } from '@/ui/feedback/LogLine'
 import { StableDialog } from '@/ui/stable/StableDialog'
 import { TradeDialog } from '@/ui/trade/TradeDialog'
 import { TradeResultDialog } from '@/ui/trade/TradeResultDialog'
 import { tradingPlayerId } from '@/ui/trade/tradeText'
+import { AnytimeRow } from './AnytimeRow'
 import { Panel } from './Panel'
 import { useTurnSteps } from './turnSteps'
 
@@ -72,9 +74,9 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
   return (
     <Panel>
       <div className="flex items-center gap-3">
-        <Token name={player.name} color={player.color} size={52} active />
+        <Token name={player.name} color={player.color} size={TOKEN_SIZE.turn} active />
         <div className="flex min-w-0 flex-col">
-          <span className="truncate font-katari text-2xl font-semibold text-neutral-50">
+          <span className="truncate type-heading text-neutral-50">
             {custom?.heading?.title ?? t('turn.title', { name: player.name })}
           </span>
           <span className="text-sm text-neutral-400">
@@ -171,20 +173,7 @@ export function AnytimePanel({ state }: { state: GameState }) {
       <ul className="flex flex-col">
         {ANYTIME.map(({ id, title }) => (
           <li key={id}>
-            <button
-              type="button"
-              onClick={actions[id].onClick}
-              disabled={actions[id].disabled}
-              className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-1 py-2.5 text-left transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              <span className="flex flex-col">
-                <span className="text-sm font-medium text-neutral-100">{t(title)}</span>
-                <span className="text-xs text-neutral-500">{actions[id].note}</span>
-              </span>
-              <span className="text-neutral-400" aria-hidden>
-                ›
-              </span>
-            </button>
+            <AnytimeRow title={t(title)} {...actions[id]} />
           </li>
         ))}
       </ul>

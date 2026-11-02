@@ -53,7 +53,7 @@ export function DeckStack({
         </div>
       </div>
       <span
-        className="text-xs font-semibold tracking-[0.18em] uppercase"
+        className="type-label"
         style={{ color: labelColor }}
       >
         {label}

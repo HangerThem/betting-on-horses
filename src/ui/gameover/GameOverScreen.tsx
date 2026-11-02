@@ -7,6 +7,7 @@ import { ownedBy, type Elimination, type GameState, type PlayerId } from '@/game
 import { ownsStable } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
+import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
 import { Button } from '@/ui/inputs/Button'
 import { WorthChart } from './WorthChart'
@@ -102,12 +103,12 @@ export function GameOverScreen({ state, winnerId }: { state: GameState; winnerId
           transition={{ duration: 0.4 }}
         >
           <div className="flex items-center gap-3">
-            <Token name={winner.name} color={winner.color} size={72} active />
-            <span className="text-xs font-semibold tracking-[0.2em] text-felt-text uppercase">
+            <Token name={winner.name} color={winner.color} size={TOKEN_SIZE.hero} active />
+            <span className="type-label text-felt-text">
               {t('final.eyebrow', { round: state.round })}
             </span>
           </div>
-          <h1 className="font-katari text-7xl font-semibold wrap-break-word text-ink">
+          <h1 className="type-display wrap-break-word text-ink">
             {t('auction.wins', { name: winner.name })}
           </h1>
           {finishLine && <p className="max-w-md text-lg text-ink/90">{finishLine}</p>}
@@ -127,9 +128,7 @@ export function GameOverScreen({ state, winnerId }: { state: GameState; winnerId
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.1 }}
         >
-          <h2 className="text-xs font-semibold tracking-[0.2em] text-felt-text uppercase">
-            {t('final.standings')}
-          </h2>
+          <h2 className="type-label text-felt-text">{t('final.standings')}</h2>
           <ol className="flex flex-col gap-1">
             {standings.map((id, i) => {
               const player = state.players[id]
@@ -139,10 +138,8 @@ export function GameOverScreen({ state, winnerId }: { state: GameState; winnerId
                   key={id}
                   className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${won ? 'border-felt-text/40 bg-white/5' : 'border-transparent'}`}
                 >
-                  <span className="w-5 text-center font-katari text-lg font-semibold text-felt-text">
-                    {i + 1}
-                  </span>
-                  <Token name={player.name} color={player.color} size={34} />
+                  <span className="w-5 text-center type-name text-felt-text">{i + 1}</span>
+                  <Token name={player.name} color={player.color} size={TOKEN_SIZE.rail} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-medium text-ink">{player.name}</span>
                     <span className="truncate text-xs text-felt-text">

@@ -180,15 +180,13 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.25, delay: (CARD_FLIP_MS / 1000) * 0.6 }}
         >
-          <span className="text-xs font-semibold tracking-[0.15em] text-felt-text uppercase">
+          <span className="type-label text-felt-text">
             {t('draw.eyebrow', { deck: deckName, name: drawer.name })}
           </span>
           {drawn.amount === 0 ? (
-            <span className="font-katari text-4xl font-semibold text-ink">{title}</span>
+            <span className="type-heading text-ink">{title}</span>
           ) : (
-            <span
-              className={`font-katari text-6xl font-semibold ${drawn.amount > 0 ? 'text-gain' : 'text-loss'}`}
-            >
+            <span className={`type-stat ${drawn.amount > 0 ? 'text-gain' : 'text-loss'}`}>
               {drawn.amount > 0 ? '+' : '−'}
               {money(Math.abs(drawn.amount))}
             </span>

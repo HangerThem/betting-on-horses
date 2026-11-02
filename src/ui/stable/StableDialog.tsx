@@ -1,6 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useId, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useState, type ReactNode } from 'react'
 import { coaches } from '@/data/coaches'
 import { horseMap, horses, type HorseId } from '@/data/horses'
 import { getSpace, type SpaceId } from '@/data/spaces'
@@ -18,9 +16,12 @@ import {
 import { horseRent, ownsStable, preparationRefund, seasonalRacePreparationPrice } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
+import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
 import { SpaceCard } from '@/ui/cards/SpaceCard'
+import { StatusPill } from '@/ui/feedback/StatusPill'
 import { Button } from '@/ui/inputs/Button'
+import { Sheet, SheetFooter, SheetHeader, SheetTitle } from '@/ui/layout/Sheet'
 import { spaceColor } from '@/ui/spaceColor'
 import { tradingPlayerId } from '@/ui/trade/tradeText'
 
@@ -112,9 +113,7 @@ function AssetRow({
             style={{ backgroundColor: spaceColor(space) }}
           />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate font-katari text-base font-semibold text-ink">
-              {text(space.name)}
-            </span>
+            <span className="truncate type-name text-ink">{text(space.name)}</span>
             <span className="truncate text-xs text-muted">
               {t('stable.buyPrice', { amount: money(price) })}
             </span>
@@ -216,7 +215,6 @@ function StableForm({
   onClose: () => void
 }) {
   const { t, text, money } = useI18n()
-  const titleId = useId()
   const game = useGame()
   const prepareProblem = usePrepareProblem(state, playerId)
   const player = state.players[playerId]
@@ -335,23 +333,12 @@ function StableForm({
     .slice(0, 2)
 
   return (
-    <motion.dialog
-      open
-      aria-modal
-      aria-labelledby={titleId}
-      initial={{ opacity: 0, y: 16, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 16, scale: 0.98 }}
-      transition={{ duration: 0.2 }}
-      className="relative m-0 flex h-full max-h-[52rem] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-white/10 bg-panel p-0 text-ink shadow-2xl shadow-black/60"
-    >
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 p-6">
+    <>
+      <SheetHeader>
         <div className="flex min-w-0 items-center gap-4">
-          <Token name={player.name} color={player.color} size={44} />
+          <Token name={player.name} color={player.color} size={TOKEN_SIZE.turn} />
           <div className="flex min-w-0 flex-col gap-1">
-            <h2 id={titleId} className="type-heading text-ink">
-              {t('stable.title', { name: player.name })}
-            </h2>
+            <SheetTitle>{t('stable.title', { name: player.name })}</SheetTitle>
             <p className="text-sm text-muted">{t('stable.subtitle')}</p>
           </div>
         </div>
@@ -370,7 +357,7 @@ function StableForm({
             ✕
           </Button>
         </div>
-      </header>
+      </SheetHeader>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 divide-white/10 md:grid-cols-[minmax(0,1fr)_21rem] md:divide-x">
         <div className="flex min-h-0 flex-col gap-6 overflow-y-auto p-6">
@@ -388,9 +375,7 @@ function StableForm({
                       title={t('stable.stableName', { name: text(stable.name) })}
                     />
                     {complete ? (
-                      <span className="rounded-full bg-gain/15 px-2 py-0.5 text-xs font-medium text-gain">
-                        {t('stable.complete')}
-                      </span>
+                      <StatusPill tone="complete">{t('stable.complete')}</StatusPill>
                     ) : (
                       <span>{t('stable.ownedOf', { count: mine.length, total: all.length })}</span>
                     )}
@@ -510,13 +495,13 @@ function StableForm({
         )}
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 p-6">
+      <SheetFooter>
         <p className="text-sm text-muted">{t('stable.footer')}</p>
         <Button variant="confirm" size="large" onClick={onClose}>
           {t('stable.done')}
         </Button>
-      </footer>
-    </motion.dialog>
+      </SheetFooter>
+    </>
   )
 }
 
@@ -533,34 +518,9 @@ export function StableDialog({
 }) {
   const playerId = open ? tradingPlayerId(state) : null
 
-  useEffect(() => {
-    if (!playerId) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [playerId, onClose])
-
-  return createPortal(
-    <AnimatePresence>
-      {playerId && (
-        <motion.div
-          key="stable"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-page/70 backdrop-blur-sm"
-            onClick={onClose}
-          />
-          <StableForm state={state} playerId={playerId} onClose={onClose} />
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
+  return (
+    <Sheet open={playerId !== null} onDismiss={onClose} className="h-full max-h-[52rem] max-w-6xl">
+      {playerId && <StableForm state={state} playerId={playerId} onClose={onClose} />}
+    </Sheet>
   )
 }

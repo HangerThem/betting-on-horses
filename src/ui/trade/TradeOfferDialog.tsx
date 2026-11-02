@@ -1,6 +1,4 @@
-import { motion } from 'motion/react'
-import { useId, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { fortuneCardMap } from '@/data/fortune'
 import { horseMap, type HorseId } from '@/data/horses'
 import { getSpace, type SpaceId } from '@/data/spaces'
@@ -17,13 +15,15 @@ import { ownsStable } from '@/game/race'
 import { tradeProblem } from '@/game/trade'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
+import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
 import { Button } from '@/ui/inputs/Button'
+import { Sheet, SheetFooter, SheetHeader, SheetTitle } from '@/ui/layout/Sheet'
 import { spaceColor } from '@/ui/spaceColor'
 import { TradeDialog } from './TradeDialog'
 import { sideFaceValue } from './tradeText'
 
-const CASH_COLOR = '#e0a92e'
+const CASH_COLOR = 'var(--color-warning)'
 
 function OfferRow({
   color,
@@ -40,7 +40,7 @@ function OfferRow({
     <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-panel px-4 py-3">
       <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-katari text-base font-semibold text-ink">{name}</span>
+        <span className="truncate type-name text-ink">{name}</span>
         <span className="truncate text-xs text-muted">{note}</span>
       </span>
       {amount && <span className="shrink-0 type-money text-ink">{amount}</span>}
@@ -126,7 +126,6 @@ export function TradeOfferDialog({ state }: { state: GameState }) {
   const acceptTrade = useGame((s) => s.acceptTrade)
   const declineTrade = useGame((s) => s.declineTrade)
   const [countering, setCountering] = useState(false)
-  const titleId = useId()
 
   if (state.phase.type !== 'trade') return null
   const { offer } = state.phase
@@ -192,101 +191,81 @@ export function TradeOfferDialog({ state }: { state: GameState }) {
   const net = getsValue - givesValue
   const cashAfter = to.money + offer.give.money - offer.receive.money
 
-  return createPortal(
-    <motion.div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-    >
-      <div aria-hidden className="absolute inset-0 bg-page/70 backdrop-blur-sm" />
-      <motion.dialog
-        open
-        aria-modal
-        aria-labelledby={titleId}
-        initial={{ opacity: 0, y: 16, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.2 }}
-        className="relative m-0 flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/10 bg-panel p-0 text-ink shadow-2xl shadow-black/60"
-      >
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 p-6">
-          <div className="flex min-w-0 items-center gap-4">
-            <Token name={from.name} color={from.color} size={56} active />
-            <div className="flex min-w-0 flex-col gap-1">
-              <h2 id={titleId} className="type-heading text-ink">
-                {t('trade.offerTitle', { from: from.name })}
-              </h2>
-              <p className="text-sm text-muted">{t('offer.subtitle')}</p>
-            </div>
+  return (
+    <Sheet className="max-w-4xl">
+      <SheetHeader>
+        <div className="flex min-w-0 items-center gap-4">
+          <Token name={from.name} color={from.color} size={TOKEN_SIZE.stage} active />
+          <div className="flex min-w-0 flex-col gap-1">
+            <SheetTitle>{t('trade.offerTitle', { from: from.name })}</SheetTitle>
+            <p className="text-sm text-muted">{t('offer.subtitle')}</p>
           </div>
-          <span className="flex items-center gap-2 rounded-full border border-white/10 py-1 pr-4 pl-1 text-sm text-ink">
-            <Token name={to.name} color={to.color} size={28} />
-            {t('offer.forPlayer', { name: to.name })}
-          </span>
-        </header>
-
-        <div className="grid min-h-0 flex-1 grid-cols-1 divide-white/10 max-md:divide-y md:grid-cols-2 md:divide-x">
-          <OfferSide
-            state={state}
-            title={t('trade.youGet')}
-            counterpart={t('offer.from', { name: from.name })}
-            side={offer.give}
-            ownerId={from.id}
-            answeringId={to.id}
-            spaceNote={arrivingNote}
-          />
-          <OfferSide
-            state={state}
-            title={t('trade.youGive')}
-            counterpart={t('offer.to', { name: from.name })}
-            side={offer.receive}
-            ownerId={to.id}
-            answeringId={to.id}
-            spaceNote={leavingNote}
-          />
         </div>
+        <span className="flex items-center gap-2 rounded-full border border-white/10 py-1 pr-4 pl-1 text-sm text-ink">
+          <Token name={to.name} color={to.color} size={TOKEN_SIZE.list} />
+          {t('offer.forPlayer', { name: to.name })}
+        </span>
+      </SheetHeader>
 
-        <dl className="mx-6 grid grid-cols-3 gap-4 rounded-xl border border-white/10 bg-field/40 px-4 py-3">
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted">{t('offer.faceValue')}</dt>
-            <dd className="font-semibold text-ink">
-              {t('offer.valueFor', { get: money(getsValue), give: money(givesValue) })}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted">{t('offer.cashAfter')}</dt>
-            <dd className="font-semibold text-ink">
-              {money(to.money)} → {money(cashAfter)}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-muted">{t('offer.net')}</dt>
-            <dd
-              className={`font-semibold ${net > 0 ? 'text-gain' : net < 0 ? 'text-amber-400' : 'text-ink'}`}
-            >
-              {net > 0 ? '+' : net < 0 ? '−' : ''}
-              {money(Math.abs(net))}
-            </dd>
-          </div>
-        </dl>
+      <div className="grid min-h-0 flex-1 grid-cols-1 divide-white/10 max-md:divide-y md:grid-cols-2 md:divide-x">
+        <OfferSide
+          state={state}
+          title={t('trade.youGet')}
+          counterpart={t('offer.from', { name: from.name })}
+          side={offer.give}
+          ownerId={from.id}
+          answeringId={to.id}
+          spaceNote={arrivingNote}
+        />
+        <OfferSide
+          state={state}
+          title={t('trade.youGive')}
+          counterpart={t('offer.to', { name: from.name })}
+          side={offer.receive}
+          ownerId={to.id}
+          answeringId={to.id}
+          spaceNote={leavingNote}
+        />
+      </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-4 p-6">
-          <p className="max-w-md text-sm text-muted">
-            {t('offer.counterNote', { name: from.name })}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="secondary" size="large" onClick={declineTrade}>
-              {t('trade.decline')}
-            </Button>
-            <Button variant="secondary" size="large" onClick={() => setCountering(true)}>
-              {t('offer.counter')}
-            </Button>
-            <Button size="large" locked={problem ?? undefined} onClick={acceptTrade}>
-              {t('trade.accept')}
-            </Button>
-          </div>
-        </footer>
-      </motion.dialog>
-    </motion.div>,
-    document.body,
+      <dl className="mx-6 grid grid-cols-3 gap-4 rounded-xl border border-white/10 bg-field/40 px-4 py-3">
+        <div className="flex flex-col gap-0.5">
+          <dt className="text-sm text-muted">{t('offer.faceValue')}</dt>
+          <dd className="font-semibold text-ink">
+            {t('offer.valueFor', { get: money(getsValue), give: money(givesValue) })}
+          </dd>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <dt className="text-sm text-muted">{t('offer.cashAfter')}</dt>
+          <dd className="font-semibold text-ink">
+            {money(to.money)} → {money(cashAfter)}
+          </dd>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <dt className="text-sm text-muted">{t('offer.net')}</dt>
+          <dd
+            className={`font-semibold ${net > 0 ? 'text-gain' : net < 0 ? 'text-amber-400' : 'text-ink'}`}
+          >
+            {net > 0 ? '+' : net < 0 ? '−' : ''}
+            {money(Math.abs(net))}
+          </dd>
+        </div>
+      </dl>
+
+      <SheetFooter>
+        <p className="max-w-md text-sm text-muted">{t('offer.counterNote', { name: from.name })}</p>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="large" onClick={declineTrade}>
+            {t('trade.decline')}
+          </Button>
+          <Button variant="secondary" size="large" onClick={() => setCountering(true)}>
+            {t('offer.counter')}
+          </Button>
+          <Button size="large" locked={problem ?? undefined} onClick={acceptTrade}>
+            {t('trade.accept')}
+          </Button>
+        </div>
+      </SheetFooter>
+    </Sheet>
   )
 }
