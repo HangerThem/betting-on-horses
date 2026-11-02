@@ -12,6 +12,9 @@ export const BOT_THINK_MS = 900
 /** How long a bot's drawn card stays face down before the bot turns it over. */
 export const BOT_CARD_TURN_MS = 700
 
+/** The longest hovering can hold a bot's drawn card up. */
+export const BOT_CARD_MAX_HOLD_MS = 8000
+
 /** How long a bot's drawn card stays up to read: a base, plus a little per word, up to a cap. */
 export function cardReadingMs(words: number): number {
   return Math.min(1200 + 40 * words, 3000)

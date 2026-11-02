@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { financeCardMap } from '@/data/finance'
 import { fortuneCardMap } from '@/data/fortune'
 import { board } from '@/data/board'
@@ -13,7 +13,7 @@ import { FinanceCardBack, FinanceCardFace } from '@/ui/cards/FinanceCard'
 import { FortuneCardBack, FortuneCardFace } from '@/ui/cards/FortuneCard'
 import { CentreCard } from '@/ui/cards/SpaceCard'
 import { Button } from '@/ui/inputs/Button'
-import { BOT_CARD_TURN_MS, CARD_FLIP_MS, cardReadingMs } from '@/ui/motion'
+import { BOT_CARD_MAX_HOLD_MS, BOT_CARD_TURN_MS, CARD_FLIP_MS, cardReadingMs } from '@/ui/motion'
 
 const TICK_MS = 50
 const hidden = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as const
@@ -70,7 +70,8 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
   const isBot = drawer.isBot
 
   const [turned, setTurned] = useState(false)
-  const [held, setHeld] = useState(false)
+  const heldRef = useRef(false)
+  const heldFor = useRef(0)
   const [elapsed, setElapsed] = useState(0)
   const readingMs = cardReadingMs(words)
 
@@ -80,11 +81,16 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
     return () => clearTimeout(timer)
   }, [isBot, turned])
 
+  // Hovering holds the card for a while, never for good: a pointer left resting here mustn't
+  // stop the game.
   useEffect(() => {
-    if (!isBot || !turned || held) return
-    const timer = setInterval(() => setElapsed((ms) => ms + TICK_MS), TICK_MS)
+    if (!isBot || !turned) return
+    const timer = setInterval(() => {
+      if (heldRef.current && heldFor.current < BOT_CARD_MAX_HOLD_MS) heldFor.current += TICK_MS
+      else setElapsed((ms) => ms + TICK_MS)
+    }, TICK_MS)
     return () => clearInterval(timer)
-  }, [isBot, turned, held])
+  }, [isBot, turned])
 
   useEffect(() => {
     if (isBot && elapsed >= readingMs) applyDrawnCard()
@@ -102,9 +108,13 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
   return (
     <div
       role="presentation"
-      className="flex w-full items-center justify-center gap-7"
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
+      className="flex w-fit items-center justify-center gap-7"
+      onMouseEnter={() => {
+        heldRef.current = true
+      }}
+      onMouseLeave={() => {
+        heldRef.current = false
+      }}
     >
       <motion.div
         layout
