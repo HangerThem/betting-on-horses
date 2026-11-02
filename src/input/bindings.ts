@@ -22,7 +22,7 @@ export const PAIR_BUTTONS: Record<Pair, [PadButton, PadButton]> = {
   triggers: ['lt', 'rt'],
 }
 
-const SINGLE_CHOICES: readonly PadButton[] = ['x', 'y', 'select']
+const SINGLE_CHOICES: ReadonlySet<PadButton> = new Set(['x', 'y', 'select'])
 
 export type BindableAction = SingleAction | PairAction
 
@@ -50,7 +50,7 @@ export function rebind(
     if (old === pair) return bindings
     return { ...bindings, [action]: pair, [other]: old }
   }
-  if (!SINGLE_CHOICES.includes(button)) return null
+  if (!SINGLE_CHOICES.has(button)) return null
   const old = bindings[action]
   if (old === button) return bindings
   const next = { ...bindings, [action]: button }
