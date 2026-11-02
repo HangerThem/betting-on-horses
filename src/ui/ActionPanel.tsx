@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { getSpace } from '@/data/spaces'
 import type { Text } from '@/i18n/text'
 import { ownableBuyPrice } from '@/game/engine'
-import { activePlayerId, rentToConfirm, type GameState, type OwnableId } from '@/game/gameState'
+import {
+  activePlayerId,
+  cardToShow,
+  rentToConfirm,
+  type GameState,
+  type OwnableId,
+} from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { DebtDialog } from '@/ui/debt/DebtDialog'
@@ -46,6 +52,9 @@ export function ActionPanel({ state }: { state: GameState }) {
       </div>
     )
   }
+
+  // A drawn card comes first.
+  if (cardToShow(state)) return null
 
   // A bot's move: nothing for anyone to press until it's done.
   const activeId = activePlayerId(phase)

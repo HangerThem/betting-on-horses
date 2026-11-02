@@ -1,8 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
 import { stables } from '@/data/stables'
-import { getSpace, type SpaceId } from '@/data/spaces'
-import { activePlayerId, ownedBy, rentToConfirm, type GameState } from '@/game/gameState'
+import { activePlayerId, ownedBy, type GameState } from '@/game/gameState'
 import { ownsStable } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import type { MessageKey } from '@/i18n/messages/en'
@@ -13,6 +12,7 @@ import { StableDialog } from '@/ui/stable/StableDialog'
 import { TradeDialog } from '@/ui/trade/TradeDialog'
 import { tradingPlayerId } from '@/ui/trade/tradeText'
 import { Panel } from './Panel'
+import { useTurnSteps } from './turnSteps'
 
 // Panels for the game screen. Some still show only their shape and empty states.
 
@@ -56,24 +56,14 @@ function currentStep(state: GameState): number {
   }
 }
 
-// Rent is the third step of a turn: rolled, moved, pay, end.
-const RENT_STEP = 2
-
 export function TurnPanel({ state, children }: { state: GameState; children: ReactNode }) {
-  const { t, text, money } = useI18n()
+  const { t } = useI18n()
+  const custom = useTurnSteps(state)
   const playerId = activePlayerId(state.phase)
   if (!playerId) return null
   const player = state.players[playerId]
-  const rent = rentToConfirm(state)
-  const step = rent ? RENT_STEP : currentStep(state)
-  const stepLabels = rent
-    ? [
-        t('turn.rolled', { dice: (state.lastRoll ?? []).join(' + ') }),
-        t('turn.movedTo', { space: text(getSpace(rent.spaceId as SpaceId).name) }),
-        t('turn.payRent', { name: state.players[rent.ownerId].name, amount: money(rent.amount) }),
-        t('turn.step.end'),
-      ]
-    : STEPS.map((key) => t(key))
+  const step = custom ? custom.step : currentStep(state)
+  const stepLabels = custom ? custom.labels : STEPS.map((key) => t(key))
   const doubles = state.phase.type === 'awaitingRoll' ? state.phase.doublesCount : 0
 
   return (
@@ -82,10 +72,11 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
         <Token name={player.name} color={player.color} size={52} active />
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-katari text-2xl font-semibold text-neutral-50">
-            {t('turn.title', { name: player.name })}
+            {custom?.heading?.title ?? t('turn.title', { name: player.name })}
           </span>
           <span className="text-sm text-neutral-400">
-            {t('turn.seat', { n: state.turnOrder.indexOf(playerId) + 1 })}
+            {custom?.heading?.subtitle ??
+              t('turn.seat', { n: state.turnOrder.indexOf(playerId) + 1 })}
           </span>
         </div>
       </div>
@@ -100,7 +91,7 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
               className={`size-3 rounded-full border-2 ${
                 i === step
                   ? 'border-neutral-50 bg-neutral-50 ring-2 ring-neutral-50/20 ring-offset-2 ring-offset-neutral-900'
-                  : rent && i < step
+                  : custom && i < step
                     ? 'border-neutral-500 bg-neutral-500'
                     : 'border-neutral-600'
               }`}
@@ -111,13 +102,13 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
         ))}
       </ol>
 
-      {rent ? (
-        <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-neutral-300">
-          {t('turn.rentNote', { name: player.name })}
-        </p>
-      ) : (
-        children
-      )}
+      {custom
+        ? custom.note && (
+            <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-neutral-300">
+              {custom.note}
+            </p>
+          )
+        : children}
 
       <p className="px-1 text-right text-xs text-neutral-500">
         {t('turn.doubles', { count: doubles, max: MAX_CONSECUTIVE_DOUBLES })}

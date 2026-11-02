@@ -9,5 +9,13 @@ export const MONEY_COUNT_MS = 400
 /** How long a bot seems to think before each move. */
 export const BOT_THINK_MS = 900
 
+/** How long a bot's drawn card stays face down before the bot turns it over. */
+export const BOT_CARD_TURN_MS = 700
+
+/** How long a bot's drawn card stays up to read: a base, plus a little per word, up to a cap. */
+export function cardReadingMs(words: number): number {
+  return Math.min(1200 + 40 * words, 3000)
+}
+
 /** A card turning over. */
 export const CARD_FLIP_MS = 600

@@ -1,13 +1,34 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { activePlayerId, ownedBy, type GameState } from '@/game/gameState'
+import { financeCardMap } from '@/data/finance'
+import { fortuneCardMap } from '@/data/fortune'
+import {
+  activePlayerId,
+  cardToShow,
+  ownedBy,
+  type GameState,
+  type PlayerId,
+} from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { playerColor } from './playerColors'
 import { Money } from './feedback/Money'
 
 export function PlayersPanel({ state }: { state: GameState }) {
-  const { t, money } = useI18n()
+  const { t, text, money } = useI18n()
   const activeId = activePlayerId(state.phase)
   const winnerId = state.phase.type === 'gameOver' ? state.phase.winnerId : null
+  const drawn = cardToShow(state)
+
+  // What this player is in the middle of, when the board's centre is about them.
+  function status(id: PlayerId): string | null {
+    if (drawn?.playerId === id) {
+      const card =
+        drawn.type === 'fortune'
+          ? fortuneCardMap.get(drawn.cardId)!
+          : financeCardMap.get(drawn.cardId)!
+      return t('players.drew', { card: text(card.title) })
+    }
+    return null
+  }
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 p-4 shadow-xl shadow-black/30 backdrop-blur-sm">
@@ -70,6 +91,11 @@ export function PlayersPanel({ state }: { state: GameState }) {
                   <span>{t('players.properties', { count: ownedBy(state, id).length })}</span>
                   {player.heldCards.length > 0 && (
                     <span>{t('players.heldCards', { count: player.heldCards.length })}</span>
+                  )}
+                  {status(id) && (
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-neutral-200">
+                      {status(id)}
+                    </span>
                   )}
                   {state.lastRent?.payerId === id && (
                     <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-neutral-200">

@@ -5,7 +5,14 @@ import { FORTUNE_COLOR, type FortuneCardId } from '@/data/fortune'
 import { getSpace, type SpaceId, type SpaceType } from '@/data/spaces'
 import type { UtilityId } from '@/data/utilities'
 import { rentQuote } from '@/game/engine'
-import { activePlayerId, type GameState, type OwnableId, type PlayerId } from '@/game/gameState'
+import {
+  activePlayerId,
+  cardToShow,
+  rentToConfirm,
+  type GameState,
+  type OwnableId,
+  type PlayerId,
+} from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { HorseCard } from './cards/HorseCard'
 import type { HorseId } from '@/data/horses'
@@ -18,10 +25,12 @@ import { useState } from 'react'
 import { previewFinanceCardId } from '@/game/finance'
 import { previewFortuneCardId } from '@/game/fortune'
 import { playerColor } from './playerColors'
+import { useDice } from '@/store/dice'
 import { useSkin } from '@/store/skin'
 import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
 import { spaceColor } from './spaceColor'
+import { CardDrawSheet } from './board/CardDrawSheet'
 import { RentCard } from './board/RentCard'
 import { Tile, type Side } from './board/Tile'
 import { Token } from './board/Token'
@@ -102,10 +111,43 @@ const getCard = (spaceId: SpaceId) => {
   return null
 }
 
-function lastDrawnCardView(state: GameState | null) {
-  const drawn = state?.lastDrawnCard
-  if (!drawn) return null
-  return TYPE_CARD_MAP[drawn.type](drawn.cardId)
+interface CentreFocus {
+  key: string
+  spaceId: SpaceId
+  sheet: React.ReactNode
+  /** Waiting on a person, so nothing may replace it. */
+  blocking: boolean
+}
+
+/** What the board's centre is about right now, once the tokens have got there: a card, a purchase,
+ * an auction, or rent, in that order, since a card can lead to any of the others. */
+function centreFocus(
+  state: GameState,
+  positions: Record<PlayerId, number>,
+  hasArrived: (id: PlayerId) => boolean,
+): CentreFocus | null {
+  const drawn = cardToShow(state)
+  if (drawn) {
+    // A card that moves its drawer shows as the token passes where it was drawn.
+    const atDraw = positions[drawn.playerId] === board.indexOf(drawn.spaceId)
+    if (!atDraw && !hasArrived(drawn.playerId)) return null
+    return {
+      key: `draw-${state.rng}`,
+      spaceId: drawn.spaceId,
+      sheet: <CardDrawSheet state={state} drawn={drawn} />,
+      blocking: true,
+    }
+  }
+  const rent = state.lastRent
+  if (rent && hasArrived(rent.payerId)) {
+    return {
+      key: `rent-${rent.spaceId}`,
+      spaceId: rent.spaceId as SpaceId,
+      sheet: <RentCard state={state} rent={rent} />,
+      blocking: rentToConfirm(state) !== null,
+    }
+  }
+  return null
 }
 
 // The space the current turn is about. While the moving token is still hopping, that's
@@ -189,15 +231,12 @@ export function Board({ state = null }: { state?: GameState | null }) {
 
   // Where tokens are drawn: hopping toward the engine's positions, one tile at a time.
   const positions = useHoppingPositions(state, board.length)
-  // Rent shows once the payer's token has actually reached the tile.
-  const rent =
-    state?.lastRent &&
-    positions[state.lastRent.payerId] === state.players[state.lastRent.payerId].position
-      ? state.lastRent
-      : null
+  const diceAtRest = useDice((d) => d.status === 'idle')
+  const hasArrived = (id: PlayerId) => positions[id] === state?.players[id].position
+  const focus = state && diceAtRest ? centreFocus(state, positions, hasArrived) : null
+  // A moment that's waiting on someone stays up; otherwise hovering a tile previews its card.
   const centerContent =
-    currentCard ??
-    (state && rent ? <RentCard state={state} rent={rent} /> : lastDrawnCardView(state))
+    focus?.sheet && (focus.blocking || !currentCard) ? focus.sheet : currentCard
   const inPlayId = state && spaceInPlay(state, positions)
 
   return (
@@ -237,7 +276,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
           return (
             <div
               key={id}
-              className={`[container-type:size] relative overflow-hidden rounded-md transition-[box-shadow,scale] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''} ${rent?.spaceId === id ? 'z-10 scale-115 shadow-[0_0_0_2px_var(--color-card)]' : ''}`}
+              className={`[container-type:size] relative overflow-hidden rounded-md transition-[box-shadow,scale] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''} ${focus?.spaceId === id ? 'z-10 scale-115 shadow-[0_0_0_2px_var(--color-card)]' : ''}`}
               style={{ gridRow: row, gridColumn: column }}
               onPointerEnter={() => setCurrentCard(card)}
               onPointerLeave={() => setCurrentCard(null)}
@@ -258,7 +297,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
                     : null
                 }
                 inPlay={id === inPlayId}
-                dimmed={rent !== null && rent.spaceId !== id}
+                dimmed={focus !== null && focus.spaceId !== id}
               />
             </div>
           )
@@ -274,7 +313,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
         >
           {/* The two face-down draw piles, tucked into opposite corners of the centre so
               the title and the shown card sit between them. */}
-          {!rent && (
+          {!focus && (
             <>
               <DeckStack
                 back={<FinanceCardBack />}
@@ -297,7 +336,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
           <AnimatePresence mode="wait">
             {centerContent ? (
               <motion.div
-                key="card"
+                key={focus?.key ?? 'card'}
                 className="relative z-10"
                 initial={{ opacity: 0, scale: 0.92 }}
                 animate={{ opacity: 1, scale: 1 }}

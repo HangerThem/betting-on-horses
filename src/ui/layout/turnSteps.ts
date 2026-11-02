@@ -1,0 +1,63 @@
+import { fortuneCardMap } from '@/data/fortune'
+import { financeCardMap } from '@/data/finance'
+import { getSpace, type SpaceId } from '@/data/spaces'
+import { cardToShow, rentToConfirm, type GameState } from '@/game/gameState'
+import { useI18n } from '@/i18n/useI18n'
+
+export interface TurnSteps {
+  /** Replaces the usual "{name}'s turn" heading. */
+  heading?: { title: string; subtitle: string }
+  labels: string[]
+  step: number
+  note?: string
+}
+
+// Rolled, moved, the thing being dealt with, then what comes next.
+const CURRENT_STEP = 2
+
+/** The turn told as what's actually happening, while something is being dealt with in the board's
+ * centre. Null the rest of the time, when the turn panel shows the usual steps and the dice. */
+export function useTurnSteps(state: GameState): TurnSteps | null {
+  const { t, text, money } = useI18n()
+  const { phase } = state
+  const dice = state.lastRoll ?? []
+  const isDoubles = dice.length === 2 && dice[0] === dice[1]
+  const rolled = t(isDoubles ? 'turn.rolledDoubles' : 'turn.rolled', { dice: dice.join(' + ') })
+  const spaceName = (id: SpaceId) => text(getSpace(id).name)
+  const end = t('turn.step.end')
+
+  const drawn = cardToShow(state)
+  if (drawn) {
+    const card =
+      drawn.type === 'fortune'
+        ? fortuneCardMap.get(drawn.cardId)!
+        : financeCardMap.get(drawn.cardId)!
+    const again = phase.type === 'awaitingRoll' && phase.doublesCount > 0
+    return {
+      labels: [
+        rolled,
+        t('turn.movedTo', { space: spaceName(drawn.spaceId) }),
+        t('turn.card', { card: text(card.title) }),
+        again ? t('turn.rollAgain') : end,
+      ],
+      step: CURRENT_STEP,
+      note: again ? t('turn.doublesNote', { name: state.players[drawn.playerId].name }) : undefined,
+    }
+  }
+
+  const rent = rentToConfirm(state)
+  if (rent) {
+    return {
+      labels: [
+        rolled,
+        t('turn.movedTo', { space: spaceName(rent.spaceId as SpaceId) }),
+        t('turn.payRent', { name: state.players[rent.ownerId].name, amount: money(rent.amount) }),
+        end,
+      ],
+      step: CURRENT_STEP,
+      note: t('turn.rentNote', { name: state.players[rent.payerId].name }),
+    }
+  }
+
+  return null
+}

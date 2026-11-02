@@ -1,0 +1,196 @@
+import { motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { financeCardMap } from '@/data/finance'
+import { fortuneCardMap } from '@/data/fortune'
+import { board } from '@/data/board'
+import { getSpace } from '@/data/spaces'
+import { renderCardText } from '@/game/cardText'
+import type { GameState, LastDrawnCard } from '@/game/gameState'
+import { useI18n } from '@/i18n/useI18n'
+import { useGame } from '@/store/game'
+import { FinanceCardBack, FinanceCardFace } from '@/ui/cards/FinanceCard'
+import { FortuneCardBack, FortuneCardFace } from '@/ui/cards/FortuneCard'
+import { CentreCard } from '@/ui/cards/SpaceCard'
+import { Button } from '@/ui/inputs/Button'
+import { BOT_CARD_TURN_MS, CARD_FLIP_MS, cardReadingMs } from '@/ui/motion'
+
+const TICK_MS = 50
+const hidden = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as const
+
+function useCardWords(drawn: NonNullable<LastDrawnCard>): number {
+  const { language } = useI18n()
+  const parts = (() => {
+    if (drawn.type === 'fortune') {
+      return [renderCardText(fortuneCardMap.get(drawn.cardId)!, language)]
+    }
+    const card = financeCardMap.get(drawn.cardId)!
+    return 'actions' in card
+      ? card.actions.map((action) => renderCardText(action, language))
+      : [renderCardText(card, language)]
+  })()
+  return parts.join(' ').split(/\s+/).length
+}
+
+/** What the card did, in words, now that it's been applied. */
+function useOutcome(state: GameState, drawn: NonNullable<LastDrawnCard>) {
+  const { t, text, number } = useI18n()
+  const player = state.players[drawn.playerId]
+  const name = player.name
+  const cash = number(player.money)
+  const fortune = drawn.type === 'fortune' ? fortuneCardMap.get(drawn.cardId)! : null
+
+  if (drawn.amount > 0) return t('draw.paidByBank', { name, cash })
+  if (drawn.amount < 0) {
+    return state.phase.type === 'debt'
+      ? t('draw.cantPay', { name })
+      : t('draw.paidToBank', { name, cash })
+  }
+  if (fortune?.keep) return t('draw.kept', { name })
+  if (player.disqualified) return t('draw.disqualified', { name })
+  if (fortune?.effects.some((effect) => effect.type === 'skip-turns')) {
+    return t('draw.skips', { name, count: player.skipTurns })
+  }
+  if (board[player.position] !== drawn.spaceId) {
+    return t('draw.moved', { name, space: text(getSpace(board[player.position]).name) })
+  }
+  return ''
+}
+
+/**
+ * A drawn card. It arrives face down; turning it over slides it left and tilts it, and what it
+ * did appears beside it. A person turns it and carries on with clicks. A bot "clicks" by itself
+ * and leaves the card up just long enough to read: hovering holds it, a click dismisses it.
+ */
+export function CardDrawSheet({
+  state,
+  drawn,
+}: {
+  state: GameState
+  drawn: NonNullable<LastDrawnCard>
+}) {
+  const { t, text, money } = useI18n()
+  const acknowledgeCard = useGame((s) => s.acknowledgeCard)
+  const words = useCardWords(drawn)
+  const outcome = useOutcome(state, drawn)
+  const drawer = state.players[drawn.playerId]
+  const isBot = drawer.isBot
+
+  const [turned, setTurned] = useState(false)
+  const [held, setHeld] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
+  const readingMs = cardReadingMs(words)
+
+  useEffect(() => {
+    if (!isBot || turned) return
+    const timer = setTimeout(() => setTurned(true), BOT_CARD_TURN_MS)
+    return () => clearTimeout(timer)
+  }, [isBot, turned])
+
+  useEffect(() => {
+    if (!isBot || !turned || held) return
+    const timer = setInterval(() => setElapsed((ms) => ms + TICK_MS), TICK_MS)
+    return () => clearInterval(timer)
+  }, [isBot, turned, held])
+
+  useEffect(() => {
+    if (isBot && elapsed >= readingMs) acknowledgeCard()
+  }, [isBot, elapsed, readingMs, acknowledgeCard])
+
+  const isFortune = drawn.type === 'fortune'
+  const deckName = text(getSpace(isFortune ? 'fortune-1' : 'finance-1').name)
+  const title = text(
+    drawn.type === 'fortune'
+      ? fortuneCardMap.get(drawn.cardId)!.title
+      : financeCardMap.get(drawn.cardId)!.title,
+  )
+  const kept = drawn.type === 'fortune' && Boolean(fortuneCardMap.get(drawn.cardId)!.keep)
+
+  return (
+    <div
+      role="presentation"
+      className="flex w-full items-center justify-center gap-7"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+    >
+      <motion.div
+        layout
+        className="flex flex-col items-center gap-3"
+        initial={{ opacity: 0, scale: 0.7, y: 24 }}
+        animate={{ opacity: 1, scale: 1, y: 0, rotate: turned ? -4 : 0 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+      >
+        <button
+          type="button"
+          aria-label={turned ? title : t('draw.turnOver')}
+          disabled={turned && !isBot}
+          className={turned && !isBot ? 'cursor-default' : 'cursor-pointer'}
+          style={{ perspective: 1200 }}
+          onClick={() => {
+            if (!turned) setTurned(true)
+            else if (isBot) acknowledgeCard()
+          }}
+        >
+          <CentreCard>
+            <motion.div
+              className="relative h-112 w-82"
+              style={{ transformStyle: 'preserve-3d' }}
+              initial={false}
+              animate={{ rotateY: turned ? 180 : 0 }}
+              transition={{ duration: CARD_FLIP_MS / 1000 }}
+            >
+              <div className="absolute inset-0" style={hidden}>
+                {isFortune ? <FortuneCardBack /> : <FinanceCardBack />}
+              </div>
+              <div className="absolute inset-0" style={{ ...hidden, transform: 'rotateY(180deg)' }}>
+                {drawn.type === 'fortune' ? (
+                  <FortuneCardFace fortuneCardId={drawn.cardId} />
+                ) : (
+                  <FinanceCardFace financeCardId={drawn.cardId} />
+                )}
+              </div>
+            </motion.div>
+          </CentreCard>
+        </button>
+        {isBot && turned && (
+          <div className="h-1 w-full overflow-hidden rounded-full bg-white/15" aria-hidden>
+            <div
+              className="h-full rounded-full bg-felt-text transition-[width] duration-75 ease-linear"
+              style={{ width: `${Math.max(0, 100 - (elapsed / readingMs) * 100)}%` }}
+            />
+          </div>
+        )}
+        {!turned && !isBot && <p className="text-sm text-felt-text">{t('draw.turnOver')}</p>}
+      </motion.div>
+
+      {turned && (
+        <motion.div
+          className="flex w-60 shrink-0 flex-col gap-3"
+          initial={{ opacity: 0, x: -16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.25, delay: (CARD_FLIP_MS / 1000) * 0.6 }}
+        >
+          <span className="text-xs font-semibold tracking-[0.15em] text-felt-text uppercase">
+            {t('draw.eyebrow', { deck: deckName, name: drawer.name })}
+          </span>
+          {drawn.amount === 0 ? (
+            <span className="font-katari text-4xl font-semibold text-ink">{title}</span>
+          ) : (
+            <span
+              className={`font-katari text-6xl font-semibold ${drawn.amount > 0 ? 'text-gain' : 'text-loss'}`}
+            >
+              {drawn.amount > 0 ? '+' : '−'}
+              {money(Math.abs(drawn.amount))}
+            </span>
+          )}
+          {outcome && <p className="text-sm text-ink">{outcome}</p>}
+          {!isBot && (
+            <Button size="large" cover="full" onClick={acknowledgeCard}>
+              {t('draw.continue')}
+            </Button>
+          )}
+          <p className="text-xs text-felt-text">{t(kept ? 'draw.footKept' : 'draw.footDiscard')}</p>
+        </motion.div>
+      )}
+    </div>
+  )
+}
