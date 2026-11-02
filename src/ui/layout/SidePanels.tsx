@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
 import { activePlayerId, type GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
@@ -16,26 +16,18 @@ export function TableLogPanel() {
   const { t } = useI18n()
   const log = useGame((s) => s.log)
   const state = useGame((s) => s.state)
-  const end = useRef<HTMLLIElement>(null)
-
-  // Keeps the newest line in view; the log's length changes with every move until it's full.
-  const latest = log.at(-1)
-  useEffect(() => {
-    if (latest) end.current?.scrollIntoView({ block: 'nearest' })
-  }, [latest])
 
   return (
     <Panel title={t('log.title')} className="min-h-0 flex-1">
       {log.length === 0 || !state ? (
         <p className="px-1 text-sm text-neutral-500">{t('log.empty')}</p>
       ) : (
-        <ol className="flex min-h-0 flex-col gap-1.5 overflow-y-auto">
-          {log.map((event) => (
+        <ol className="flex min-h-0 flex-col gap-3 overflow-y-auto px-1">
+          {log.toReversed().map((event) => (
             <li key={event.id}>
               <LogLine event={event} state={state} />
             </li>
           ))}
-          <li ref={end} aria-hidden />
         </ol>
       )}
     </Panel>
