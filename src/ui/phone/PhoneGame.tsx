@@ -37,6 +37,7 @@ function PlayerChips({ state }: { state: GameState }) {
         return (
           <li
             key={player.id}
+            data-money-anchor={player.id}
             className={`flex shrink-0 items-center gap-2 rounded-full border bg-panel/80 py-1 pr-3 pl-1 ${out ? 'opacity-40' : ''} ${active ? '' : 'border-white/10'}`}
             style={active ? { borderColor: playerColor(state, player.id) } : undefined}
           >
@@ -232,9 +233,19 @@ export function PhoneGame({ state, rollButton }: { state: GameState; rollButton:
             type="button"
             aria-label={t('layout.menu')}
             onClick={() => setMenuOpen(true)}
-            className="flex size-10 cursor-pointer items-center justify-center rounded-full text-xl text-ink"
+            className="flex size-10 cursor-pointer items-center justify-center rounded-full text-ink"
           >
-            ≡
+            <svg
+              viewBox="0 0 24 24"
+              className="size-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.25}
+              strokeLinecap="round"
+              aria-hidden
+            >
+              <path d="M5 7h14M5 12h14M5 17h14" />
+            </svg>
           </button>
         </div>
       </header>
