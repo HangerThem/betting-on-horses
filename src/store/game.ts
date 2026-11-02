@@ -25,14 +25,19 @@ import type {
   RulesConfig,
   TradeOffer,
 } from '@/game/gameState'
+import { describeTransition, type LogEvent } from '@/game/log'
 import { prepareForRace, prepareForSeasonalRace, sellRacePreparation } from '@/game/race'
 import { acceptTrade, declineTrade, proposeTrade } from '@/game/trade'
 
 // The colours v0 gave each seat, in seat order.
 const V0_SEAT_COLORS: PlayerColorId[] = ['pink', 'red', 'blue', 'teal', 'orange', 'purple']
 
+const MAX_LOG_ENTRIES = 50
+
 interface GameStore {
   state: GameState | null
+  /** The latest moves, oldest first. */
+  log: (LogEvent & { id: number })[]
   newGame: (players: NewGameInput['players'], config?: RulesConfig, seed?: number) => void
   reset: () => void
   /** Rolls with dice drawn from the game's seeded RNG (see `nextDice` to preview them). */
@@ -69,38 +74,48 @@ function requireState(state: GameState | null): GameState {
  */
 export const useGame = create<GameStore>()(
   persist(
-    (set, get) => ({
-      state: null,
-      newGame: (
-        players,
-        config = DEFAULT_RULES_CONFIG,
-        seed = Math.floor(Math.random() * 2 ** 32),
-      ) => set({ state: newGame(seed, players, config) }),
-      reset: () => set({ state: null }),
-      rollDice: () => set({ state: rollDice(requireState(get().state)) }),
-      buySpace: (playerId) => set({ state: buySpace(requireState(get().state), playerId) }),
-      declinePurchase: () => set({ state: declinePurchase(requireState(get().state)) }),
-      placeBid: (playerId, amount) =>
-        set({ state: placeBid(requireState(get().state), playerId, amount) }),
-      passAuction: (playerId) => set({ state: passAuction(requireState(get().state), playerId) }),
-      payDebt: () => set({ state: payDebt(requireState(get().state)) }),
-      declareBankruptcy: () => set({ state: declareBankruptcy(requireState(get().state)) }),
-      mortgageSpace: (playerId, spaceId) =>
-        set({ state: mortgageSpace(requireState(get().state), playerId, spaceId) }),
-      unmortgageSpace: (playerId, spaceId) =>
-        set({ state: unmortgageSpace(requireState(get().state), playerId, spaceId) }),
-      prepareForRace: (playerId, horseId) =>
-        set({ state: prepareForRace(requireState(get().state), playerId, horseId) }),
-      prepareForSeasonalRace: (playerId, horseId) =>
-        set({ state: prepareForSeasonalRace(requireState(get().state), playerId, horseId) }),
-      sellRacePreparation: (playerId, horseId) =>
-        set({ state: sellRacePreparation(requireState(get().state), playerId, horseId) }),
-      playHeldCard: (playerId) => set({ state: playHeldCard(requireState(get().state), playerId) }),
-      proposeTrade: (offer) => set({ state: proposeTrade(requireState(get().state), offer) }),
-      acceptTrade: () => set({ state: acceptTrade(requireState(get().state)) }),
-      declineTrade: () => set({ state: declineTrade(requireState(get().state)) }),
-      endTurn: () => set({ state: endTurn(requireState(get().state)) }),
-    }),
+    (set, get) => {
+      // Every move goes through here: it advances the game and notes what happened.
+      const play = (move: (state: GameState) => GameState) => {
+        const { state, log } = get()
+        const prev = requireState(state)
+        const next = move(prev)
+        const events = describeTransition(prev, next)
+        const first = (log.at(-1)?.id ?? 0) + 1
+        const numbered = events.map((event, i) => Object.assign(event, { id: first + i }))
+        set({ state: next, log: [...log, ...numbered].slice(-MAX_LOG_ENTRIES) })
+      }
+
+      return {
+        state: null,
+        log: [],
+        newGame: (
+          players,
+          config = DEFAULT_RULES_CONFIG,
+          seed = Math.floor(Math.random() * 2 ** 32),
+        ) => set({ state: newGame(seed, players, config), log: [] }),
+        reset: () => set({ state: null, log: [] }),
+        rollDice: () => play(rollDice),
+        buySpace: (playerId) => play((s) => buySpace(s, playerId)),
+        declinePurchase: () => play(declinePurchase),
+        placeBid: (playerId, amount) => play((s) => placeBid(s, playerId, amount)),
+        passAuction: (playerId) => play((s) => passAuction(s, playerId)),
+        payDebt: () => play(payDebt),
+        declareBankruptcy: () => play(declareBankruptcy),
+        mortgageSpace: (playerId, spaceId) => play((s) => mortgageSpace(s, playerId, spaceId)),
+        unmortgageSpace: (playerId, spaceId) => play((s) => unmortgageSpace(s, playerId, spaceId)),
+        prepareForRace: (playerId, horseId) => play((s) => prepareForRace(s, playerId, horseId)),
+        prepareForSeasonalRace: (playerId, horseId) =>
+          play((s) => prepareForSeasonalRace(s, playerId, horseId)),
+        sellRacePreparation: (playerId, horseId) =>
+          play((s) => sellRacePreparation(s, playerId, horseId)),
+        playHeldCard: (playerId) => play((s) => playHeldCard(s, playerId)),
+        proposeTrade: (offer) => play((s) => proposeTrade(s, offer)),
+        acceptTrade: () => play(acceptTrade),
+        declineTrade: () => play(declineTrade),
+        endTurn: () => play(endTurn),
+      }
+    },
     {
       name: 'game',
       version: 2,

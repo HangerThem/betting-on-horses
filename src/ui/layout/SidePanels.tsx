@@ -1,21 +1,43 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
 import { activePlayerId, type GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import type { MessageKey } from '@/i18n/messages/en'
+import { useGame } from '@/store/game'
 import { Token } from '@/ui/board/Token'
+import { LogLine } from '@/ui/feedback/LogLine'
 import { TradeDialog } from '@/ui/trade/TradeDialog'
 import { tradingPlayerId } from '@/ui/trade/tradeText'
 import { Panel } from './Panel'
 
-// Layout-only panels for the game screen. They show their shape and empty states; the
-// actions behind them aren't wired up yet.
+// Panels for the game screen. Some still show only their shape and empty states.
 
 export function TableLogPanel() {
   const { t } = useI18n()
+  const log = useGame((s) => s.log)
+  const state = useGame((s) => s.state)
+  const end = useRef<HTMLLIElement>(null)
+
+  // Keeps the newest line in view; the log's length changes with every move until it's full.
+  const latest = log.at(-1)
+  useEffect(() => {
+    if (latest) end.current?.scrollIntoView({ block: 'nearest' })
+  }, [latest])
+
   return (
     <Panel title={t('log.title')} className="min-h-0 flex-1">
-      <p className="px-1 text-sm text-neutral-500">{t('log.empty')}</p>
+      {log.length === 0 || !state ? (
+        <p className="px-1 text-sm text-neutral-500">{t('log.empty')}</p>
+      ) : (
+        <ol className="flex min-h-0 flex-col gap-1.5 overflow-y-auto">
+          {log.map((event) => (
+            <li key={event.id}>
+              <LogLine event={event} state={state} />
+            </li>
+          ))}
+          <li ref={end} aria-hidden />
+        </ol>
+      )}
     </Panel>
   )
 }
