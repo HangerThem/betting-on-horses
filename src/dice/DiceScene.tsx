@@ -215,6 +215,7 @@ function ThrownDie({
   const gl = useThree((state) => state.gl)
   const zoom = useThree((state) => state.camera.zoom)
   const park = useRef(0)
+  const parkFor = useRef(0)
   const spot = useRef(new Vector3())
   const slotScale = useRef(1)
   const upright = useRef(new Quaternion())
@@ -249,17 +250,21 @@ function ThrownDie({
     pop.current = Math.min(1, pop.current + delta * 4)
     const s = 1 + Math.sin(pop.current * Math.PI) * SETTLE_POP
 
-    // The throw is over: glide to this die's slot in the board's centre and straighten up.
-    park.current = MathUtils.clamp(
-      park.current + (useDice.getState().parked ? delta : -delta) * PARK_RATE,
-      0,
-      1,
-    )
+    // The throw is over: glide to this die's slot in the board's centre and straighten up. It
+    // waits for the slot to exist, and stays put while fading out afterwards.
+    if (parkFor.current !== rollId) {
+      parkFor.current = rollId
+      park.current = 0
+    }
+    const slotEl = document.querySelectorAll('[data-die-slot]')[index]
+    if (slotEl && useDice.getState().parked) {
+      park.current = Math.min(1, park.current + delta * PARK_RATE)
+    }
     let parkedScale = 1
     if (park.current > 0) {
       const e = MathUtils.smootherstep(park.current, 0, 1)
       const box = gl.domElement.getBoundingClientRect()
-      const slot = document.querySelectorAll('[data-die-slot]')[index]?.getBoundingClientRect()
+      const slot = slotEl?.getBoundingClientRect()
       if (slot) {
         spot.current.set(
           (slot.left + slot.width / 2 - box.left - box.width / 2) / zoom,

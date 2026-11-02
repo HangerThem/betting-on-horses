@@ -5,7 +5,7 @@ import { FORTUNE_COLOR, type FortuneCardId } from '@/data/fortune'
 import { getSpace, type SpaceId, type SpaceType } from '@/data/spaces'
 import type { UtilityId } from '@/data/utilities'
 import { cardToShow, doublesThisTurn, rentQuote } from '@/game/engine'
-import { DESTINATION_PAUSE_MS, DOUBLES_PAUSE_MS } from './motion'
+import { DESTINATION_PAUSE_MS, DICE_PARK_MS, DOUBLES_PAUSE_MS } from './motion'
 import {
   activePlayerId,
   rentToConfirm,
@@ -33,7 +33,7 @@ import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
 import { feltInk } from './feltInk'
 import { DieFace } from './board/DieFace'
-import { DieSlot } from './board/DieSlot'
+import { DIE_SLOT_SIZE, DieSlot } from './board/DieSlot'
 import { spaceColor } from './spaceColor'
 import { AuctionResultSheet } from './board/AuctionResultSheet'
 import { AuctionSheet } from './board/AuctionSheet'
@@ -365,7 +365,8 @@ export function Board({
   const inPlayId = state && !preview && !trail && spaceInPlay(state, positions)
   // A card's move has no dice of its own to show.
   const rolledMove = trail !== null && !(state?.phase.type === 'moving' && state.phase.byCard)
-  const stagePlayer = trail && rolledMove && doubles > 0 ? trail.playerId : null
+  // While the thrown dice are still where they landed, the title stays as it is.
+  const stagePlayer = trail && rolledMove && diceAtRest && doubles > 0 ? trail.playerId : null
   // Nothing else takes the centre while a move is shown, not even hovering a tile.
   const shownContent = trail ? null : centerContent
 
@@ -517,8 +518,13 @@ export function Board({
                     <DieFace value={2} size={52} rotate={7} seatColor={previewSeatColor(state)} />
                   </span>
                 )}
-                {state && rolledMove && (
-                  <span className="mt-3 flex gap-3">
+                {state && rolledMove && diceAtRest && (
+                  <motion.span
+                    className="flex items-start gap-3 overflow-visible"
+                    initial={{ height: 0, marginTop: 0 }}
+                    animate={{ height: DIE_SLOT_SIZE, marginTop: 12 }}
+                    transition={{ duration: DICE_PARK_MS / 1000, ease: 'easeInOut' }}
+                  >
                     <DieSlot
                       value={state.lastRoll?.[0] ?? 1}
                       rotate={-5}
@@ -529,7 +535,7 @@ export function Board({
                       rotate={7}
                       seatColor={previewSeatColor(state)}
                     />
-                  </span>
+                  </motion.span>
                 )}
               </motion.div>
             )}
