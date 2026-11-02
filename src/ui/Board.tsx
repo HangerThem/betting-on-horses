@@ -5,7 +5,7 @@ import { FORTUNE_COLOR, type FortuneCardId } from '@/data/fortune'
 import { getSpace, type SpaceId, type SpaceType } from '@/data/spaces'
 import type { UtilityId } from '@/data/utilities'
 import { cardToShow, doublesThisTurn, rentQuote } from '@/game/engine'
-import { DESTINATION_PAUSE_MS, DICE_PARK_MS, DOUBLES_PAUSE_MS } from './motion'
+import { DESTINATION_PAUSE_MS, DICE_FADE_MS, DICE_PARK_MS, DOUBLES_PAUSE_MS } from './motion'
 import {
   activePlayerId,
   rentToConfirm,
@@ -41,6 +41,7 @@ import { CardDrawSheet } from './board/CardDrawSheet'
 import { DisqualifiedSheet } from './board/DisqualifiedSheet'
 import { PurchaseSheet } from './board/PurchaseSheet'
 import { DoublesStage } from './board/DoublesStage'
+import { FitBetweenDecks } from './board/FitBetweenDecks'
 import { moveTrail } from './board/moveTrail'
 import { TrailLayer } from './board/TrailLayer'
 import { RentCard } from './board/RentCard'
@@ -379,6 +380,7 @@ export function Board({
 
   return (
     <div
+      data-board
       className="relative aspect-square h-full w-full rounded-[1.75rem] p-1.5 shadow-2xl ring-1 shadow-black/50 ring-white/10"
       style={{ background: felt.background }}
     >
@@ -450,6 +452,7 @@ export function Board({
         })}
 
         <div
+          data-board-centre
           data-dice-area={preview ? undefined : true}
           className="relative flex items-center justify-center"
           style={{
@@ -468,6 +471,7 @@ export function Board({
                 label={text(getSpace('finance-1').name)}
                 labelColor={felt.label}
                 rotate={-14}
+                origin="top left"
                 className="top-[6%] left-[8%]"
               />
               <DeckStack
@@ -476,6 +480,7 @@ export function Board({
                 label={text(getSpace('fortune-1').name)}
                 labelColor={felt.label}
                 rotate={14}
+                origin="bottom right"
                 className="right-[8%] bottom-[5%]"
               />
             </>
@@ -483,7 +488,9 @@ export function Board({
           <AnimatePresence mode="wait">
             {state && stagePlayer ? (
               <motion.div key={`doubles-${doubles}`} className="relative z-10" exit={{ opacity: 0 }}>
-                <DoublesStage state={state} playerId={stagePlayer} />
+                <FitBetweenDecks>
+                  <DoublesStage state={state} playerId={stagePlayer} />
+                </FitBetweenDecks>
               </motion.div>
             ) : shownContent ? (
               <motion.div
@@ -503,9 +510,11 @@ export function Board({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.18 }}
-                className="relative z-10 flex flex-col items-center gap-2"
+                className="relative z-10"
                 style={{ color: felt.label }}
               >
+                <FitBetweenDecks>
+                  <div className="flex flex-col items-center gap-2">
                 <span className="type-stat">{t('app.gameName')}</span>
                 {state && (
                   <span className="text-sm font-medium tracking-[0.3em] uppercase opacity-80">
@@ -518,10 +527,21 @@ export function Board({
                     <DieFace value={2} size={52} rotate={7} seatColor={previewSeatColor(state)} />
                   </span>
                 )}
-                {state && rolledMove && diceAtRest && (
+                <AnimatePresence>
+{state && rolledMove && diceAtRest && (
                   <motion.span
                     className="flex items-start gap-3 overflow-visible"
                     initial={{ height: 0, marginTop: 0 }}
+                    exit={{
+                      height: 0,
+                      marginTop: 0,
+                      opacity: 0,
+                      transition: {
+                        delay: DICE_FADE_MS / 1000,
+                        duration: DICE_PARK_MS / 1000,
+                        ease: 'easeInOut',
+                      },
+                    }}
                     animate={{ height: DIE_SLOT_SIZE, marginTop: 12 }}
                     transition={{ duration: DICE_PARK_MS / 1000, ease: 'easeInOut' }}
                   >
@@ -537,6 +557,9 @@ export function Board({
                     />
                   </motion.span>
                 )}
+</AnimatePresence>
+                  </div>
+                </FitBetweenDecks>
               </motion.div>
             )}
           </AnimatePresence>

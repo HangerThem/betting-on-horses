@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useDice } from '@/store/dice'
 import { DieFace } from './DieFace'
 
@@ -14,10 +15,14 @@ export function DieSlot({
   seatColor: string
   rotate: number
 }) {
-  const live = useDice((d) => d.status !== 'idle' || d.parked)
+  // Decided once: the row stays a moment after the dice have gone, and must stay empty.
+  const [drawn] = useState(() => {
+    const { status, parked } = useDice.getState()
+    return status === 'idle' && !parked
+  })
   return (
     <span data-die-slot data-die-tilt={rotate} className="block size-13 shrink-0">
-      {!live && (
+      {drawn && (
         <DieFace value={value} size={DIE_SLOT_SIZE} rotate={rotate} seatColor={seatColor} />
       )}
     </span>

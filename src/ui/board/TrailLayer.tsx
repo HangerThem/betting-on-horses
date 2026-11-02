@@ -77,6 +77,7 @@ export function TrailLayer({
 
       <span className="relative z-10" style={{ gridRow: row, gridColumn: column }}>
         <motion.span
+          data-trail-note
           className={`absolute flex w-max max-w-56 flex-col rounded-lg border bg-page px-3 py-1.5 text-left shadow-xl shadow-black/50 ${noteSide(row, column, 11)}`}
           style={{ borderColor: color }}
           initial={{ opacity: 0, scale: 0.9 }}

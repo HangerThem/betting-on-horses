@@ -15,6 +15,7 @@ export function DeckStack({
   label,
   labelColor,
   rotate,
+  origin,
   className = '',
 }: {
   back: ReactNode
@@ -22,13 +23,19 @@ export function DeckStack({
   label: string
   labelColor: string
   rotate: number
+  /** The corner it stays anchored to as it shrinks with the board. */
+  origin: string
   className?: string
 }) {
   return (
     <div
       aria-hidden
+      data-deck
       className={`pointer-events-none absolute flex flex-col items-center gap-2.5 ${className}`}
-      style={{ transform: `rotate(${rotate}deg)` }}
+      style={{
+        transform: `rotate(${rotate}deg) scale(var(--deck-fit, 1))`,
+        transformOrigin: origin,
+      }}
     >
       <div className="relative" style={{ width: WIDTH, height: HEIGHT }}>
         {LAYERS.map(({ offset, brightness }) => (

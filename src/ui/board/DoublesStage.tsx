@@ -48,7 +48,7 @@ export function DoublesStage({ state, playerId }: { state: GameState; playerId: 
 
   const stage = (['first', 'second', 'third'] as const)[count - 1]
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
+    <div className="flex max-w-88 flex-col items-center gap-3 text-center">
       <Reveal order={0}>
         <span className={`type-heading text-[2.75rem] ${tone.title}`}>
           {t(`doubles.${stage}.title`)}

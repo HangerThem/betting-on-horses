@@ -11,7 +11,7 @@ import { ActionPanel } from '@/ui/ActionPanel'
 import { Board } from '@/ui/Board'
 import { FlightLayer } from '@/ui/effects/FlightLayer'
 import { Button } from '@/ui/inputs/Button'
-import { GAME_OVER_PAUSE_MS } from '@/ui/motion'
+import { DICE_FADE_MS, GAME_OVER_PAUSE_MS } from '@/ui/motion'
 import { PlayersPanel } from '@/ui/PlayersPanel'
 import { GameOverScreen } from '@/ui/gameover/GameOverScreen'
 import { GameHeader } from '@/ui/layout/GameHeader'
@@ -129,7 +129,12 @@ export function GamePage() {
 
       <AnimatePresence>
         {(status !== 'idle' || parked) && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: DICE_FADE_MS / 1000 }}
+          >
             <Suspense fallback={null}>
               <DiceOverlay />
             </Suspense>

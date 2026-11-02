@@ -27,6 +27,9 @@ export const BOT_THINK_MS = 900
 /** How long the dice take to glide from where they landed to their place under the title. */
 export const DICE_PARK_MS = 450
 
+/** How long the dice take to fade out when they're done with. */
+export const DICE_FADE_MS = 300
+
 /** How long a bot's rent stays up before it pays. */
 export const BOT_RENT_MS = 1800
 
