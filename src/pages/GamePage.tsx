@@ -22,7 +22,7 @@ const loadDiceOverlay = () => import('@/dice/DiceOverlay')
 const DiceOverlay = lazy(loadDiceOverlay)
 
 // How long the settled dice stay on screen before the overlay fades out.
-const RESULT_LINGER_MS = 1500
+const RESULT_LINGER_MS = 900
 
 export function GamePage() {
   const { status, target, results, rollId, roll, dismiss } = useDice()

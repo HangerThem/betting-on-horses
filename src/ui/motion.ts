@@ -9,6 +9,9 @@ export const TOKEN_FLY_MS = 800
 /** How long the tile a token is heading for stays highlighted before the token sets off. */
 export const DESTINATION_PAUSE_MS = 700
 
+/** The same pause when it's doubles, which take longer to read. */
+export const DOUBLES_PAUSE_MS = 1800
+
 /** Money counts up or down in the rail over this long; the log line lands at the same time. */
 export const MONEY_COUNT_MS = 400
 

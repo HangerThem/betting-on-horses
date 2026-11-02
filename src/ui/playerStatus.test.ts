@@ -72,6 +72,47 @@ describe('playerStatus', () => {
     })
   })
 
+  it('follows a move and the run of doubles', () => {
+    const state = game()
+    state.phase = {
+      type: 'moving',
+      playerId: 'p1',
+      diceTotal: 4,
+      doublesCount: 1,
+      resume: { type: 'awaitingEndTurn', playerId: 'p1' },
+      startBonus: 0,
+      byCard: false,
+      chain: 0,
+    }
+    state.lastRoll = [1, 3]
+    state.turnRolls = [{ dice: [1, 3], spaceId: 'gavora' }]
+    expect(playerStatus(state, 'p1')).toMatchObject({
+      key: 'players.moving',
+      params: { dice: '1 + 3' },
+    })
+
+    state.turnRolls = [{ dice: [2, 2], spaceId: 'gavora' }]
+    expect(playerStatus(state, 'p1')?.key).toBe('players.doublesAgain')
+
+    state.turnRolls = [
+      { dice: [2, 2], spaceId: 'gavora' },
+      { dice: [3, 3], spaceId: 'pasek' },
+    ]
+    expect(playerStatus(state, 'p1')).toMatchObject({ tone: 'warning', params: { doubles: 2 } })
+  })
+
+  it('says why after three doubles', () => {
+    const state = game()
+    state.players.p1.disqualified = { turnsServed: 0 }
+    state.phase = { type: 'awaitingEndTurn', playerId: 'p1' }
+    state.turnRolls = [
+      { dice: [2, 2], spaceId: 'gavora' },
+      { dice: [3, 3], spaceId: 'pasek' },
+      { dice: [5, 5], spaceId: 'japan' },
+    ]
+    expect(playerStatus(state, 'p1')).toMatchObject({ tone: 'danger', key: 'players.threeDoubles' })
+  })
+
   it('shows rent to both sides until it clears', () => {
     const state = game()
     state.lastRent = {

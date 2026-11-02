@@ -12,6 +12,7 @@ import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
 import { FortuneCardFace } from '@/ui/cards/FortuneCard'
 import { LogLine } from '@/ui/feedback/LogLine'
+import { Button } from '@/ui/inputs/Button'
 import { StableDialog } from '@/ui/stable/StableDialog'
 import { TradeDialog } from '@/ui/trade/TradeDialog'
 import { TradeResultDialog } from '@/ui/trade/TradeResultDialog'
@@ -72,9 +73,30 @@ function currentStep(state: GameState): number {
   }
 }
 
-function Note({ children }: { children: ReactNode }) {
+const NOTE_TONE = {
+  neutral: 'border-white/10 bg-white/5 text-muted',
+  warning: 'border-doubles-warn/40 bg-doubles-warn/10 text-ink',
+  danger: 'border-loss/40 bg-loss/10 text-ink',
+}
+
+function Note({
+  title,
+  tone = 'neutral',
+  children,
+}: {
+  title?: string
+  tone?: keyof typeof NOTE_TONE
+  children: ReactNode
+}) {
   return (
-    <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-muted">
+    <p className={`rounded-xl border px-3 py-2.5 text-sm ${NOTE_TONE[tone]}`}>
+      {title && (
+        <strong
+          className={`mb-1 block font-semibold ${tone === 'warning' ? 'text-doubles-warn' : 'text-ink'}`}
+        >
+          {title}
+        </strong>
+      )}
       {children}
     </p>
   )
@@ -83,6 +105,7 @@ function Note({ children }: { children: ReactNode }) {
 export function TurnPanel({ state, children }: { state: GameState; children: ReactNode }) {
   const { t } = useI18n()
   const custom = useTurnSteps(state)
+  const endTurn = useGame((s) => s.endTurn)
   const stepDotId = useId()
   const playerId = activePlayerId(state.phase)
   if (!playerId) return null
@@ -138,7 +161,16 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
         ))}
       </ol>
 
-      {custom?.note && <Note>{custom.note}</Note>}
+      {custom?.note && (
+        <Note title={custom.noteTitle} tone={custom.noteTone}>
+          {custom.note}
+        </Note>
+      )}
+      {custom?.endTurn && !player.isBot && (
+        <Button size="large" cover="full" onClick={endTurn}>
+          {t('action.endTurn')}
+        </Button>
+      )}
       {!custom && player.isBot && (
         <Note>
           <span className="mr-2 inline-flex gap-1 align-middle" aria-hidden>
@@ -159,9 +191,11 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
       )}
       {!custom && !player.isBot && !waitingOnOther && children}
 
-      <p className="px-1 text-right text-xs text-muted">
-        {t('turn.doubles', { count: doubles, max: MAX_CONSECUTIVE_DOUBLES })}
-      </p>
+      {!custom && (
+        <p className="px-1 text-right text-xs text-muted">
+          {t('turn.doubles', { count: doubles, max: MAX_CONSECUTIVE_DOUBLES })}
+        </p>
+      )}
     </Panel>
   )
 }

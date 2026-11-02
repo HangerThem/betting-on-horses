@@ -44,6 +44,9 @@
   --color-gain: #7ee2a8;
   --color-loss: #f28b8b;
   --color-warning: #f2b27a;
+  /* Doubles: the first, and the one before they end a turn. */
+  --color-doubles: #f7e7a6;
+  --color-doubles-warn: #ffbe0b;
 
   /* Felt, from light to deep, the text on it, and the face of tiles and cards. */
   --color-felt: #0f5e45;

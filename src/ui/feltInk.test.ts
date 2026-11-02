@@ -15,7 +15,16 @@ function contrast(a: string, b: string): number {
 
 // The readable text standard.
 const MINIMUM = 4.5
-const TOKENS = ['ink', 'muted', 'loss', 'gain', 'warning', 'felt-text'] as const
+const TOKENS = [
+  'ink',
+  'muted',
+  'loss',
+  'gain',
+  'warning',
+  'doubles',
+  'doubles-warn',
+  'felt-text',
+] as const
 
 describe.each(felts.filter((felt) => felt.light).map((felt) => [felt.id, felt] as const))(
   'text on the %s felt',

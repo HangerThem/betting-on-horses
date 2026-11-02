@@ -1,7 +1,12 @@
 import { financeCardMap } from '@/data/finance'
 import { fortuneCardMap } from '@/data/fortune'
 import { getSpace, type SpaceId } from '@/data/spaces'
-import { cardToShow, MAX_DISQUALIFICATION_TURNS } from '@/game/engine'
+import {
+  cardToShow,
+  doublesThisTurn,
+  MAX_DISQUALIFICATION_TURNS,
+  sentOffForDoubles,
+} from '@/game/engine'
 import { activePlayerId, type GameState, type PlayerId } from '@/game/gameState'
 import type { Text } from '@/i18n/text'
 import type { MessageKey } from '@/i18n/messages/en'
@@ -37,6 +42,10 @@ export function playerStatus(state: GameState, id: PlayerId): PlayerStatus | nul
           key: 'players.owes',
           params: { amount: phase.amount, name: state.players[phase.creditorId].name },
         }
+  }
+
+  if (active && sentOffForDoubles(state)) {
+    return { tone: 'danger', key: 'players.threeDoubles' }
   }
 
   if (player.disqualified) {
@@ -82,6 +91,17 @@ export function playerStatus(state: GameState, id: PlayerId): PlayerStatus | nul
 
   if (phase.type === 'trade' && phase.offer.toId === id) {
     return { tone: 'neutral', key: 'players.answering' }
+  }
+
+  if (phase.type === 'moving' && phase.playerId === id && !phase.byCard) {
+    const doubles = doublesThisTurn(state)
+    if (doubles >= 2) return { tone: 'warning', key: 'players.doublesCareful', params: { doubles } }
+    if (doubles === 1) return { tone: 'neutral', key: 'players.doublesAgain' }
+    return {
+      tone: 'neutral',
+      key: 'players.moving',
+      params: { dice: (state.lastRoll ?? []).join(' + ') },
+    }
   }
 
   if (phase.type === 'rentDue' && phase.payment.payerId === id) {

@@ -17,6 +17,8 @@ export function feltInk(felt: Felt): Record<`--color-${string}`, string> {
     '--color-loss': '#700c0c',
     '--color-gain': '#094026',
     '--color-warning': '#5a2d00',
+    '--color-doubles': '#463400',
+    '--color-doubles-warn': '#5a2d00',
     '--color-white': '#20180e',
   }
 }

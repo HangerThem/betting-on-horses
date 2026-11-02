@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { board } from '@/data/board'
 import { decideBotCommand } from '@/game/bot'
-import { cardToShow, nextDice } from '@/game/engine'
+import { cardToShow, nextDice, sentOffForDoubles } from '@/game/engine'
 import { activePlayerId, type GameState } from '@/game/gameState'
 import { useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
@@ -58,7 +58,8 @@ export function useBotDriver() {
     if (!command) return
 
     // A bot's rent stays up long enough to read, like a person's until they press Pay.
-    const think = state.phase.type === 'rentDue' ? BOT_RENT_MS : BOT_THINK_MS
+    const think =
+      state.phase.type === 'rentDue' || sentOffForDoubles(state) ? BOT_RENT_MS : BOT_THINK_MS
     const wait = Math.max(think, boardBusyUntil.current - performance.now())
     const timer = setTimeout(() => {
       if (command.type === 'roll') rollThrow({ values: nextDice(state), seed: state.rng })

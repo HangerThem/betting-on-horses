@@ -52,25 +52,27 @@ export function hopTowards(shown: ShownPositions, state: GameState, boardSize: n
 export function useHoppingPositions(
   state: GameState | null,
   boardSize: number,
+  // Tokens wait while this is set, and rest this long before setting off.
+  { hold = false, pauseMs = DESTINATION_PAUSE_MS }: { hold?: boolean; pauseMs?: number } = {},
 ): Record<PlayerId, number> {
   const [shown, setShown] = useState(() => shownPositionsOf(state))
   // Tokens at rest pause before setting off, so the destination can be seen first.
   const atRest = useRef(true)
 
   useEffect(() => {
-    if (!state) return
+    if (!state || hold) return
     const next = hopTowards(shown, state, boardSize)
     if (next === shown) {
       atRest.current = true
       return
     }
-    const delay = atRest.current ? DESTINATION_PAUSE_MS : TOKEN_HOP_MS
+    const delay = atRest.current ? pauseMs : TOKEN_HOP_MS
     const timer = setTimeout(() => {
       atRest.current = false
       setShown(next)
     }, delay)
     return () => clearTimeout(timer)
-  }, [state, shown, boardSize])
+  }, [state, shown, boardSize, hold, pauseMs])
 
   return shown.positions
 }

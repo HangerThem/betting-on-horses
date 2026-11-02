@@ -4,7 +4,8 @@ import type { CoachId } from '@/data/coaches'
 import { FORTUNE_COLOR, type FortuneCardId } from '@/data/fortune'
 import { getSpace, type SpaceId, type SpaceType } from '@/data/spaces'
 import type { UtilityId } from '@/data/utilities'
-import { cardToShow, rentQuote } from '@/game/engine'
+import { cardToShow, doublesThisTurn, rentQuote } from '@/game/engine'
+import { DESTINATION_PAUSE_MS, DOUBLES_PAUSE_MS } from './motion'
 import {
   activePlayerId,
   rentToConfirm,
@@ -38,7 +39,9 @@ import { AuctionSheet } from './board/AuctionSheet'
 import { CardDrawSheet } from './board/CardDrawSheet'
 import { DisqualifiedSheet } from './board/DisqualifiedSheet'
 import { PurchaseSheet } from './board/PurchaseSheet'
-import { DoublesFlash } from './board/DoublesFlash'
+import { DoublesStage } from './board/DoublesStage'
+import { moveTrail } from './board/moveTrail'
+import { TrailLayer } from './board/TrailLayer'
 import { RentCard } from './board/RentCard'
 import { Tile, type Side } from './board/Tile'
 import { TOKEN_SIZE } from './board/tokenSizes'
@@ -329,7 +332,13 @@ export function Board({
   const felt = feltMap.get(feltId) ?? feltMap.get(defaultFeltSkinId)!
 
   // Where tokens are drawn: hopping toward the engine's positions, one tile at a time.
-  const positions = useHoppingPositions(state, board.length)
+  // They set off once the dice are out of the way, to give the way there a moment to read.
+  const diceAtRest = useDice((d) => d.status === 'idle')
+  const doubles = state ? doublesThisTurn(state) : 0
+  const positions = useHoppingPositions(state, board.length, {
+    hold: !diceAtRest,
+    pauseMs: doubles > 0 ? DOUBLES_PAUSE_MS : DESTINATION_PAUSE_MS,
+  })
   const log = useGame((s) => s.log)
   const landToken = useGame((s) => s.landToken)
   const movingId = state?.phase.type === 'moving' ? state.phase.playerId : null
@@ -346,13 +355,14 @@ export function Board({
     if (crossingStart && !preview) collectStartBonus()
   }, [crossingStart, collectStartBonus, preview])
 
-  const diceAtRest = useDice((d) => d.status === 'idle')
   const hasArrived = (id: PlayerId) => positions[id] === state?.players[id].position
   const focus = state && diceAtRest && !preview ? centreFocus(state, hasArrived) : null
   // A moment that's waiting on someone stays up; otherwise hovering a tile previews its card.
   const centerContent =
     focus?.sheet && (focus.blocking || !currentCard) ? focus.sheet : currentCard
-  const inPlayId = state && !preview && spaceInPlay(state, positions)
+  const trail = state && !preview && !focus ? moveTrail(state, positions) : null
+  const inPlayId = state && !preview && !trail && spaceInPlay(state, positions)
+  const stagePlayer = trail && doubles > 0 ? trail.playerId : null
 
   return (
     <div
@@ -391,8 +401,15 @@ export function Board({
           return (
             <div
               key={id}
-              className={`[container-type:size] relative overflow-hidden rounded-md transition-[box-shadow,scale] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''} ${focus?.spaceId === id ? 'z-10 scale-115 shadow-[0_0_0_2px_var(--color-card)]' : ''}`}
-              style={{ gridRow: row, gridColumn: column }}
+              className={`[container-type:size] relative overflow-hidden rounded-md transition-[box-shadow,scale] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''} ${focus?.spaceId === id ? 'z-10 scale-115 shadow-[0_0_0_2px_var(--color-card)]' : ''} ${trail?.destination === index ? 'z-10 scale-110' : ''}`}
+              style={{
+                gridRow: row,
+                gridColumn: column,
+                boxShadow:
+                  state && trail?.destination === index
+                    ? `0 0 0 3px ${playerColor(state, trail.playerId)}`
+                    : undefined,
+              }}
               onPointerEnter={() => setCurrentCard(card)}
               onPointerLeave={() => setCurrentCard(null)}
             >
@@ -413,7 +430,7 @@ export function Board({
                 }
                 inPlay={id === inPlayId}
                 flash={state ? tileFlash(state, id, log) : undefined}
-                dimmed={focus !== null && focus.spaceId !== id}
+                dimmed={(focus !== null && focus.spaceId !== id) || (trail !== null && !trail.lit.has(index))}
               />
             </div>
           )
@@ -450,9 +467,12 @@ export function Board({
               />
             </>
           )}
-          {!preview && state && <DoublesFlash state={state} />}
           <AnimatePresence mode="wait">
-            {centerContent ? (
+            {state && stagePlayer && !centerContent ? (
+              <motion.div key={`doubles-${doubles}`} className="relative z-10" exit={{ opacity: 0 }}>
+                <DoublesStage state={state} playerId={stagePlayer} />
+              </motion.div>
+            ) : centerContent ? (
               <motion.div
                 key={focus?.key ?? 'card'}
                 className="relative z-10"
@@ -479,10 +499,20 @@ export function Board({
                     {t('layout.round', { round: state.round })}
                   </span>
                 )}
-                {state && preview && (
+                {state && (preview || (trail && diceAtRest)) && (
                   <span className="mt-3 flex gap-3">
-                    <DieFace value={4} size={52} rotate={-5} seatColor={previewSeatColor(state)} />
-                    <DieFace value={2} size={52} rotate={7} seatColor={previewSeatColor(state)} />
+                    <DieFace
+                      value={(!preview && state.lastRoll?.[0]) || 4}
+                      size={52}
+                      rotate={-5}
+                      seatColor={previewSeatColor(state)}
+                    />
+                    <DieFace
+                      value={(!preview && state.lastRoll?.[1]) || 2}
+                      size={52}
+                      rotate={7}
+                      seatColor={previewSeatColor(state)}
+                    />
                   </span>
                 )}
               </motion.div>
@@ -490,6 +520,14 @@ export function Board({
           </AnimatePresence>
         </div>
       </div>
+      {state && trail && (
+        <TrailLayer
+          trail={trail}
+          color={playerColor(state, trail.playerId)}
+          cell={position}
+          template={GRID_TEMPLATE}
+        />
+      )}
       {state && <TokenLayer state={state} positions={positions} />}
     </div>
   )

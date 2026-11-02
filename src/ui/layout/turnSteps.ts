@@ -1,7 +1,8 @@
 import { fortuneCardMap } from '@/data/fortune'
 import { financeCardMap } from '@/data/finance'
 import { getSpace, type SpaceId } from '@/data/spaces'
-import { cardToShow } from '@/game/engine'
+import { board } from '@/data/board'
+import { cardToShow, doublesThisTurn, sentOffForDoubles } from '@/game/engine'
 import { rentToConfirm, type GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 
@@ -11,6 +12,11 @@ export interface TurnSteps {
   labels: string[]
   step: number
   note?: string
+  /** A heading for the note, and how serious it is. */
+  noteTitle?: string
+  noteTone?: 'warning' | 'danger'
+  /** The turn can only end, so its button belongs here. */
+  endTurn?: boolean
 }
 
 // Rolled, moved, the thing being dealt with, then what comes next.
@@ -35,6 +41,77 @@ export function useTurnSteps(state: GameState): TurnSteps | null {
         step: 1,
         note: t('turn.disqualifiedNote', { name: player.name }),
       }
+    }
+  }
+
+  const roll = (i: number) => {
+    const { dice: rolledDice, spaceId } = state.turnRolls[i]
+    return { dice: rolledDice.join(' + '), space: spaceName(spaceId) }
+  }
+
+  if (sentOffForDoubles(state) && phase.type === 'awaitingEndTurn') {
+    const { name } = state.players[phase.playerId]
+    return {
+      labels: [
+        t('turn.doublesStep', { n: 1, ...roll(0) }),
+        t('turn.doublesStep', { n: 2, ...roll(1) }),
+        t('turn.doublesStepBare', { n: 3, dice: roll(2).dice }),
+        t('turn.sentOff'),
+        end,
+      ],
+      step: 4,
+      noteTitle: t('turn.threeDoublesTitle'),
+      note: t('turn.threeDoublesNote', {
+        name,
+        total: state.turnRolls[2].dice.reduce((sum, value) => sum + value, 0),
+      }),
+      noteTone: 'danger',
+      endTurn: true,
+    }
+  }
+
+  if (phase.type === 'moving') {
+    const { name } = state.players[phase.playerId]
+    const space = spaceName(board[state.players[phase.playerId].position])
+    const move = t('turn.moveTo', { space })
+    const resolve = t('turn.step.resolve')
+    const count = doublesThisTurn(state)
+    if (phase.byCard) {
+      return {
+        labels: [rolled, move, resolve, end],
+        step: 1,
+        note: t('turn.pathNote', { name, space }),
+      }
+    }
+    if (count >= 2) {
+      return {
+        labels: [
+          t('turn.doublesStep', { n: 1, ...roll(0) }),
+          t('turn.doublesStepBare', { n: 2, dice: roll(1).dice }),
+          move,
+          resolve,
+          t('turn.rollAgainWarning'),
+        ],
+        step: 2,
+        noteTitle: t('turn.secondDoublesTitle'),
+        note: t('turn.secondDoublesNote', { name, space }),
+        noteTone: 'warning',
+      }
+    }
+    if (count === 1) {
+      return {
+        labels: [rolled, move, resolve, t('turn.rollAgain')],
+        step: 1,
+        note: t('turn.firstDoublesNote', { name, space }),
+      }
+    }
+    const earlier = state.turnRolls
+      .slice(0, -1)
+      .map((_, i) => t('turn.doublesStep', { n: i + 1, ...roll(i) }))
+    return {
+      labels: [...earlier, rolled, move, resolve, end],
+      step: earlier.length + 1,
+      note: t('turn.pathNote', { name, space }),
     }
   }
 

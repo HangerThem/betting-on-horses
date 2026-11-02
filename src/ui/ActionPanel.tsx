@@ -1,5 +1,5 @@
 import { activePlayerId, rentToConfirm, type GameState } from '@/game/gameState'
-import { cardToShow } from '@/game/engine'
+import { cardToShow, sentOffForDoubles } from '@/game/engine'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { DebtDialog } from '@/ui/debt/DebtDialog'
@@ -42,6 +42,9 @@ export function ActionPanel({ state }: { state: GameState }) {
 
   // Rent comes first: the board shows it, and End Turn waits for the payer to confirm.
   if (rentToConfirm(state)) return null
+
+  // Three doubles: the turn panel has the button, as ending the turn is all that's left.
+  if (sentOffForDoubles(state)) return null
 
   // awaitingEndTurn
   return (
