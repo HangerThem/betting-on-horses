@@ -643,6 +643,37 @@ function threeSeats(endingId: string, skips: Record<string, number>) {
   return state
 }
 
+function auctionWithOnlyP1Left() {
+  const state = makeState({ ownableIds: ['fantome'] })
+  state.phase = {
+    type: 'auction',
+    spaceId: 'fantome',
+    currentBidderId: 'p1',
+    highBid: 0,
+    highBidderId: null,
+    passed: ['p2'],
+    resume: { type: 'awaitingEndTurn', playerId: 'p2' },
+  }
+  return state
+}
+
+describe('auction with one bidder left', () => {
+  it('sells to the last player the moment they bid', () => {
+    const next = placeBid(auctionWithOnlyP1Left(), 'p1', 700)
+
+    expect(next.ownership.fantome.ownerId).toBe('p1')
+    expect(next.players.p1.money).toBe(5000 - 700)
+    expect(next.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p2' })
+  })
+
+  it('ends unsold when the last player passes without a bid', () => {
+    const next = passAuction(auctionWithOnlyP1Left(), 'p1')
+
+    expect(next.ownership.fantome.ownerId).toBeNull()
+    expect(next.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p2' })
+  })
+})
+
 describe('skipping turns', () => {
   it('passes over a player with a turn to sit out and uses it up', () => {
     const next = endTurn(threeSeats('p1', { p2: 1 }))

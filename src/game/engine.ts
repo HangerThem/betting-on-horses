@@ -513,14 +513,14 @@ export function placeBid(state: GameState, playerId: PlayerId, amount: number): 
     throw new Error('Cannot bid more than you have')
   }
 
+  const raised = { ...phase, highBid: amount, highBidderId: playerId }
+  // Everyone else has already passed, so nobody is left to outbid this.
+  const rivals = state.turnOrder.filter((id) => id !== playerId && !phase.passed.includes(id))
+  if (rivals.length === 0) return settleAuction(state, raised)
+
   return {
     ...state,
-    phase: {
-      ...phase,
-      highBid: amount,
-      highBidderId: playerId,
-      currentBidderId: nextActivePlayer(state, playerId, phase.passed),
-    },
+    phase: { ...raised, currentBidderId: nextActivePlayer(state, playerId, phase.passed) },
   }
 }
 
@@ -558,10 +558,7 @@ export function passAuction(state: GameState, playerId: PlayerId): GameState {
   const passed = [...phase.passed, playerId]
   const remaining = state.turnOrder.filter((id) => !passed.includes(id))
 
-  if (remaining.length === 0) {
-    return { ...state, phase: phase.resume }
-  }
-  if (remaining.length === 1 && phase.highBidderId) {
+  if (remaining.length === 0 || (remaining.length === 1 && phase.highBidderId)) {
     return settleAuction(state, { ...phase, passed })
   }
 
