@@ -47,6 +47,11 @@ export function PlayersPanel({ state }: { state: GameState }) {
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate font-medium">
                     {player.name}
+                    {player.isBot && (
+                      <span className="ml-1.5 rounded-full bg-white/10 px-1.5 py-0.5 text-xs font-normal text-neutral-300">
+                        {t('setup.player.bot')}
+                      </span>
+                    )}
                     <AnimatePresence>
                       {isWinner && (
                         <motion.span
