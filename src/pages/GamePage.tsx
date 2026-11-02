@@ -21,11 +21,11 @@ import { AnytimePanel, HeldCardsPanel, TableLogPanel, TurnPanel } from '@/ui/lay
 const loadDiceOverlay = () => import('@/dice/DiceOverlay')
 const DiceOverlay = lazy(loadDiceOverlay)
 
-// How long the settled dice stay on screen before the overlay fades out.
+// How long the settled dice stay where they landed before moving under the title.
 const RESULT_LINGER_MS = 900
 
 export function GamePage() {
-  const { status, target, results, rollId, roll, dismiss } = useDice()
+  const { status, target, results, rollId, parked, roll, dismiss } = useDice()
   const { t, number } = useI18n()
   const state = useGame((s) => s.state)
   const rollDice = useGame((s) => s.rollDice)
@@ -128,7 +128,7 @@ export function GamePage() {
       <FlightLayer />
 
       <AnimatePresence>
-        {status !== 'idle' && (
+        {(status !== 'idle' || parked) && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <Suspense fallback={null}>
               <DiceOverlay />

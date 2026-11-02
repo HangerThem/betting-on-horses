@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { doublesThisTurn, MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
 import type { GameState, PlayerId } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
-import { DieFace } from '@/ui/board/DieFace'
+import { DieSlot } from '@/ui/board/DieSlot'
 import { playerColor } from '@/ui/playerColors'
 
 const TONE = [
@@ -42,7 +42,7 @@ export function DoublesStage({ state, playerId }: { state: GameState; playerId: 
             className="rounded-[26%]"
             style={{ boxShadow: `0 0 0 5px color-mix(in oklab, ${tone.glow} 45%, transparent)` }}
           >
-            <DieFace value={dice[i] ?? 1} size={52} seatColor={seat} />
+            <DieSlot value={dice[i] ?? 1} seatColor={seat} rotate={i === 0 ? -5 : 7} />
           </span>
         ))}
       </span>

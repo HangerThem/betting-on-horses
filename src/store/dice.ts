@@ -19,9 +19,12 @@ interface DiceState {
   results: number[]
   // Incremented on every roll so the scene knows to throw again.
   rollId: number
+  // The throw is over and the dice have moved to rest under the title, while the token moves.
+  parked: boolean
   roll: (target: Throw) => void
   settle: () => void
   dismiss: () => void
+  unpark: () => void
 }
 
 export const useDice = create<DiceState>()((set, get) => ({
@@ -30,6 +33,7 @@ export const useDice = create<DiceState>()((set, get) => ({
   target: null,
   results: [],
   rollId: 0,
+  parked: false,
   roll: (target) => {
     if (get().status === 'rolling' || target.values.length === 0) return
     set((s) => ({
@@ -38,10 +42,12 @@ export const useDice = create<DiceState>()((set, get) => ({
       target,
       results: [],
       rollId: s.rollId + 1,
+      parked: false,
     }))
   },
   settle: () => set((s) => ({ status: 'settled', results: s.target?.values ?? [] })),
-  dismiss: () => set({ status: 'idle' }),
+  dismiss: () => set({ status: 'idle', parked: true }),
+  unpark: () => set({ parked: false }),
 }))
 
 export const diceTotal = (results: number[]) => results.reduce((sum, value) => sum + value, 0)

@@ -33,6 +33,7 @@ import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
 import { feltInk } from './feltInk'
 import { DieFace } from './board/DieFace'
+import { DieSlot } from './board/DieSlot'
 import { spaceColor } from './spaceColor'
 import { AuctionResultSheet } from './board/AuctionResultSheet'
 import { AuctionSheet } from './board/AuctionSheet'
@@ -362,7 +363,18 @@ export function Board({
     focus?.sheet && (focus.blocking || !currentCard) ? focus.sheet : currentCard
   const trail = state && !preview && !focus ? moveTrail(state, positions) : null
   const inPlayId = state && !preview && !trail && spaceInPlay(state, positions)
-  const stagePlayer = trail && doubles > 0 ? trail.playerId : null
+  // A card's move has no dice of its own to show.
+  const rolledMove = trail !== null && !(state?.phase.type === 'moving' && state.phase.byCard)
+  const stagePlayer = trail && rolledMove && doubles > 0 ? trail.playerId : null
+  // Nothing else takes the centre while a move is shown, not even hovering a tile.
+  const shownContent = trail ? null : centerContent
+
+  // Once the move is over, or if a roll led nowhere, the dice have no place to rest.
+  const parked = useDice((d) => d.parked)
+  const unpark = useDice((d) => d.unpark)
+  useEffect(() => {
+    if (parked && !rolledMove && !preview) unpark()
+  }, [parked, rolledMove, preview, unpark])
 
   return (
     <div
@@ -468,11 +480,11 @@ export function Board({
             </>
           )}
           <AnimatePresence mode="wait">
-            {state && stagePlayer && !centerContent ? (
+            {state && stagePlayer ? (
               <motion.div key={`doubles-${doubles}`} className="relative z-10" exit={{ opacity: 0 }}>
                 <DoublesStage state={state} playerId={stagePlayer} />
               </motion.div>
-            ) : centerContent ? (
+            ) : shownContent ? (
               <motion.div
                 key={focus?.key ?? 'card'}
                 className="relative z-10"
@@ -481,7 +493,7 @@ export function Board({
                 exit={{ opacity: 0, scale: 0.92 }}
                 transition={{ duration: 0.18 }}
               >
-                {centerContent}
+                {shownContent}
               </motion.div>
             ) : (
               <motion.div
@@ -499,17 +511,21 @@ export function Board({
                     {t('layout.round', { round: state.round })}
                   </span>
                 )}
-                {state && (preview || (trail && diceAtRest)) && (
+                {state && preview && (
                   <span className="mt-3 flex gap-3">
-                    <DieFace
-                      value={(!preview && state.lastRoll?.[0]) || 4}
-                      size={52}
+                    <DieFace value={4} size={52} rotate={-5} seatColor={previewSeatColor(state)} />
+                    <DieFace value={2} size={52} rotate={7} seatColor={previewSeatColor(state)} />
+                  </span>
+                )}
+                {state && rolledMove && (
+                  <span className="mt-3 flex gap-3">
+                    <DieSlot
+                      value={state.lastRoll?.[0] ?? 1}
                       rotate={-5}
                       seatColor={previewSeatColor(state)}
                     />
-                    <DieFace
-                      value={(!preview && state.lastRoll?.[1]) || 2}
-                      size={52}
+                    <DieSlot
+                      value={state.lastRoll?.[1] ?? 1}
                       rotate={7}
                       seatColor={previewSeatColor(state)}
                     />

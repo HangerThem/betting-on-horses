@@ -7,6 +7,7 @@ import { activePlayerId } from '@/game/gameState'
 import { useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
 import { useSkin } from '@/store/skin'
+import { DICE_PARK_MS } from '@/ui/motion'
 import { playerColor } from '@/ui/playerColors'
 import { Die, DIE_SIZE } from './Die'
 import {
@@ -25,6 +26,9 @@ const DICE_ACROSS = 9
 const AREA_MARGIN = 0.35
 // Size of the little pop a die gives once it has settled.
 const SETTLE_POP = 0.12
+// How high a die lifts on its way to its slot, and how fast it goes.
+const PARK_LIFT = 1.2
+const PARK_RATE = 1000 / DICE_PARK_MS
 // Crisp cartoon shadow, offset toward the bottom of the screen (+z) as if lit from above.
 const SHADOW_OFFSET = 0.16
 const SHADOW_OPACITY = 0.3
@@ -40,6 +44,8 @@ const dieScale = new Vector3()
 const axis = new Vector3()
 const fromRotation = new Quaternion()
 const toRotation = new Quaternion()
+const wholeRotation = new Quaternion()
+const UP = new Vector3(0, 1, 0)
 
 // Angle of the die's footprint on the floor: one of its axes that lies closest to flat.
 // A square shadow looks the same every 90 degrees, so switching axes never shows.
@@ -158,6 +164,7 @@ export function DiceScene() {
           // A die is its place in the throw; there's nothing else to key it by.
           // oxlint-disable-next-line react/no-array-index-key
           key={index}
+          index={index}
           rollId={thrown.rollId}
           pose={pose}
           settledAt={thrown.recording.settledAt[index]}
@@ -174,6 +181,7 @@ export function DiceScene() {
 }
 
 interface ThrownDieProps {
+  index: number
   rollId: number
   // Recorded body pose per physics step (see ThrowRecording).
   pose: Float32Array
@@ -187,6 +195,7 @@ interface ThrownDieProps {
 }
 
 function ThrownDie({
+  index,
   rollId,
   pose,
   settledAt,
@@ -203,6 +212,13 @@ function ThrownDie({
   const pop = useRef(1)
   const poppedRollId = useRef(0)
   const shadow = useRef<Mesh>(null)
+  const gl = useThree((state) => state.gl)
+  const zoom = useThree((state) => state.camera.zoom)
+  const park = useRef(0)
+  const spot = useRef(new Vector3())
+  const slotScale = useRef(1)
+  const upright = useRef(new Quaternion())
+  const uprightFor = useRef(0)
 
   useFrame((_, delta) => {
     const b = body.current
@@ -232,7 +248,40 @@ function ThrownDie({
     }
     pop.current = Math.min(1, pop.current + delta * 4)
     const s = 1 + Math.sin(pop.current * Math.PI) * SETTLE_POP
-    v.scale.setScalar(MathUtils.lerp(v.scale.x, s, 0.5))
+
+    // The throw is over: glide to this die's slot in the board's centre and straighten up.
+    park.current = MathUtils.clamp(
+      park.current + (useDice.getState().parked ? delta : -delta) * PARK_RATE,
+      0,
+      1,
+    )
+    let parkedScale = 1
+    if (park.current > 0) {
+      const e = MathUtils.smootherstep(park.current, 0, 1)
+      const box = gl.domElement.getBoundingClientRect()
+      const slot = document.querySelectorAll('[data-die-slot]')[index]?.getBoundingClientRect()
+      if (slot) {
+        spot.current.set(
+          (slot.left + slot.width / 2 - box.left - box.width / 2) / zoom,
+          b.position.y,
+          (slot.top + slot.height / 2 - box.top - box.height / 2) / zoom,
+        )
+        slotScale.current = slot.width / zoom
+      }
+      if (uprightFor.current !== rollId) {
+        uprightFor.current = rollId
+        wholeRotation.copy(b.quaternion).multiply(offset)
+        const tilt = MathUtils.degToRad(index === 0 ? -5 : 7)
+        upright.current
+          .setFromAxisAngle(UP, tilt - footprintAngle(wholeRotation))
+          .multiply(b.quaternion)
+      }
+      b.position.lerp(spot.current, e)
+      b.position.y += Math.sin(e * Math.PI) * PARK_LIFT
+      b.quaternion.slerp(upright.current, e)
+      parkedScale = MathUtils.lerp(1, slotScale.current, e)
+    }
+    v.scale.setScalar(MathUtils.lerp(v.scale.x, s * parkedScale, 0.5))
   })
 
   // The shadow follows the die but is offset in world space (+z is screen-down). It is
