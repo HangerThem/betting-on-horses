@@ -3,7 +3,7 @@ import type { FinanceCardId } from '@/data/finance'
 import type { FortuneCardId } from '@/data/fortune'
 import { getSpace, type SpaceId } from '@/data/spaces'
 import { cardToShow, drawDice, MAX_CONSECUTIVE_DOUBLES } from './engine'
-import type { GameState, OwnableId, PlayerId, TradeOffer } from './gameState'
+import type { GamePhase, GameState, OwnableId, PlayerId, TradeOffer } from './gameState'
 
 /** One line of the table log. Facts only: the UI words them for the current language. */
 export type LogEvent =
@@ -38,6 +38,8 @@ export type LogEvent =
   | { type: 'bankrupt'; playerId: PlayerId; toId: PlayerId | 'bank' }
   | { type: 'won'; playerId: PlayerId }
 
+type MovingPhase = Extract<GamePhase, { type: 'moving' }>
+
 function moneyChange(prev: GameState, next: GameState, playerId: PlayerId): number {
   return next.players[playerId].money - prev.players[playerId].money
 }
@@ -66,13 +68,12 @@ function assetEvents(prev: GameState, next: GameState): LogEvent[] {
   return events
 }
 
-/** A roll, broken into what it did: reads the dice the roll drew from the RNG state it started
- * on, then explains the money that moved. */
+/** A roll that went nowhere: it kept the player disqualified, or got them disqualified. A roll
+ * that moves them is logged when the token lands. */
 function rollEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEvent[] {
   const before = prev.players[playerId]
   const after = next.players[playerId]
   const dice = drawDice(prev.rng)[0]
-  const total = dice.reduce((sum, value) => sum + value, 0)
   const doublesCount = prev.phase.type === 'awaitingRoll' ? prev.phase.doublesCount : 0
 
   if (before.disqualified && after.disqualified) return [{ type: 'servedTurn', playerId, dice }]
@@ -83,14 +84,22 @@ function rollEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEv
     return [{ type: 'sentOff', playerId, doubles: MAX_CONSECUTIVE_DOUBLES }]
   }
 
-  const events: LogEvent[] = []
-  const raw = before.position + total
-  const bonus = raw >= board.length ? next.config.passStartBonus : 0
-  if (bonus > 0) events.push({ type: 'passedStart', playerId, amount: bonus })
+  return []
+}
 
-  const spaceId = board[raw % board.length]
-  const own = next.ownership[spaceId as OwnableId]?.ownerId === playerId
-  events.push({ type: 'rolled', playerId, dice, spaceId, own })
+/** The token arriving: how it got there, the Start bonus, then what the space cost. */
+function landingEvents(prev: GameState, next: GameState, phase: MovingPhase): LogEvent[] {
+  const { playerId, startBonus, byCard } = phase
+  const events: LogEvent[] = []
+  if (startBonus > 0) events.push({ type: 'passedStart', playerId, amount: startBonus })
+
+  const spaceId = board[next.players[playerId].position]
+  if (byCard) {
+    events.push({ type: 'moved', playerId, spaceId })
+  } else {
+    const own = next.ownership[spaceId as OwnableId]?.ownerId === playerId
+    events.push({ type: 'rolled', playerId, dice: [...(prev.lastRoll ?? [])], spaceId, own })
+  }
   return [...events, ...chargeEvents(prev, next, playerId)]
 }
 
@@ -98,21 +107,21 @@ function rollEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEv
 function cardEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEvent[] {
   const events: LogEvent[] = []
   const drawn = cardToShow(prev)
+  // A Start bonus from the card's move is logged when the token gets there.
+  const later = next.phase.type === 'moving' ? next.phase.startBonus : 0
   if (drawn?.type === 'finance') {
     const { cardId, amount } = drawn
-    events.push({ type: 'card', playerId, deck: 'finance', cardId, amount })
+    events.push({ type: 'card', playerId, deck: 'finance', cardId, amount: amount - later })
   } else if (drawn?.type === 'fortune') {
     const { cardId, amount } = drawn
-    events.push({ type: 'card', playerId, deck: 'fortune', cardId, amount })
+    events.push({ type: 'card', playerId, deck: 'fortune', cardId, amount: amount - later })
   }
 
-  const after = next.players[playerId]
-  if (after.disqualified && !prev.players[playerId].disqualified) {
+  if (next.players[playerId].disqualified && !prev.players[playerId].disqualified) {
     events.push({ type: 'disqualified', playerId })
-  } else if (after.position !== prev.players[playerId].position) {
-    events.push({ type: 'moved', playerId, spaceId: board[after.position] })
   }
-  return [...events, ...chargeEvents(prev, next, playerId)]
+  if (next.phase.type === 'debt') events.push(...chargeEvents(prev, next, playerId))
+  return events
 }
 
 /** What landing cost: rent and who got it, a fee, or a debt where that couldn't be paid. */
@@ -165,6 +174,9 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
       }
       break
     }
+    case 'moving':
+      if (next.phase !== phase) events.push(...landingEvents(prev, next, phase))
+      break
     case 'cardDrawn':
       if (next.phase !== phase) {
         events.push(...cardEvents(prev, next, phase.playerId))

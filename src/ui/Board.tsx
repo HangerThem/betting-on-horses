@@ -20,11 +20,12 @@ import { FINANCE_COLOR, type FinanceCardId } from '@/data/finance'
 import { CoachCard } from './cards/CoachCard'
 import { FinanceCard, FinanceCardBack } from './cards/FinanceCard'
 import { FortuneCard, FortuneCardBack } from './cards/FortuneCard'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { previewFinanceCardId } from '@/game/finance'
 import { previewFortuneCardId } from '@/game/fortune'
 import { playerColor } from './playerColors'
 import { useDice } from '@/store/dice'
+import { useGame } from '@/store/game'
 import { useSkin } from '@/store/skin'
 import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
@@ -252,6 +253,14 @@ export function Board({ state = null }: { state?: GameState | null }) {
 
   // Where tokens are drawn: hopping toward the engine's positions, one tile at a time.
   const positions = useHoppingPositions(state, board.length)
+  const landToken = useGame((s) => s.landToken)
+  const movingId = state?.phase.type === 'moving' ? state.phase.playerId : null
+  const movingArrived = movingId !== null && positions[movingId] === state?.players[movingId].position
+  // The token has got there: only now does the space do anything.
+  useEffect(() => {
+    if (movingArrived) landToken()
+  }, [movingArrived, landToken])
+
   const diceAtRest = useDice((d) => d.status === 'idle')
   const hasArrived = (id: PlayerId) => positions[id] === state?.players[id].position
   const focus = state && diceAtRest ? centreFocus(state, hasArrived) : null

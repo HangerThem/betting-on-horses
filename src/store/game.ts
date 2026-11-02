@@ -9,6 +9,7 @@ import {
   declareBankruptcy,
   declinePurchase,
   endTurn,
+  landToken,
   mortgageSpace,
   newGame,
   passAuction,
@@ -67,6 +68,8 @@ interface GameStore {
   /** Plays out the drawn card, now it's been dismissed. */
   applyDrawnCard: () => void
   acknowledgeRent: () => void
+  /** The moving token has arrived. Safe to call more than once. */
+  landToken: () => void
   raiseBySelling: (horseId: HorseId) => void
   raiseByMortgaging: (spaceId: OwnableId) => void
   undoRaise: (step: RaisedCash) => void
@@ -131,6 +134,9 @@ export const useGame = create<GameStore>()(
         endTurn: () => play(endTurn),
         applyDrawnCard: () => play(applyDrawnCard),
         acknowledgeRent: () => play(acknowledgeRent),
+        landToken: () => {
+          if (get().state?.phase.type === 'moving') play(landToken)
+        },
         raiseBySelling: (horseId) => play((s) => raiseBySelling(s, horseId)),
         raiseByMortgaging: (spaceId) => play((s) => raiseByMortgaging(s, spaceId)),
         undoRaise: (step) => play((s) => undoRaise(s, step)),

@@ -296,14 +296,82 @@ export function applyDrawnCard(state: GameState): GameState {
   const { phase } = state
   if (phase.type !== 'cardDrawn') throw new Error('No card is waiting to be played')
   const { playerId, diceTotal, doublesCount, resume, chain } = phase
-  const { position } = state.players[playerId]
-
+  const before = state.players[playerId]
   const { state: applied, amount } = playCard(state, phase)
-  const settled = settleAmount({ ...applied, phase: resume }, playerId, amount, resume)
-  if (settled.interrupted || settled.state.players[playerId].position === position) {
-    return settled.state
+  const movedTo = applied.players[playerId].position
+  if (movedTo === before.position) {
+    return settleAmount({ ...applied, phase: resume }, playerId, amount, resume).state
   }
-  return resolveLanding(settled.state, playerId, diceTotal, resume, doublesCount, chain + 1).state
+
+  // The card's own money is settled now; a Start bonus from its move waits for the landing.
+  const startBonus = applied.players[playerId].money - before.money
+  const held: GameState = {
+    ...applied,
+    phase: resume,
+    players: {
+      ...applied.players,
+      [playerId]: { ...applied.players[playerId], money: before.money },
+    },
+  }
+  const settled = settleAmount(held, playerId, amount, resume)
+  if (settled.interrupted) return creditPlayer(settled.state, playerId, startBonus)
+  return {
+    ...settled.state,
+    phase: {
+      type: 'moving',
+      playerId,
+      diceTotal,
+      doublesCount,
+      resume,
+      startBonus,
+      byCard: true,
+      chain: chain + 1,
+    },
+  }
+}
+
+function creditPlayer(state: GameState, playerId: PlayerId, amount: number): GameState {
+  const player = state.players[playerId]
+  return {
+    ...state,
+    players: { ...state.players, [playerId]: { ...player, money: player.money + amount } },
+  }
+}
+
+/** The moving token has arrived: pays any Start bonus and resolves the space it's on. */
+export function landToken(state: GameState): GameState {
+  const { phase } = state
+  if (phase.type !== 'moving') throw new Error('No token is on its way')
+  const { playerId, diceTotal, doublesCount, resume, startBonus, chain } = phase
+  const arrived = { ...creditPlayer(state, playerId, startBonus), phase: resume }
+  return resolveLanding(arrived, playerId, diceTotal, resume, doublesCount, chain).state
+}
+
+/** Moves a player by the dice, leaving the landing for when the token gets there. */
+function startMove(
+  state: GameState,
+  playerId: PlayerId,
+  diceTotal: number,
+  doublesCount: number,
+  resume: ResumePhase,
+): GameState {
+  const money = state.players[playerId].money
+  const { state: moved } = movePlayerBy(state, playerId, diceTotal)
+  const startBonus = moved.players[playerId].money - money
+  return {
+    ...moved,
+    players: { ...moved.players, [playerId]: { ...moved.players[playerId], money } },
+    phase: {
+      type: 'moving',
+      playerId,
+      diceTotal,
+      doublesCount,
+      resume,
+      startBonus,
+      byCard: false,
+      chain: 0,
+    },
+  }
 }
 
 /** A card being read, and what it's going to do. */
@@ -377,10 +445,7 @@ function resolveDisqualifiedTurn(
   }
 
   // Rolling doubles out of disqualification moves you that turn, but doesn't earn another roll.
-  const { state: moved } = movePlayerBy(released, playerId, diceTotal)
-  const resume: ResumePhase = { type: 'awaitingEndTurn', playerId }
-  const { state: landed, interrupted } = resolveLanding(moved, playerId, diceTotal, resume, 0)
-  return interrupted ? landed : { ...landed, phase: resume }
+  return startMove(released, playerId, diceTotal, 0, { type: 'awaitingEndTurn', playerId })
 }
 
 /**
@@ -484,18 +549,23 @@ export function nextDice(state: GameState): number[] {
   return drawDice(state.rng)[0]
 }
 
-/** The roll command: draws the dice from `state.rng` and plays the turn. It takes no dice
+/** The roll command: draws the dice from `state.rng` and starts the move. It takes no dice
  * from outside, so the same seed and commands always replay the same game, and every peer
  * in a multiplayer game can apply a roll itself and agree on the result. */
 export function rollDice(state: GameState): GameState {
   const [dice, rngState] = drawDice(state.rng)
-  return rollForTurn({ ...state, rng: rngState }, dice)
+  return startRoll({ ...state, rng: rngState }, dice)
 }
 
-/** Advances the game from an awaitingRoll phase with the given dice: moves the player and
- * resolves whatever they land on. Games roll through `rollDice`; this is for tests and tools
- * that need specific dice. */
+/** Rolls specific dice and lands straight away, with no token to wait for. Games roll through
+ * `rollDice`; this is for tests and tools. */
 export function rollForTurn(state: GameState, diceResults: readonly number[]): GameState {
+  const rolled = startRoll(state, diceResults)
+  return rolled.phase.type === 'moving' ? landToken(rolled) : rolled
+}
+
+/** Advances the game from an awaitingRoll phase with the given dice, as far as moving the player. */
+function startRoll(state: GameState, diceResults: readonly number[]): GameState {
   if (state.phase.type !== 'awaitingRoll') {
     throw new Error(`Cannot roll outside of awaitingRoll phase (current: ${state.phase.type})`)
   }
@@ -514,16 +584,8 @@ export function rollForTurn(state: GameState, diceResults: readonly number[]): G
     return sendToDisqualification(state, playerId)
   }
 
-  const { state: moved } = movePlayerBy(state, playerId, diceTotal)
   const resume = nextPhaseAfterLanding(playerId, nextDoublesCount)
-  const { state: landed, interrupted } = resolveLanding(
-    moved,
-    playerId,
-    diceTotal,
-    resume,
-    nextDoublesCount,
-  )
-  return interrupted ? landed : { ...landed, phase: resume }
+  return startMove(state, playerId, diceTotal, nextDoublesCount, resume)
 }
 
 /** Uses a held fortune card outside of the normal effect flow (currently just the

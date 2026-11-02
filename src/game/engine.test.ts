@@ -11,6 +11,9 @@ import {
   applyDrawnCard,
   buySpace,
   cardToShow,
+  drawDice,
+  landToken,
+  rollDice,
   declareBankruptcy,
   declinePurchase,
   endTurn,
@@ -24,7 +27,7 @@ import {
   unmortgageSpace,
   playHeldCard,
 } from './engine'
-import { createInitialState, rentToConfirm, type NewGameInput } from './gameState'
+import { activePlayerId, createInitialState, rentToConfirm, type NewGameInput } from './gameState'
 
 function makeState(overrides: Partial<NewGameInput> = {}) {
   const input: NewGameInput = {
@@ -246,7 +249,7 @@ describe('rollForTurn', () => {
     expect(cardToShow(drawn)).toMatchObject({ type: 'fortune', cardId: 'back-to-nearest-finance' })
 
     // It moves them onto a finance space, which draws in turn, and that waits too.
-    const moved = applyDrawnCard(drawn)
+    const moved = landToken(applyDrawnCard(drawn))
     expect(moved.players.p1.position).toBe(board.indexOf('finance-1'))
     expect(moved.players.p1.money).toBe(state.players.p1.money)
     expect(cardToShow(moved)).toMatchObject({ type: 'finance', cardId: 'contribution' })
@@ -269,7 +272,10 @@ describe('rollForTurn', () => {
     state.players.p1.position = board.indexOf('fortune-1') - 3
 
     const drawn = rollForTurn(state, [1, 2])
-    expect(applyDrawnCard(drawn).phase).toMatchObject({ type: 'awaitingPurchase', doublesCount: 0 })
+    expect(landToken(applyDrawnCard(drawn)).phase).toMatchObject({
+      type: 'awaitingPurchase',
+      doublesCount: 0,
+    })
   })
 
   it('rolls again after a card drawn on doubles', () => {
@@ -696,6 +702,87 @@ function landingOnFinance() {
   state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
   return state
 }
+
+/** Rolls so the dice total exactly `total`, without doubles, through the real roll command. */
+function rollDiceTo(state: ReturnType<typeof makeState>, total: number) {
+  for (let rng = 1; ; rng++) {
+    const [a, b] = drawDice(rng)[0]
+    if (a + b === total && a !== b) return rollDice({ ...state, rng })
+  }
+}
+
+function rollingOnto(setup: (state: ReturnType<typeof makeState>) => void) {
+  const state = makeState({ ownableIds: ['fantome'] })
+  state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+  setup(state)
+  const dice = drawDice(state.rng)[0]
+  return { state, dice, total: dice[0] + dice[1] }
+}
+
+describe('a token on its way', () => {
+  it('moves the player, and does nothing else until it lands', () => {
+    const { state, total } = rollingOnto((s) => {
+      s.players.p1.position = 0
+    })
+    const moving = rollDice(state)
+
+    expect(moving.phase.type).toBe('moving')
+    expect(moving.players.p1.position).toBe(total)
+    expect(moving.players.p1.money).toBe(state.players.p1.money)
+    expect(activePlayerId(moving.phase)).toBe('p1')
+  })
+
+  it('takes rent only on landing', () => {
+    const state = makeState({ ownableIds: ['fantome'] })
+    state.ownership.fantome.ownerId = 'p2'
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+    state.players.p1.position = board.length - 2
+    const moving = rollDiceTo(state, board.indexOf('fantome') + 2)
+
+    expect(moving.players.p1.money).toBe(state.players.p1.money)
+    expect(moving.players.p2.money).toBe(state.players.p2.money)
+
+    const landed = landToken(moving)
+    const rent = horseMap.get('fantome')!.horseRentPrice
+    expect(landed.players.p2.money).toBe(state.players.p2.money + rent)
+  })
+
+  it('pays the Start bonus only on landing', () => {
+    const state = makeState()
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+    state.players.p1.position = board.length - 3
+    const moving = rollDiceTo(state, board.indexOf('finance-1') + 3)
+
+    expect(moving.players.p1.money).toBe(state.players.p1.money)
+    expect(moving.phase).toMatchObject({ startBonus: 4000 })
+  })
+
+  it('credits the Start bonus when the token lands', () => {
+    const state = makeState()
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+    state.players.p1.position = board.length - 3
+    const landed = landToken(rollDiceTo(state, 3))
+
+    expect(landed.players.p1.position).toBe(0)
+    expect(landed.players.p1.money).toBe(state.players.p1.money + 4000)
+  })
+
+  it('moves a card’s player the same way, keeping its Start bonus for the landing', () => {
+    const state = makeState({ fortuneDeck: ['back-to-start-with-money'] })
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+    const drawn = rollForTurn(state, [board.indexOf('fortune-1')])
+
+    const moving = applyDrawnCard(drawn)
+    expect(moving.phase).toMatchObject({ type: 'moving', byCard: true, startBonus: 4000 })
+    expect(moving.players.p1.money).toBe(state.players.p1.money)
+
+    expect(landToken(moving).players.p1.money).toBe(state.players.p1.money + 4000)
+  })
+
+  it('can only land while a token is moving', () => {
+    expect(() => landToken(makeState())).toThrow('No token is on its way')
+  })
+})
 
 describe('a drawn card waiting to be played', () => {
   it('says who drew it, where, and what it will do', () => {

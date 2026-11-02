@@ -39,6 +39,20 @@ export type GamePhase =
       raised?: RaisedCash[]
     }
   | { type: 'awaitingEndTurn'; playerId: PlayerId }
+  /** The player has moved and their token is on its way. Nothing about the space has happened yet:
+   * rent, fees, cards and the Start bonus wait for `landToken`, when it arrives. */
+  | {
+      type: 'moving'
+      playerId: PlayerId
+      diceTotal: number
+      doublesCount: number
+      resume: ResumePhase
+      /** Passing Start pays this on arrival. */
+      startBonus: number
+      /** Sent here by a card, rather than by the dice. */
+      byCard: boolean
+      chain: number
+    }
   /** A card has been drawn and is being read. Nothing it does has happened yet: that waits for
    * `applyDrawnCard`, once it's been dismissed. */
   | {
@@ -243,6 +257,7 @@ export function activePlayerId(phase: GamePhase): PlayerId | null {
     case 'awaitingPurchase':
     case 'awaitingEndTurn':
     case 'cardDrawn':
+    case 'moving':
       return phase.playerId
     case 'auction':
       return phase.currentBidderId

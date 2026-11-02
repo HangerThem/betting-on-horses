@@ -6,6 +6,7 @@ import {
   declinePurchase,
   drawDice,
   endTurn,
+  landToken,
   newGame,
   placeBid,
   rollDice,
@@ -52,7 +53,9 @@ describe('describeTransition', () => {
   it('reports the dice and where they land', () => {
     const prev = rollingTo(3)
     const dice = drawDice(prev.rng)[0]
-    expect(describeTransition(prev, rollDice(prev))).toEqual([
+    const moving = rollDice(prev)
+    expect(describeTransition(prev, moving)).toEqual([])
+    expect(describeTransition(moving, landToken(moving))).toEqual([
       { type: 'rolled', playerId: 'p1', dice, spaceId: 'gavora', own: false },
     ])
   })
@@ -60,13 +63,15 @@ describe('describeTransition', () => {
   it('says when a player lands on their own space', () => {
     const prev = rollingTo(3)
     prev.ownership.gavora.ownerId = 'p1'
-    expect(describeTransition(prev, rollDice(prev))[0]).toMatchObject({ own: true })
+    const moving = rollDice(prev)
+    expect(describeTransition(moving, landToken(moving))[0]).toMatchObject({ own: true })
   })
 
   it('explains rent and who it went to', () => {
     const prev = rollingTo(3)
     prev.ownership.gavora.ownerId = 'p2'
-    expect(describeTransition(prev, rollDice(prev))).toContainEqual({
+    const moving = rollDice(prev)
+    expect(describeTransition(moving, landToken(moving))).toContainEqual({
       type: 'paidRent',
       playerId: 'p1',
       toId: 'p2',
@@ -78,7 +83,8 @@ describe('describeTransition', () => {
   it('separates the Start bonus from the roll', () => {
     const prev = rollingTo(3)
     prev.players.p1.position = 39
-    const events = describeTransition(prev, rollDice(prev))
+    const moving = rollDice(prev)
+    const events = describeTransition(moving, landToken(moving))
     expect(events[0]).toEqual({ type: 'passedStart', playerId: 'p1', amount: 600 })
     expect(events[1]).toMatchObject({ type: 'rolled' })
   })
@@ -172,7 +178,8 @@ describe('describeTransition', () => {
     state.players.p1.position = board.indexOf('fortune-1') - 2
     const drawn = rollForTurn(state, [1, 1])
 
-    expect(describeTransition(drawn, applyDrawnCard(drawn))).toContainEqual({
+    const moving = applyDrawnCard(drawn)
+    expect(describeTransition(moving, landToken(moving))).toContainEqual({
       type: 'moved',
       playerId: 'p1',
       spaceId: board[board.indexOf('fortune-1') - 3],

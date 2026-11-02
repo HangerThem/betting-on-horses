@@ -49,6 +49,8 @@ function currentStep(state: GameState): number {
   switch (state.phase.type) {
     case 'awaitingRoll':
       return 0
+    case 'moving':
+      return 1
     case 'awaitingEndTurn':
       return 3
     default:

@@ -45,6 +45,8 @@ export function useBotDriver() {
 
     // A drawn card has to be shown first; the sheet plays it when it's done.
     if (cardToShow(state)) return
+    // A moving token lands by itself, when the board says it has arrived.
+    if (state.phase.type === 'moving') return
 
     const activeId = activePlayerId(state.phase)
     if (!activeId || !state.players[activeId].isBot || diceStatus !== 'idle') return

@@ -14,6 +14,7 @@ import {
   declareBankruptcy,
   declinePurchase,
   endTurn,
+  landToken,
   mortgageSpace,
   ownableBuyPrice,
   passAuction,
@@ -215,6 +216,7 @@ export type BotCommand =
   | { type: 'declineTrade' }
   | { type: 'endTurn' }
   | { type: 'playDrawnCard' }
+  | { type: 'land' }
 
 /** What the player the game is waiting on would do now, if a bot were playing them. Null when
  * the game isn't waiting on anyone. */
@@ -227,6 +229,9 @@ export function decideBotCommand(state: GameState): BotCommand | null {
 
     case 'cardDrawn':
       return { type: 'playDrawnCard' }
+
+    case 'moving':
+      return { type: 'land' }
 
     case 'awaitingRoll':
       return shouldPlayHeldCard(state, phase.playerId)
@@ -311,5 +316,7 @@ export function applyBotCommand(state: GameState, command: BotCommand): GameStat
       return endTurn(state)
     case 'playDrawnCard':
       return applyDrawnCard(state)
+    case 'land':
+      return landToken(state)
   }
 }
