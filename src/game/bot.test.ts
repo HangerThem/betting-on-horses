@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { horseMap } from '@/data/horses'
-import { decideAssetToLiquidate, decideBid, decidePurchase, decideRacePreparation } from './bot'
+import {
+  applyBotCommand,
+  decideAssetToLiquidate,
+  decideBid,
+  decideBotCommand,
+  decidePurchase,
+  decideRacePreparation,
+} from './bot'
+import { newGame } from './engine'
 import { createInitialState, type NewGameInput } from './gameState'
 
 const ORANGE_STABLE_HORSES = ['fantome', 'gavora'] as const
@@ -136,5 +144,25 @@ describe('decideRacePreparation', () => {
     const state = monopolizedState()
     state.players.p1.money = 500
     expect(decideRacePreparation(state, 'p1')).toBeNull()
+  })
+})
+
+describe('decideBotCommand', () => {
+  it('has no move once the game is over', () => {
+    const state = makeState()
+    state.phase = { type: 'gameOver', winnerId: 'p1' }
+    expect(decideBotCommand(state)).toBeNull()
+  })
+
+  it('always has a legal move while a game is running', () => {
+    let state = newGame(7, [
+      { id: 'p1', name: 'A', isBot: true },
+      { id: 'p2', name: 'B', isBot: true },
+      { id: 'p3', name: 'C', isBot: true },
+    ])
+    for (let step = 0; step < 3000 && state.phase.type !== 'gameOver'; step++) {
+      state = applyBotCommand(state, decideBotCommand(state)!)
+    }
+    expect(state.phase.type).not.toBe('lobby')
   })
 })

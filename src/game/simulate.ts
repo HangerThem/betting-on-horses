@@ -1,26 +1,6 @@
-import {
-  decideAssetToLiquidate,
-  decideBid,
-  decidePurchase,
-  decideRacePreparation,
-  decideTrade,
-} from './bot'
-import {
-  buySpace,
-  declareBankruptcy,
-  declinePurchase,
-  endTurn,
-  mortgageSpace,
-  newGame,
-  passAuction,
-  payDebt,
-  placeBid,
-  rollDice,
-  playHeldCard,
-} from './engine'
+import { applyBotCommand, decideBotCommand } from './bot'
+import { newGame } from './engine'
 import type { GamePhase, PlayerId, RulesConfig } from './gameState'
-import { prepareForRace, prepareForSeasonalRace, sellRacePreparation } from './race'
-import { acceptTrade, declineTrade } from './trade'
 
 export interface SimulationOptions {
   seed: number
@@ -63,6 +43,7 @@ export function simulateGame(options: SimulationOptions): SimulationResult {
   const players = Array.from({ length: playerCount }, (_, i) => ({
     id: `p${i + 1}`,
     name: `Bot ${i + 1}`,
+    isBot: true,
   }))
 
   let state = newGame(seed, players, config)
@@ -74,83 +55,11 @@ export function simulateGame(options: SimulationOptions): SimulationResult {
   try {
     while (state.phase.type !== 'gameOver' && steps < maxSteps) {
       steps++
-      const phase = state.phase
-
-      switch (phase.type) {
-        case 'lobby':
-          throw new Error('newGame should never leave the game in lobby')
-
-        case 'awaitingRoll': {
-          const player = state.players[phase.playerId]
-          if (player.disqualified && player.heldCards.includes('cancel-disqualification')) {
-            state = playHeldCard(state, phase.playerId)
-            break
-          }
-          state = rollDice(state)
-          break
-        }
-
-        case 'awaitingPurchase': {
-          state = decidePurchase(state, phase.playerId, phase.spaceId)
-            ? buySpace(state, phase.playerId)
-            : declinePurchase(state)
-          break
-        }
-
-        case 'auction': {
-          const decision = decideBid(
-            state,
-            phase.currentBidderId,
-            phase.spaceId,
-            phase.highBid,
-            phase.highBidderId,
-          )
-          state =
-            decision.action === 'bid'
-              ? placeBid(state, phase.currentBidderId, decision.amount)
-              : passAuction(state, phase.currentBidderId)
-          break
-        }
-
-        case 'debt': {
-          const debtor = state.players[phase.debtorId]
-          if (debtor.money >= phase.amount) {
-            state = payDebt(state)
-            break
-          }
-          const liquidation = decideAssetToLiquidate(state, phase.debtorId)
-          if (!liquidation) {
-            state = declareBankruptcy(state)
-            bankruptcies++
-            break
-          }
-          state =
-            liquidation.type === 'sellRacePreparation'
-              ? sellRacePreparation(state, phase.debtorId, liquidation.horseId)
-              : mortgageSpace(state, phase.debtorId, liquidation.spaceId)
-          break
-        }
-
-        // Bots never propose trades, but answer any they're offered.
-        case 'trade': {
-          state = decideTrade(state, phase.offer) ? acceptTrade(state) : declineTrade(state)
-          break
-        }
-
-        case 'awaitingEndTurn': {
-          const preparation = decideRacePreparation(state, phase.playerId)
-          if (preparation) {
-            state =
-              preparation.type === 'prepare'
-                ? prepareForRace(state, phase.playerId, preparation.horseId)
-                : prepareForSeasonalRace(state, phase.playerId, preparation.horseId)
-            break
-          }
-          state = endTurn(state)
-          turnsEnded++
-          break
-        }
-      }
+      const command = decideBotCommand(state)
+      if (!command) throw new Error(`No bot move in phase ${state.phase.type}`)
+      state = applyBotCommand(state, command)
+      if (command.type === 'endTurn') turnsEnded++
+      if (command.type === 'bankrupt') bankruptcies++
     }
   } catch (err) {
     error = {

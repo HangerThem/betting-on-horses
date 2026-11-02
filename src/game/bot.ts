@@ -1,5 +1,17 @@
 import { horseMap, type HorseId } from '@/data/horses'
-import { ownableBuyPrice } from './engine'
+import {
+  buySpace,
+  declareBankruptcy,
+  declinePurchase,
+  endTurn,
+  mortgageSpace,
+  ownableBuyPrice,
+  passAuction,
+  payDebt,
+  placeBid,
+  playHeldCard,
+  rollDice,
+} from './engine'
 import {
   ownedBy,
   type GameState,
@@ -8,7 +20,14 @@ import {
   type TradeOffer,
   type TradeSide,
 } from './gameState'
-import { ownsStable, seasonalRacePreparationPrice } from './race'
+import {
+  ownsStable,
+  prepareForRace,
+  prepareForSeasonalRace,
+  seasonalRacePreparationPrice,
+  sellRacePreparation,
+} from './race'
+import { acceptTrade, declineTrade } from './trade'
 
 /**
  * Cash buffer the bot always tries to keep on hand, so one bad rent roll right after a big
@@ -141,4 +160,109 @@ export function decideTrade(state: GameState, offer: TradeOffer): boolean {
   if (bot.money - offer.receive.money + offer.give.money < RESERVE) return false
 
   return tradeValue(state, offer.give) >= tradeValue(state, offer.receive) * TRADE_MARGIN
+}
+
+/** One move a bot can make: the same moves a person makes through the action panel. */
+export type BotCommand =
+  | { type: 'roll' }
+  | { type: 'playCard'; playerId: PlayerId }
+  | { type: 'buy'; playerId: PlayerId }
+  | { type: 'declinePurchase' }
+  | { type: 'bid'; playerId: PlayerId; amount: number }
+  | { type: 'pass'; playerId: PlayerId }
+  | { type: 'payDebt' }
+  | { type: 'sellPreparation'; playerId: PlayerId; horseId: HorseId }
+  | { type: 'mortgage'; playerId: PlayerId; spaceId: OwnableId }
+  | { type: 'bankrupt' }
+  | { type: 'prepare'; playerId: PlayerId; horseId: HorseId }
+  | { type: 'prepareSeasonal'; playerId: PlayerId; horseId: HorseId }
+  | { type: 'acceptTrade' }
+  | { type: 'declineTrade' }
+  | { type: 'endTurn' }
+
+/** What the player the game is waiting on would do now, if a bot were playing them. Null when
+ * the game isn't waiting on anyone. */
+export function decideBotCommand(state: GameState): BotCommand | null {
+  const { phase } = state
+  switch (phase.type) {
+    case 'lobby':
+    case 'gameOver':
+      return null
+
+    case 'awaitingRoll': {
+      const player = state.players[phase.playerId]
+      return player.disqualified && player.heldCards.includes('cancel-disqualification')
+        ? { type: 'playCard', playerId: phase.playerId }
+        : { type: 'roll' }
+    }
+
+    case 'awaitingPurchase':
+      return decidePurchase(state, phase.playerId, phase.spaceId)
+        ? { type: 'buy', playerId: phase.playerId }
+        : { type: 'declinePurchase' }
+
+    case 'auction': {
+      const playerId = phase.currentBidderId
+      const bid = decideBid(state, playerId, phase.spaceId, phase.highBid, phase.highBidderId)
+      return bid.action === 'bid'
+        ? { type: 'bid', playerId, amount: bid.amount }
+        : { type: 'pass', playerId }
+    }
+
+    case 'debt': {
+      const playerId = phase.debtorId
+      if (state.players[playerId].money >= phase.amount) return { type: 'payDebt' }
+      const asset = decideAssetToLiquidate(state, playerId)
+      if (!asset) return { type: 'bankrupt' }
+      return asset.type === 'sellRacePreparation'
+        ? { type: 'sellPreparation', playerId, horseId: asset.horseId }
+        : { type: 'mortgage', playerId, spaceId: asset.spaceId }
+    }
+
+    case 'trade':
+      return decideTrade(state, phase.offer) ? { type: 'acceptTrade' } : { type: 'declineTrade' }
+
+    case 'awaitingEndTurn': {
+      const playerId = phase.playerId
+      const preparation = decideRacePreparation(state, playerId)
+      if (!preparation) return { type: 'endTurn' }
+      return { type: preparation.type, playerId, horseId: preparation.horseId }
+    }
+  }
+}
+
+/** Plays a bot's move on the real engine. */
+export function applyBotCommand(state: GameState, command: BotCommand): GameState {
+  switch (command.type) {
+    case 'roll':
+      return rollDice(state)
+    case 'playCard':
+      return playHeldCard(state, command.playerId)
+    case 'buy':
+      return buySpace(state, command.playerId)
+    case 'declinePurchase':
+      return declinePurchase(state)
+    case 'bid':
+      return placeBid(state, command.playerId, command.amount)
+    case 'pass':
+      return passAuction(state, command.playerId)
+    case 'payDebt':
+      return payDebt(state)
+    case 'sellPreparation':
+      return sellRacePreparation(state, command.playerId, command.horseId)
+    case 'mortgage':
+      return mortgageSpace(state, command.playerId, command.spaceId)
+    case 'bankrupt':
+      return declareBankruptcy(state)
+    case 'prepare':
+      return prepareForRace(state, command.playerId, command.horseId)
+    case 'prepareSeasonal':
+      return prepareForSeasonalRace(state, command.playerId, command.horseId)
+    case 'acceptTrade':
+      return acceptTrade(state)
+    case 'declineTrade':
+      return declineTrade(state)
+    case 'endTurn':
+      return endTurn(state)
+  }
 }
