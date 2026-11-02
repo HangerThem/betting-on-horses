@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { financeCardMap } from '@/data/finance'
 import { fortuneCardMap } from '@/data/fortune'
 import { board } from '@/data/board'
@@ -64,6 +64,13 @@ function useOutcome(state: GameState, drawn: DrawnCard) {
 export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: DrawnCard }) {
   const { t, text, money } = useI18n()
   const applyDrawnCard = useGame((s) => s.applyDrawnCard)
+  // The sheet lingers while it animates out, so a dismissal can only count once.
+  const dismissed = useRef(false)
+  const dismiss = useCallback(() => {
+    if (dismissed.current) return
+    dismissed.current = true
+    applyDrawnCard()
+  }, [applyDrawnCard])
   const words = useCardWords(drawn)
   const outcome = useOutcome(state, drawn)
   const drawer = state.players[drawn.playerId]
@@ -93,8 +100,8 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
   }, [isBot, turned])
 
   useEffect(() => {
-    if (isBot && elapsed >= readingMs) applyDrawnCard()
-  }, [isBot, elapsed, readingMs, applyDrawnCard])
+    if (isBot && elapsed >= readingMs) dismiss()
+  }, [isBot, elapsed, readingMs, dismiss])
 
   const isFortune = drawn.type === 'fortune'
   const deckName = text(getSpace(isFortune ? 'fortune-1' : 'finance-1').name)
@@ -131,7 +138,7 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
           style={{ perspective: 1200 }}
           onClick={() => {
             if (!turned) setTurned(true)
-            else if (isBot) applyDrawnCard()
+            else if (isBot) dismiss()
           }}
         >
           <CentreCard>
@@ -188,7 +195,7 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
           )}
           {outcome && <p className="text-sm text-ink">{outcome}</p>}
           {!isBot && (
-            <Button size="large" cover="full" onClick={applyDrawnCard}>
+            <Button size="large" cover="full" onClick={dismiss}>
               {t('draw.continue')}
             </Button>
           )}
