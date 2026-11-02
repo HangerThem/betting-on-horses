@@ -72,6 +72,27 @@ export function useTurnSteps(state: GameState): TurnSteps | null {
     }
   }
 
+  const sold = state.lastAuction
+  if (sold) {
+    const space = spaceName(sold.spaceId as SpaceId)
+    const winner = state.players[sold.winnerId].name
+    const mover = phase.type === 'awaitingRoll' || phase.type === 'awaitingEndTurn' ? phase : null
+    const moverPlayer = mover && state.players[mover.playerId]
+    const passBack = moverPlayer && !moverPlayer.isBot && moverPlayer.id !== sold.winnerId
+    return {
+      labels: [
+        rolled,
+        t('turn.declined', { space }),
+        t('turn.auctionWon', { name: winner }),
+        mover?.type === 'awaitingRoll' ? t('turn.rollAgain') : end,
+      ],
+      step: CURRENT_STEP,
+      note: passBack
+        ? t('turn.auctionWonPass', { name: moverPlayer.name, space, winner })
+        : t('turn.auctionWonNote', { space, winner }),
+    }
+  }
+
   if (phase.type === 'auction') {
     const space = spaceName(phase.spaceId as SpaceId)
     const bidder = state.players[phase.currentBidderId]

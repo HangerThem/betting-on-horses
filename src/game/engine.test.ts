@@ -7,6 +7,7 @@ import { horseMap, horses } from '@/data/horses'
 import { utilities, utilityMap } from '@/data/utilities'
 import { veterinaryMap } from '@/data/veterinaries'
 import {
+  acknowledgeAuction,
   acknowledgeRent,
   applyDrawnCard,
   buySpace,
@@ -894,6 +895,19 @@ describe('auction with one bidder left', () => {
     expect(next.ownership.fantome.ownerId).toBe('p1')
     expect(next.players.p1.money).toBe(5000 - 700)
     expect(next.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p2' })
+  })
+
+  it('records the sale until it has been shown', () => {
+    const sold = placeBid(auctionWithOnlyP1Left(), 'p1', 700)
+
+    expect(sold.lastAuction).toEqual({
+      spaceId: 'fantome',
+      winnerId: 'p1',
+      amount: 700,
+      cashBefore: 5000,
+    })
+    expect(acknowledgeAuction(sold).lastAuction).toBeNull()
+    expect(endTurn(sold).lastAuction).toBeNull()
   })
 
   it('ends unsold when the last player passes without a bid', () => {

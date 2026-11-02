@@ -30,6 +30,7 @@ import { useSkin } from '@/store/skin'
 import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
 import { spaceColor } from './spaceColor'
+import { AuctionResultSheet } from './board/AuctionResultSheet'
 import { AuctionSheet } from './board/AuctionSheet'
 import { CardDrawSheet } from './board/CardDrawSheet'
 import { PurchaseSheet } from './board/PurchaseSheet'
@@ -155,6 +156,14 @@ function centreFocus(
       key: `auction-${phase.spaceId}`,
       spaceId: phase.spaceId as SpaceId,
       sheet: <AuctionSheet state={state} phase={phase} />,
+      blocking: true,
+    }
+  }
+  if (state.lastAuction) {
+    return {
+      key: `sold-${state.lastAuction.spaceId}`,
+      spaceId: state.lastAuction.spaceId as SpaceId,
+      sheet: <AuctionResultSheet state={state} result={state.lastAuction} />,
       blocking: true,
     }
   }

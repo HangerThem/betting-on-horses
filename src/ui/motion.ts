@@ -15,6 +15,9 @@ export const BOT_THINK_MS = 900
 /** How long a bot's drawn card stays face down before the bot turns it over. */
 export const BOT_CARD_TURN_MS = 700
 
+/** How long a result stays up when no person has to click it away. */
+export const BOT_RESULT_MS = 2500
+
 /** The longest hovering can hold a bot's drawn card up. */
 export const BOT_CARD_MAX_HOLD_MS = 8000
 

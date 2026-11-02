@@ -167,6 +167,16 @@ export interface RentPayment {
   ownerBefore: number
 }
 
+/** Display-only record of an auction just won, until it's been shown. The sale has already
+ * happened. */
+export interface AuctionResult {
+  spaceId: OwnableId
+  winnerId: PlayerId
+  amount: number
+  /** The winner's cash from before paying. */
+  cashBefore: number
+}
+
 export interface GameState {
   /** PRNG state, advanced by a pure function. Same seed + commands = same game. */
   rng: number
@@ -179,6 +189,7 @@ export interface GameState {
   finance: DeckState<FinanceCardId>
   phase: GamePhase
   lastRent: RentPayment | null
+  lastAuction: AuctionResult | null
   /** The dice of the latest roll, display-only. */
   lastRoll: readonly number[] | null
 }
@@ -233,6 +244,7 @@ export function createInitialState(input: NewGameInput): GameState {
     finance: { deck: [...financeDeck], discardPile: [] },
     phase: { type: 'lobby' },
     lastRent: null,
+    lastAuction: null,
     lastRoll: null,
   }
 }

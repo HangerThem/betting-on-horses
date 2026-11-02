@@ -130,6 +130,7 @@ function handOffTurn(
         players,
         round,
         lastRent: null,
+        lastAuction: null,
         phase: { type: 'awaitingRoll', playerId: candidate.id, doublesCount: 0 },
       }
     }
@@ -580,7 +581,7 @@ function startRoll(state: GameState, diceResults: readonly number[]): GameState 
     throw new Error(`Cannot roll outside of awaitingRoll phase (current: ${state.phase.type})`)
   }
   const { playerId, doublesCount } = state.phase
-  state = { ...state, lastRent: null, lastRoll: [...diceResults] }
+  state = { ...state, lastRent: null, lastAuction: null, lastRoll: [...diceResults] }
   const player = state.players[playerId]
   const diceTotal = diceResults.reduce((sum, value) => sum + value, 0)
   const isDoubles = diceResults.length === 2 && diceResults[0] === diceResults[1]
@@ -687,6 +688,12 @@ function settleAuction(
   const buyer = state.players[phase.highBidderId]
   return {
     ...state,
+    lastAuction: {
+      spaceId: phase.spaceId,
+      winnerId: phase.highBidderId,
+      amount: phase.highBid,
+      cashBefore: buyer.money,
+    },
     players: {
       ...state.players,
       [phase.highBidderId]: { ...buyer, money: buyer.money - phase.highBid },
@@ -832,6 +839,11 @@ export function declareBankruptcy(state: GameState): GameState {
     return { ...next, phase: { type: 'gameOver', winnerId: turnOrder[0] } }
   }
   return handOffTurn(next, state.turnOrder, debtorId)
+}
+
+/** The auction's result has been shown. The sale has already happened. */
+export function acknowledgeAuction(state: GameState): GameState {
+  return { ...state, lastAuction: null }
 }
 
 /** The payer has seen the rent they paid. The money moved on landing, so nothing else changes. */

@@ -4,6 +4,7 @@ import type { HorseId } from '@/data/horses'
 import type { PlayerColorId } from '@/data/playerColors'
 import {
   applyDrawnCard,
+  acknowledgeAuction,
   acknowledgeRent,
   buySpace,
   collectStartBonus,
@@ -69,6 +70,7 @@ interface GameStore {
   /** Plays out the drawn card, now it's been dismissed. */
   applyDrawnCard: () => void
   acknowledgeRent: () => void
+  acknowledgeAuction: () => void
   /** The moving token is crossing Start. Safe to call more than once. */
   collectStartBonus: () => void
   /** The moving token has arrived. Safe to call more than once. */
@@ -137,6 +139,7 @@ export const useGame = create<GameStore>()(
         endTurn: () => play(endTurn),
         applyDrawnCard: () => play(applyDrawnCard),
         acknowledgeRent: () => play(acknowledgeRent),
+        acknowledgeAuction: () => play(acknowledgeAuction),
         collectStartBonus: () => {
           const phase = get().state?.phase
           if (phase?.type === 'moving' && phase.startBonus > 0) play(collectStartBonus)

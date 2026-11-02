@@ -41,6 +41,7 @@ export function ActionPanel({ state }: { state: GameState }) {
   // A card comes first, and purchases and auctions happen in the board's centre.
   if (
     cardToShow(state) ||
+    state.lastAuction ||
     phase.type === 'moving' ||
     phase.type === 'awaitingPurchase' ||
     phase.type === 'auction'

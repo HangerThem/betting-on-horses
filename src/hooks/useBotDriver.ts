@@ -47,6 +47,8 @@ export function useBotDriver() {
     if (cardToShow(state)) return
     // A moving token lands by itself, when the board says it has arrived.
     if (state.phase.type === 'moving') return
+    // The auction's result is showing; the sheet clears it.
+    if (state.lastAuction) return
 
     const activeId = activePlayerId(state.phase)
     if (!activeId || !state.players[activeId].isBot || diceStatus !== 'idle') return
