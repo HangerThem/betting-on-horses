@@ -39,19 +39,19 @@ export function CornerTile({ spaceId, side }: { spaceId: SpaceId; side: keyof ty
       />
       <span
         aria-hidden
-        className="absolute top-[14%] left-[14%] flex size-[42%] items-center justify-center rounded-full"
+        className="absolute top-[15%] left-[15%] flex size-[40%] items-center justify-center rounded-full"
         style={{ backgroundColor: accent }}
       >
         <span
           className={`size-1/2 rotate-45 ${space.type === 'start' ? 'bg-card-ink/80' : 'bg-card'}`}
         />
       </span>
-      <span className="absolute inset-x-0 top-[60%] flex -rotate-45 flex-col items-center leading-none">
-        <span className="font-katari text-[13cqw] font-semibold whitespace-nowrap">
+      <span className="absolute top-[66%] left-[66%] flex -translate-1/2 -rotate-45 flex-col items-center leading-none">
+        <span className="font-katari text-[11cqw] font-semibold whitespace-nowrap">
           {text(space.name)}
         </span>
         {note && (
-          <span className="mt-[2cqw] text-[8cqw] whitespace-nowrap text-card-muted">{note}</span>
+          <span className="mt-[2cqw] text-[7.5cqw] whitespace-nowrap text-card-muted">{note}</span>
         )}
       </span>
     </div>
