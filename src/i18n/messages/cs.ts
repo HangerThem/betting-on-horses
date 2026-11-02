@@ -329,6 +329,7 @@ export const cs = {
   'final.stables': 'Kompletní stáje: {count}',
   'final.horseOne': '1 kůň',
   'final.horses': 'Koní: {count}',
+  'final.otherOne': '1 další pole',
   'final.others': 'Dalších polí: {count}',
   'final.bankrupt': 'Bankrot',
   'final.bankruptIn': 'Bankrot v {round}. kole',

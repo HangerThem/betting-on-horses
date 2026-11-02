@@ -66,7 +66,8 @@ export function GameOverScreen({ state, winnerId }: { state: GameState; winnerId
       t(completeStables === 1 ? 'final.stableOne' : 'final.stables', { count: completeStables }),
       t(horseCount === 1 ? 'final.horseOne' : 'final.horses', { count: horseCount }),
     ]
-    if (otherSpaces > 0) parts.push(t('final.others', { count: otherSpaces }))
+    if (otherSpaces > 0)
+      parts.push(t(otherSpaces === 1 ? 'final.otherOne' : 'final.others', { count: otherSpaces }))
     return parts.join(' · ')
   }
 

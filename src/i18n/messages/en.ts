@@ -331,6 +331,7 @@ export const en = {
   'final.stables': '{count} stables complete',
   'final.horseOne': '1 horse',
   'final.horses': '{count} horses',
+  'final.otherOne': '1 other space',
   'final.others': '{count} other spaces',
   'final.bankrupt': 'Bankrupt',
   'final.bankruptIn': 'Bankrupt in round {round}',
