@@ -79,7 +79,7 @@ export function PhoneBoard({ state }: { state: GameState }) {
       style={{
         height: height || undefined,
         aspectRatio: height ? undefined : '1',
-        maxWidth: close ? undefined : 'calc(100dvh - 22rem)',
+        maxWidth: close ? undefined : 'calc(100dvh - 24rem)',
       }}
     >
       {width > 0 && (
