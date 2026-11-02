@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useId, useState, type ReactNode } from 'react'
 import { fortuneCardMap, type FortuneCardId } from '@/data/fortune'
 import { MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
 import { stables } from '@/data/stables'
@@ -83,6 +83,7 @@ function Note({ children }: { children: ReactNode }) {
 export function TurnPanel({ state, children }: { state: GameState; children: ReactNode }) {
   const { t } = useI18n()
   const custom = useTurnSteps(state)
+  const stepDotId = useId()
   const playerId = activePlayerId(state.phase)
   if (!playerId) return null
   const player = state.players[playerId]
@@ -93,7 +94,13 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
 
   return (
     <Panel>
-      <div className="flex items-center gap-3">
+      <motion.div
+        key={playerId}
+        className="flex items-center gap-3"
+        initial={{ opacity: 0, x: 14 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+      >
         <Token name={player.name} color={player.color} size={TOKEN_SIZE.turn} active />
         <div className="flex min-w-0 flex-col">
           <span className="truncate type-heading text-ink">
@@ -106,7 +113,7 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
               })}
           </span>
         </div>
-      </div>
+      </motion.div>
 
       <ol className="flex flex-col gap-2 px-1">
         {stepLabels.map((label, i) => (
@@ -114,16 +121,18 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
             key={label}
             className={`flex items-center gap-2.5 text-sm ${i === step ? 'font-medium text-ink' : 'text-muted'}`}
           >
-            <span
-              className={`size-3 rounded-full border-2 ${
-                i === step
-                  ? 'border-ink bg-ink ring-2 ring-ink/20 ring-offset-2 ring-offset-panel'
-                  : i < step
-                    ? 'border-muted bg-muted'
-                    : 'border-white/25'
-              }`}
-              aria-hidden
-            />
+            <span className="relative size-3 shrink-0" aria-hidden>
+              <span
+                className={`absolute inset-0 rounded-full border-2 ${i < step ? 'border-muted bg-muted' : 'border-white/25'}`}
+              />
+              {i === step && (
+                <motion.span
+                  layoutId={stepDotId}
+                  className="absolute inset-0 rounded-full bg-ink ring-2 ring-ink/20 ring-offset-2 ring-offset-panel"
+                  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                />
+              )}
+            </span>
             {label}
           </li>
         ))}

@@ -102,8 +102,8 @@ function AssetRow({
         role="presentation"
         onMouseEnter={onSelect}
         onFocusCapture={onSelect}
-        className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 lg:grid-cols-[9rem_minmax(0,1fr)_4.5rem_auto] ${
-          selected ? 'border-accent/70 bg-accent/10' : 'border-white/10 bg-panel'
+        className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 transition-colors lg:grid-cols-[9rem_minmax(0,1fr)_4.5rem_auto] ${
+          selected ? 'border-accent/70 bg-accent/10' : 'border-white/10 bg-panel hover:border-white/25'
         }`}
       >
         <button
