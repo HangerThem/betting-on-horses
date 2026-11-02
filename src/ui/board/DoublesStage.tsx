@@ -53,7 +53,7 @@ export function DoublesStage({ state, playerId }: { state: GameState; playerId: 
             return (
               <li
                 key={i}
-                className={`rounded-full px-4 py-1 text-sm font-semibold text-card-ink ${tone.chip} ${out ? 'text-page' : ''}`}
+                className={`rounded-full px-4 py-1 text-sm font-semibold text-page ${tone.chip}`}
               >
                 {roll.dice.join(' + ')}
               </li>
