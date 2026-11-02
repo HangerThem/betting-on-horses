@@ -38,6 +38,17 @@ export function GameMenu({ onOpenStyle }: { onOpenStyle: () => void }) {
           cover="full"
           onClick={() => {
             close()
+            navigate('/how-to-play')
+          }}
+        >
+          {t('menu.howToPlay')}
+        </Button>
+        <Button
+          variant="secondary"
+          size="large"
+          cover="full"
+          onClick={() => {
+            close()
             navigate('/')
           }}
         >

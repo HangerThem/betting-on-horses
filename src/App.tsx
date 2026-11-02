@@ -1,6 +1,8 @@
 import { MotionConfig } from 'motion/react'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { GamePage } from '@/pages/GamePage'
+import { ErrorBoundary } from '@/ui/feedback/ErrorBoundary'
+import { HowToPlayPage } from '@/pages/HowToPlayPage'
 import { SetupPage } from '@/pages/SetupPage'
 import { KitPage } from '@/pages/KitPage'
 
@@ -9,14 +11,17 @@ import { KitPage } from '@/pages/KitPage'
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<SetupPage />} />
-          <Route path="game" element={<GamePage />} />
-          <Route path="kit" element={<KitPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
+      <ErrorBoundary>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<SetupPage />} />
+            <Route path="game" element={<GamePage />} />
+            <Route path="how-to-play" element={<HowToPlayPage />} />
+            <Route path="kit" element={<KitPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </ErrorBoundary>
     </MotionConfig>
   )
 }

@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 import type { GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useMenu } from '@/store/menu'
@@ -29,6 +30,7 @@ function Icon({ children }: { children: ReactNode }) {
 
 export function GameHeader({ state }: { state: GameState }) {
   const { t } = useI18n()
+  const navigate = useNavigate()
   const styleOpen = useMenu((s) => s.styleOpen)
   const setStyleOpen = useMenu((s) => s.setStyleOpen)
   const closeStyle = useCallback(() => setStyleOpen(false), [setStyleOpen])
@@ -44,7 +46,12 @@ export function GameHeader({ state }: { state: GameState }) {
       </div>
 
       <div className="flex items-center gap-1">
-        <button type="button" className={iconButton} aria-label={t('layout.rules')}>
+        <button
+          type="button"
+          className={iconButton}
+          aria-label={t('layout.rules')}
+          onClick={() => navigate('/how-to-play')}
+        >
           <Icon>
             <path d="M6 3h12v18l-6-4-6 4V3Z" />
           </Icon>

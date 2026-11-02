@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { DEFAULT_RULES_CONFIG } from '@/game/engine'
 import { firstFreeColor, type PlayerColorId } from '@/data/playerColors'
 import { Panel } from './layout/Panel'
@@ -273,6 +273,12 @@ export function GameSetup() {
         <Button size="large" cover="full" onClick={start}>
           {t('setup.start')}
         </Button>
+        <Link
+          to="/how-to-play"
+          className="text-center text-sm text-muted underline underline-offset-4 hover:text-ink"
+        >
+          {t('menu.howToPlay')}
+        </Link>
         {previousGame && (
           <Button cover="full" variant="secondary" onClick={() => navigate('/game')}>
             {t('setup.continueLast', { round: previousGame.round })}
