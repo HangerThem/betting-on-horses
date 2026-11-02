@@ -109,6 +109,19 @@ export function prepareForSeasonalRace(
   }
 }
 
+/** What selling back the top preparation on a horse at this level refunds. */
+export function preparationRefund(horseId: HorseId, raceLevel: RaceLevel): number {
+  const horse = horseMap.get(horseId)
+  if (!horse) {
+    throw new Error(`Horse with ID ${horseId} not found`)
+  }
+  const price =
+    raceLevel === SEASONAL_RACE_LEVEL
+      ? seasonalRacePreparationPrice(horseId)
+      : horse.racePreparationPrice
+  return Math.floor(price * 0.5)
+}
+
 /**
  * Sells back one level of preparation at half its price — the same escape hatch Monopoly
  * gives for houses, and the only way to clear a horse for mortgaging.
@@ -131,8 +144,7 @@ export function sellRacePreparation(
   }
 
   const isSeasonal = ownership.raceLevel === SEASONAL_RACE_LEVEL
-  const price = isSeasonal ? seasonalRacePreparationPrice(horseId) : horse.racePreparationPrice
-  const refund = Math.floor(price * 0.5)
+  const refund = preparationRefund(horseId, ownership.raceLevel)
   const nextLevel: RaceLevel = isSeasonal
     ? MAX_RACE_LEVEL
     : ((ownership.raceLevel - 1) as RaceLevel)

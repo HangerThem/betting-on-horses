@@ -585,6 +585,11 @@ export function payDebt(state: GameState): GameState {
   return { ...state, players, phase: resume }
 }
 
+/** What mortgaging this space pays out. */
+export function mortgageValue(spaceId: OwnableId): number {
+  return Math.floor(ownableBuyPrice(spaceId) * MORTGAGE_RATE)
+}
+
 /** Mortgage value is half the buy price; lifting it later costs that plus 10% interest —
  * the standard ratio this game's rules are modeled after. */
 export function mortgageSpace(state: GameState, playerId: PlayerId, spaceId: OwnableId): GameState {
@@ -599,7 +604,7 @@ export function mortgageSpace(state: GameState, playerId: PlayerId, spaceId: Own
     throw new Error('Sell the race preparations on this horse before mortgaging it')
   }
 
-  const value = Math.floor(ownableBuyPrice(spaceId) * MORTGAGE_RATE)
+  const value = mortgageValue(spaceId)
   const player = state.players[playerId]
   return {
     ...state,
