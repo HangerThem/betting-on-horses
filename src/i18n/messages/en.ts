@@ -58,6 +58,7 @@ export const en = {
   'players.title': 'Players',
   'players.turn': 'Current turn',
   'players.disqualified': 'Disqualified (served {turns})',
+  'players.skipTurns': 'Turns to skip: {turns}',
   'players.heldCards': 'Held cards: {count}',
   'players.properties': 'Properties: {count}',
 

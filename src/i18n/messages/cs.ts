@@ -58,6 +58,7 @@ export const cs = {
   'players.title': 'Hráči',
   'players.turn': 'Na tahu',
   'players.disqualified': 'Distanc (odpykáno tahů: {turns})',
+  'players.skipTurns': 'Vynechané tahy: {turns}',
   'players.heldCards': 'Držené karty: {count}',
   'players.properties': 'Nemovitosti: {count}',
 

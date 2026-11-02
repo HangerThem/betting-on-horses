@@ -66,6 +66,11 @@ export function PlayersPanel({ state }: { state: GameState }) {
                   {player.heldCards.length > 0 && (
                     <span>{t('players.heldCards', { count: player.heldCards.length })}</span>
                   )}
+                  {player.skipTurns > 0 && (
+                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-400">
+                      {t('players.skipTurns', { turns: player.skipTurns })}
+                    </span>
+                  )}
                   {player.disqualified && (
                     <span className="rounded-full bg-red-500/15 px-2 py-0.5 font-medium text-red-400">
                       {t('players.disqualified', { turns: player.disqualified.turnsServed })}
