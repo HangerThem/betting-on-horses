@@ -163,10 +163,12 @@ function ActionPreview({
   state,
   playerId,
   id,
+  tab,
 }: {
   state: GameState
   playerId: PlayerId
   id: OwnableId
+  tab: StableTab
 }) {
   const { t, text, money, language } = useI18n()
   const prepareProblem = usePrepareProblem(state, playerId)
@@ -179,6 +181,11 @@ function ActionPreview({
   if (mortgaged) {
     title = t('stable.preview.lift', { name })
     rows.push({ label: t('stable.preview.cost'), value: money(unmortgageCost(id)) })
+  } else if (tab === 'mortgages') {
+    title = raceLevel > 0 ? t('stable.locked.sellFirst') : t('stable.preview.mortgage', { name })
+    if (raceLevel === 0) {
+      rows.push({ label: t('stable.preview.pays'), value: money(mortgageValue(id)) })
+    }
   } else if (isHorse(id) && !prepareProblem(id) && raceLevel < SEASONAL_LEVEL) {
     const next = nextPreparation(id, raceLevel)
     const ordinal = language === 'en' ? ENGLISH_ORDINALS[raceLevel] : `${raceLevel + 1}.`
@@ -563,7 +570,7 @@ function StableForm({
               </div>
             </div>
             <div className="w-full">
-              <ActionPreview state={state} playerId={playerId} id={selected} />
+              <ActionPreview state={state} playerId={playerId} id={selected} tab={tab} />
             </div>
           </aside>
         )}

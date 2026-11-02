@@ -521,9 +521,11 @@ function TradeOutcomes() {
       <div className="flex flex-wrap items-center gap-6 px-1">
         <OutcomeBadge name="T" color="blue" accepted size={TOKEN_SIZE.stage} />
         <OutcomeBadge name="T" color="blue" accepted={false} size={TOKEN_SIZE.stage} />
-        <div className="relative h-24 w-56 rounded-xl bg-linear-to-b from-felt to-felt-deep p-3">
+        <div className="relative h-32 w-56 rounded-xl bg-linear-to-b from-felt to-felt-deep p-3">
           <span className="type-label text-felt-text">Sold at auction</span>
-          <SoldStamp label="SOLD" />
+          <span className="absolute inset-x-0 top-6 bottom-0 block">
+            <SoldStamp label="SOLD" />
+          </span>
         </div>
         <ul className="flex flex-wrap gap-1.5 rounded-xl bg-linear-to-b from-felt to-felt-deep p-3">
           <BidChip color="#2a9d8f" state="current">
