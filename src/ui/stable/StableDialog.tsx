@@ -578,7 +578,7 @@ function StableForm({
 
       <SheetFooter>
         <p className="text-sm text-muted">{t('stable.footer')}</p>
-        <Button variant="confirm" size="large" onClick={onClose}>
+        <Button variant="confirm" size="large" padDefault onClick={onClose}>
           {t('stable.done')}
         </Button>
       </SheetFooter>

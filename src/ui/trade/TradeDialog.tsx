@@ -186,6 +186,7 @@ function TradeForm({
                 key={id}
                 type="button"
                 aria-pressed={selected}
+                data-pad-tab
                 onClick={() => {
                   setToId(id)
                   setReceive(EMPTY_SIDE)
@@ -243,6 +244,7 @@ function TradeForm({
           <Button
             size="large"
             locked={problem ?? undefined}
+            padDefault
             onClick={() => {
               if (counter) counterTrade(offer)
               else proposeTrade(offer)

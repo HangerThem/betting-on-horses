@@ -255,13 +255,13 @@ export function TradeOfferDialog({ state }: { state: GameState }) {
       <SheetFooter>
         <p className="max-w-md text-sm text-muted">{t('offer.counterNote', { name: from.name })}</p>
         <div className="flex gap-2">
-          <Button variant="secondary" size="large" onClick={declineTrade}>
+          <Button variant="secondary" size="large" padAction="back" padGuard onClick={declineTrade}>
             {t('trade.decline')}
           </Button>
           <Button variant="secondary" size="large" onClick={() => setCountering(true)}>
             {t('offer.counter')}
           </Button>
-          <Button size="large" locked={problem ?? undefined} onClick={acceptTrade}>
+          <Button size="large" locked={problem ?? undefined} padDefault onClick={acceptTrade}>
             {t('trade.accept')}
           </Button>
         </div>

@@ -307,10 +307,15 @@ export function DebtDialog({ state, phase }: { state: GameState; phase: DebtPhas
       <SheetFooter>
         {confirmingBankruptcy ? (
           <div className="flex gap-2">
-            <Button variant="destructive" size="large" onClick={game.declareBankruptcy}>
+            <Button variant="destructive" size="large" padHold onClick={game.declareBankruptcy}>
               {t('debt.confirmBankrupt')}
             </Button>
-            <Button variant="secondary" size="large" onClick={() => setConfirmingBankruptcy(false)}>
+            <Button
+              variant="secondary"
+              size="large"
+              padAction="back"
+              onClick={() => setConfirmingBankruptcy(false)}
+            >
               {t('debt.keepPlaying')}
             </Button>
           </div>
@@ -339,6 +344,7 @@ export function DebtDialog({ state, phase }: { state: GameState; phase: DebtPhas
                   ? undefined
                   : t('debt.short', { amount: money(phase.amount - debtor.money) })
               }
+              padDefault
               onClick={game.payDebt}
             >
               {t('debt.pay', { creditor: creditorName, amount: money(phase.amount) })}

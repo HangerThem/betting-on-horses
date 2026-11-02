@@ -107,7 +107,7 @@ export function AuctionResultSheet({ state, result }: { state: GameState; result
           {setLine && <span className="text-xs text-felt-text">{setLine}</span>}
         </div>
         {waitsForClick && (
-          <Button size="large" cover="full" onClick={acknowledgeAuction}>
+          <Button size="large" cover="full" padDefault onClick={acknowledgeAuction}>
             {t('auction.backTo', { name: mover.name })}
           </Button>
         )}

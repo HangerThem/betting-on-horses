@@ -116,6 +116,7 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
             size="large"
             cover="full"
             className="bg-card-ink text-card shadow-none hover:bg-field"
+            padDefault
             onClick={payRent}
           >
             {t('rent.pay', { amount: money(rent.amount) })}

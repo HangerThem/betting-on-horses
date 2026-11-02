@@ -92,7 +92,7 @@ export function TableStyleSheet({
   }
 
   return (
-    <Sheet open={open} onDismiss={onClose} className="h-full max-h-[47rem] max-w-[70rem]">
+    <Sheet open={open} onDismiss={onClose} anyone className="h-full max-h-[47rem] max-w-[70rem]">
       <SheetHeader>
         <div className="flex flex-col gap-1">
           <SheetTitle>{t('style.title')}</SheetTitle>
@@ -208,7 +208,7 @@ export function TableStyleSheet({
         <Button variant="secondary" size="large" onClick={skin.reset}>
           {t('style.reset')}
         </Button>
-        <Button variant="confirm" size="large" onClick={onClose}>
+        <Button variant="confirm" size="large" padDefault onClick={onClose}>
           {t('stable.done')}
         </Button>
       </SheetFooter>

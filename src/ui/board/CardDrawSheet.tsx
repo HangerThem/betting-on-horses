@@ -198,7 +198,7 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
           )}
           {outcome && <p className="text-sm text-ink">{outcome}</p>}
           {!isBot && (
-            <Button size="large" cover="full" onClick={dismiss}>
+            <Button size="large" cover="full" padDefault onClick={dismiss}>
               {t('draw.continue')}
             </Button>
           )}

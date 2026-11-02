@@ -120,7 +120,7 @@ export function GameOverScreen({ state, winnerId }: { state: GameState; winnerId
           </h1>
           {finishLine && <p className="max-w-md text-lg text-ink/90">{finishLine}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button size="large" onClick={rematch}>
+            <Button size="large" padDefault onClick={rematch}>
               {t('final.rematch')}
             </Button>
             <Button variant="felt" size="large" onClick={reset}>

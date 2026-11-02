@@ -43,6 +43,7 @@ export function DisqualifiedSheet({ state, playerId }: { state: GameState; playe
       <Button
         size="large"
         cover="full"
+        padDefault
         onClick={() => roll({ values: nextDice(state), seed: state.rng })}
       >
         {t('disqualified.roll')}

@@ -1,5 +1,7 @@
 import { motion, type HTMLMotionProps } from 'motion/react'
+import type { ReactNode } from 'react'
 import { tv, type VariantProps } from 'tailwind-variants'
+import { PadActionGlyph, type PadAction } from '@/ui/controller/PadGlyph'
 
 const button = tv({
   base: 'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-medium select-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30',
@@ -47,6 +49,14 @@ type ButtonProps = HTMLMotionProps<'button'> &
     // Why the action isn't available. Shows the locked style and this text on hover,
     // and the button does nothing; unlike `disabled`, it stays visible and focusable.
     locked?: string
+    /** Where a controller's focus goes first, and what A presses. */
+    padDefault?: boolean
+    /** The controller button that presses this one, wherever focus is. */
+    padAction?: PadAction
+    /** B's first press only moves here, as this can't be undone. */
+    padGuard?: boolean
+    /** On a controller, A has to be held. */
+    padHold?: boolean
   }
 
 export function Button({
@@ -57,6 +67,10 @@ export function Button({
   type = 'button',
   locked,
   onClick,
+  padDefault,
+  padAction,
+  padGuard,
+  padHold,
   children,
   ...props
 }: ButtonProps) {
@@ -69,9 +83,15 @@ export function Button({
       aria-disabled={locked ? true : undefined}
       onClick={locked ? undefined : onClick}
       className={button({ variant: locked ? 'locked' : variant, size, cover, className })}
+      data-focus-default={padDefault ? true : undefined}
+      data-pad-action={padAction}
+      data-pad-guard={padGuard ? true : undefined}
+      data-pad-hold={padHold ? true : undefined}
       {...props}
     >
-      {children}
+      {children as ReactNode}
+      {(padDefault || padHold) && <PadActionGlyph action="confirm" />}
+      {padAction && <PadActionGlyph action={padAction} />}
     </motion.button>
   )
 }

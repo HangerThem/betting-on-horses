@@ -49,7 +49,7 @@ export function ActionPanel({ state }: { state: GameState }) {
   // awaitingEndTurn
   return (
     <Panel>
-      <Button onClick={() => game.endTurn()}>{t('action.endTurn')}</Button>
+      <Button padDefault onClick={() => game.endTurn()}>{t('action.endTurn')}</Button>
     </Panel>
   )
 }
