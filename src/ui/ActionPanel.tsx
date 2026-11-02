@@ -3,7 +3,13 @@ import { horseMap, type HorseId } from '@/data/horses'
 import { getSpace } from '@/data/spaces'
 import type { Text } from '@/i18n/text'
 import { ownableBuyPrice } from '@/game/engine'
-import { activePlayerId, ownedBy, type GameState, type OwnableId } from '@/game/gameState'
+import {
+  activePlayerId,
+  ownedBy,
+  rentToConfirm,
+  type GameState,
+  type OwnableId,
+} from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { Button } from '@/ui/inputs/Button'
@@ -195,6 +201,9 @@ export function ActionPanel({ state }: { state: GameState }) {
 
   if (phase.type === 'trade')
     return <TradeOfferDialog key={JSON.stringify(phase.offer)} state={state} />
+
+  // Rent comes first: the board shows it, and End Turn waits for the payer to confirm.
+  if (rentToConfirm(state)) return null
 
   // awaitingEndTurn
   return (

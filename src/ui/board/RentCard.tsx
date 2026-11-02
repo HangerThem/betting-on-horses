@@ -1,0 +1,123 @@
+import { getSpace, type SpaceId } from '@/data/spaces'
+import { ownedBy, rentToConfirm, type GameState, type RentPayment } from '@/game/gameState'
+import { useI18n } from '@/i18n/useI18n'
+import { useGame } from '@/store/game'
+import { Token } from '@/ui/board/Token'
+import { Button } from '@/ui/inputs/Button'
+import { spaceColor } from '@/ui/spaceColor'
+
+/** The space's whole rent ladder, with the rung just paid marked. */
+function useRentRows(state: GameState, rent: RentPayment) {
+  const { t, money } = useI18n()
+  const space = getSpace(rent.spaceId as SpaceId)
+  const { raceLevel } = state.ownership[rent.spaceId]
+
+  if (space.type === 'horse') {
+    const prepared = space.raceProfits.slice(0, 4).map((amount, i) => ({
+      label: i === 0 ? t('rent.onePrep') : t('rent.preps', { count: i + 1 }),
+      value: money(amount),
+      current: raceLevel === i + 1,
+    }))
+    return [
+      { label: t('rent.unprepared'), value: money(space.horseRentPrice), current: raceLevel === 0 },
+      ...prepared,
+      { label: t('rent.seasonal'), value: money(space.raceProfits[4]), current: raceLevel === 5 },
+    ]
+  }
+  if (space.type === 'coach') {
+    const held = ownedBy(state, rent.ownerId).filter(
+      (id) => getSpace(id as SpaceId).type === 'coach',
+    ).length
+    return space.licensePrices.map((amount, i) => ({
+      label: t('rent.coaches', { count: i + 1 }),
+      value: money(amount),
+      current: Math.min(held, space.licensePrices.length) === i + 1,
+    }))
+  }
+  if (space.type === 'utility') {
+    const paired = state.ownership[space.pairedWith].ownerId === rent.ownerId
+    return [
+      {
+        label: t('rent.oneService'),
+        value: t('rent.dice', { multiplier: space.rent.base }),
+        current: !paired,
+      },
+      {
+        label: t('rent.bothServices'),
+        value: t('rent.dice', { multiplier: space.rent.paired }),
+        current: paired,
+      },
+    ]
+  }
+  return []
+}
+
+/** Rent just taken on landing: the ladder, where the money went, and the payer's confirmation.
+ * A bot's payment just shows, until its turn moves on. */
+export function RentCard({ state, rent }: { state: GameState; rent: RentPayment }) {
+  const { t, text, money, number } = useI18n()
+  const acknowledgeRent = useGame((s) => s.acknowledgeRent)
+  const rows = useRentRows(state, rent)
+  const space = getSpace(rent.spaceId as SpaceId)
+  const payer = state.players[rent.payerId]
+  const owner = state.players[rent.ownerId]
+  const icon =
+    space.type === 'horse' ? 'horse_head.svg' : space.type === 'coach' ? 'stop_watch.svg' : null
+
+  return (
+    <div className="w-[min(26rem,100%)] overflow-hidden rounded-2xl bg-card text-page shadow-2xl shadow-black/50">
+      <div className="h-3" style={{ backgroundColor: spaceColor(space) }} />
+      <div className="flex flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col">
+            <span className="text-xs font-semibold tracking-[0.15em] text-neutral-600 uppercase">
+              {t('rent.owner', { name: owner.name })}
+            </span>
+            <span className="truncate font-katari text-3xl font-semibold">{text(space.name)}</span>
+          </div>
+          {icon && <img src={icon} alt="" className="size-10 shrink-0" />}
+        </div>
+
+        <ul className="flex flex-col gap-0.5 text-sm">
+          {rows.map(({ label, value, current }) => (
+            <li
+              key={label}
+              aria-current={current || undefined}
+              className={`flex justify-between gap-3 rounded-lg px-2.5 py-1.5 ${current ? 'bg-page font-medium text-ink' : 'text-neutral-700'}`}
+            >
+              <span>{label}</span>
+              <span className="tabular-nums">{value}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-neutral-200/70 px-3 py-2 text-sm tabular-nums">
+          <span className="flex items-center gap-2">
+            <Token name={payer.name} color={payer.color} size={26} />
+            <span>
+              {number(rent.payerBefore)} → <strong>{number(rent.payerBefore - rent.amount)}</strong>
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+          <span className="flex items-center gap-2">
+            <Token name={owner.name} color={owner.color} size={26} />
+            <span>
+              {number(rent.ownerBefore)} → <strong>{number(rent.ownerBefore + rent.amount)}</strong>
+            </span>
+          </span>
+        </div>
+
+        {rentToConfirm(state) && (
+          <Button
+            size="large"
+            cover="full"
+            className="bg-page text-ink shadow-none hover:bg-neutral-800"
+            onClick={acknowledgeRent}
+          >
+            {t('rent.pay', { amount: money(rent.amount) })}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}

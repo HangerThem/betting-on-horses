@@ -5,7 +5,7 @@ import { playerColor } from './playerColors'
 import { Money } from './feedback/Money'
 
 export function PlayersPanel({ state }: { state: GameState }) {
-  const { t } = useI18n()
+  const { t, money } = useI18n()
   const activeId = activePlayerId(state.phase)
   const winnerId = state.phase.type === 'gameOver' ? state.phase.winnerId : null
 
@@ -70,6 +70,16 @@ export function PlayersPanel({ state }: { state: GameState }) {
                   <span>{t('players.properties', { count: ownedBy(state, id).length })}</span>
                   {player.heldCards.length > 0 && (
                     <span>{t('players.heldCards', { count: player.heldCards.length })}</span>
+                  )}
+                  {state.lastRent?.payerId === id && (
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-neutral-200">
+                      {t('players.paidRent', { amount: money(state.lastRent.amount) })}
+                    </span>
+                  )}
+                  {state.lastRent?.ownerId === id && (
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-neutral-200">
+                      {t('players.receivedRent', { amount: money(state.lastRent.amount) })}
+                    </span>
                   )}
                   {player.skipTurns > 0 && (
                     <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-400">

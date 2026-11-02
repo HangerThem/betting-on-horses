@@ -22,6 +22,7 @@ import { useSkin } from '@/store/skin'
 import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
 import { spaceColor } from './spaceColor'
+import { RentCard } from './board/RentCard'
 import { Tile, type Side } from './board/Tile'
 import { Token } from './board/Token'
 import { useHoppingPositions } from './board/hops'
@@ -186,14 +187,22 @@ export function Board({ state = null }: { state?: GameState | null }) {
 
   const felt = feltMap.get(feltId) ?? feltMap.get(defaultFeltSkinId)!
 
-  const centerContent = currentCard ?? lastDrawnCardView(state)
   // Where tokens are drawn: hopping toward the engine's positions, one tile at a time.
   const positions = useHoppingPositions(state, board.length)
+  // Rent shows once the payer's token has actually reached the tile.
+  const rent =
+    state?.lastRent &&
+    positions[state.lastRent.payerId] === state.players[state.lastRent.payerId].position
+      ? state.lastRent
+      : null
+  const centerContent =
+    currentCard ??
+    (state && rent ? <RentCard state={state} rent={rent} /> : lastDrawnCardView(state))
   const inPlayId = state && spaceInPlay(state, positions)
 
   return (
     <div
-      className="relative aspect-square w-full h-full rounded-[1.75rem] p-1.5 shadow-2xl ring-1 shadow-black/50 ring-white/10"
+      className="relative aspect-square h-full w-full rounded-[1.75rem] p-1.5 shadow-2xl ring-1 shadow-black/50 ring-white/10"
       style={{ background: felt.background }}
     >
       <div
@@ -228,7 +237,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
           return (
             <div
               key={id}
-              className={`relative overflow-hidden rounded-md transition-shadow [container-type:size] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''}`}
+              className={`[container-type:size] relative overflow-hidden rounded-md transition-[box-shadow,scale] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''} ${rent?.spaceId === id ? 'z-10 scale-115 shadow-[0_0_0_2px_var(--color-card)]' : ''}`}
               style={{ gridRow: row, gridColumn: column }}
               onPointerEnter={() => setCurrentCard(card)}
               onPointerLeave={() => setCurrentCard(null)}
@@ -249,6 +258,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
                     : null
                 }
                 inPlay={id === inPlayId}
+                dimmed={rent !== null && rent.spaceId !== id}
               />
             </div>
           )
@@ -264,22 +274,26 @@ export function Board({ state = null }: { state?: GameState | null }) {
         >
           {/* The two face-down draw piles, tucked into opposite corners of the centre so
               the title and the shown card sit between them. */}
-          <DeckStack
-            back={<FinanceCardBack />}
-            color={FINANCE_COLOR}
-            label={text(getSpace('finance-1').name)}
-            labelColor={felt.label}
-            rotate={-14}
-            className="top-[6%] left-[8%]"
-          />
-          <DeckStack
-            back={<FortuneCardBack />}
-            color={FORTUNE_COLOR}
-            label={text(getSpace('fortune-1').name)}
-            labelColor={felt.label}
-            rotate={14}
-            className="right-[8%] bottom-[5%]"
-          />
+          {!rent && (
+            <>
+              <DeckStack
+                back={<FinanceCardBack />}
+                color={FINANCE_COLOR}
+                label={text(getSpace('finance-1').name)}
+                labelColor={felt.label}
+                rotate={-14}
+                className="top-[6%] left-[8%]"
+              />
+              <DeckStack
+                back={<FortuneCardBack />}
+                color={FORTUNE_COLOR}
+                label={text(getSpace('fortune-1').name)}
+                labelColor={felt.label}
+                rotate={14}
+                className="right-[8%] bottom-[5%]"
+              />
+            </>
+          )}
           <AnimatePresence mode="wait">
             {centerContent ? (
               <motion.div

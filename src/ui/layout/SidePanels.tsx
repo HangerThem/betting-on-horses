@@ -1,7 +1,8 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
 import { stables } from '@/data/stables'
-import { activePlayerId, ownedBy, type GameState } from '@/game/gameState'
+import { getSpace, type SpaceId } from '@/data/spaces'
+import { activePlayerId, ownedBy, rentToConfirm, type GameState } from '@/game/gameState'
 import { ownsStable } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import type { MessageKey } from '@/i18n/messages/en'
@@ -55,12 +56,24 @@ function currentStep(state: GameState): number {
   }
 }
 
+// Rent is the third step of a turn: rolled, moved, pay, end.
+const RENT_STEP = 2
+
 export function TurnPanel({ state, children }: { state: GameState; children: ReactNode }) {
-  const { t } = useI18n()
+  const { t, text, money } = useI18n()
   const playerId = activePlayerId(state.phase)
   if (!playerId) return null
   const player = state.players[playerId]
-  const step = currentStep(state)
+  const rent = rentToConfirm(state)
+  const step = rent ? RENT_STEP : currentStep(state)
+  const stepLabels = rent
+    ? [
+        t('turn.rolled', { dice: (state.lastRoll ?? []).join(' + ') }),
+        t('turn.movedTo', { space: text(getSpace(rent.spaceId as SpaceId).name) }),
+        t('turn.payRent', { name: state.players[rent.ownerId].name, amount: money(rent.amount) }),
+        t('turn.step.end'),
+      ]
+    : STEPS.map((key) => t(key))
   const doubles = state.phase.type === 'awaitingRoll' ? state.phase.doublesCount : 0
 
   return (
@@ -78,21 +91,33 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
       </div>
 
       <ol className="flex flex-col gap-2 px-1">
-        {STEPS.map((key, i) => (
+        {stepLabels.map((label, i) => (
           <li
-            key={key}
+            key={label}
             className={`flex items-center gap-2.5 text-sm ${i === step ? 'font-medium text-neutral-50' : 'text-neutral-500'}`}
           >
             <span
-              className={`size-3 rounded-full border-2 ${i === step ? 'border-neutral-50 bg-neutral-50 ring-2 ring-neutral-50/20 ring-offset-2 ring-offset-neutral-900' : 'border-neutral-600'}`}
+              className={`size-3 rounded-full border-2 ${
+                i === step
+                  ? 'border-neutral-50 bg-neutral-50 ring-2 ring-neutral-50/20 ring-offset-2 ring-offset-neutral-900'
+                  : rent && i < step
+                    ? 'border-neutral-500 bg-neutral-500'
+                    : 'border-neutral-600'
+              }`}
               aria-hidden
             />
-            {t(key)}
+            {label}
           </li>
         ))}
       </ol>
 
-      {children}
+      {rent ? (
+        <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-neutral-300">
+          {t('turn.rentNote', { name: player.name })}
+        </p>
+      ) : (
+        children
+      )}
 
       <p className="px-1 text-right text-xs text-neutral-500">
         {t('turn.doubles', { count: doubles, max: MAX_CONSECUTIVE_DOUBLES })}
