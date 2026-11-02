@@ -1,11 +1,14 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { MAX_CONSECUTIVE_DOUBLES } from '@/game/engine'
-import { activePlayerId, type GameState } from '@/game/gameState'
+import { stables } from '@/data/stables'
+import { activePlayerId, ownedBy, type GameState } from '@/game/gameState'
+import { ownsStable } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import type { MessageKey } from '@/i18n/messages/en'
 import { useGame } from '@/store/game'
 import { Token } from '@/ui/board/Token'
 import { LogLine } from '@/ui/feedback/LogLine'
+import { StableDialog } from '@/ui/stable/StableDialog'
 import { TradeDialog } from '@/ui/trade/TradeDialog'
 import { tradingPlayerId } from '@/ui/trade/tradeText'
 import { Panel } from './Panel'
@@ -98,37 +101,62 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
   )
 }
 
-const ANYTIME: { id: string; title: MessageKey; note: MessageKey }[] = [
-  { id: 'stable', title: 'anytime.stable', note: 'anytime.stable.note' },
-  { id: 'trade', title: 'anytime.trade', note: 'anytime.trade.note' },
-  { id: 'mortgages', title: 'anytime.mortgages', note: 'anytime.mortgages.note' },
+const ANYTIME: { id: string; title: MessageKey }[] = [
+  { id: 'stable', title: 'anytime.stable' },
+  { id: 'trade', title: 'anytime.trade' },
+  { id: 'mortgages', title: 'anytime.mortgages' },
 ]
 
 export function AnytimePanel({ state }: { state: GameState }) {
-  const { t } = useI18n()
-  const [tradeOpen, setTradeOpen] = useState(false)
-  const closeTrade = useCallback(() => setTradeOpen(false), [])
-  const canTrade = tradingPlayerId(state) !== null && state.turnOrder.length > 1
+  const { t, text } = useI18n()
+  const [open, setOpen] = useState<'trade' | 'stable' | null>(null)
+  const close = useCallback(() => setOpen(null), [])
+  const currentId = tradingPlayerId(state)
+  const canTrade = currentId !== null && state.turnOrder.length > 1
 
-  // Only the trade row does something yet; the others are layout placeholders.
-  const actions: Record<string, { onClick?: () => void; disabled?: boolean }> = {
-    trade: { onClick: () => setTradeOpen(true), disabled: !canTrade },
+  const owned = currentId ? ownedBy(state, currentId) : []
+  const mortgaged = owned.filter((id) => state.ownership[id].mortgaged).length
+  const completeStable = currentId
+    ? stables.find((stable) => ownsStable(state, currentId, stable.id))
+    : undefined
+
+  const actions: Record<string, { onClick: () => void; disabled: boolean; note: string }> = {
+    stable: {
+      onClick: () => setOpen('stable'),
+      disabled: currentId === null,
+      note: completeStable
+        ? t('anytime.stable.complete', { stable: text(completeStable.name) })
+        : t('anytime.stable.note'),
+    },
+    trade: {
+      onClick: () => setOpen('trade'),
+      disabled: !canTrade,
+      note: t('anytime.trade.note'),
+    },
+    mortgages: {
+      onClick: () => setOpen('stable'),
+      disabled: currentId === null,
+      note:
+        mortgaged > 0
+          ? t('anytime.mortgages.some', { count: mortgaged })
+          : t('anytime.mortgages.none'),
+    },
   }
 
   return (
     <Panel title={t('anytime.title')}>
       <ul className="flex flex-col">
-        {ANYTIME.map(({ id, title, note }) => (
+        {ANYTIME.map(({ id, title }) => (
           <li key={id}>
             <button
               type="button"
-              onClick={actions[id]?.onClick}
-              disabled={actions[id]?.disabled}
+              onClick={actions[id].onClick}
+              disabled={actions[id].disabled}
               className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-1 py-2.5 text-left transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
             >
               <span className="flex flex-col">
                 <span className="text-sm font-medium text-neutral-100">{t(title)}</span>
-                <span className="text-xs text-neutral-500">{t(note)}</span>
+                <span className="text-xs text-neutral-500">{actions[id].note}</span>
               </span>
               <span className="text-neutral-400" aria-hidden>
                 ›
@@ -137,7 +165,8 @@ export function AnytimePanel({ state }: { state: GameState }) {
           </li>
         ))}
       </ul>
-      <TradeDialog state={state} open={tradeOpen} onClose={closeTrade} />
+      <TradeDialog state={state} open={open === 'trade'} onClose={close} />
+      <StableDialog state={state} open={open === 'stable'} onClose={close} />
     </Panel>
   )
 }

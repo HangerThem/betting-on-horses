@@ -3,14 +3,7 @@ import { horseMap, type HorseId } from '@/data/horses'
 import { getSpace } from '@/data/spaces'
 import type { Text } from '@/i18n/text'
 import { ownableBuyPrice } from '@/game/engine'
-import {
-  activePlayerId,
-  ownedBy,
-  type GameState,
-  type OwnableId,
-  type PlayerId,
-} from '@/game/gameState'
-import { ownsStable, seasonalRacePreparationPrice } from '@/game/race'
+import { activePlayerId, ownedBy, type GameState, type OwnableId } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { Button } from '@/ui/inputs/Button'
@@ -25,79 +18,6 @@ const panel =
   'flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 p-4 shadow-xl shadow-black/30 backdrop-blur-sm'
 const title = 'font-katari text-lg font-semibold'
 const subtitle = 'text-sm text-neutral-400'
-
-function RacePrepControls({ state, playerId }: { state: GameState; playerId: PlayerId }) {
-  const { t, text, money } = useI18n()
-  const prepareForRace = useGame((s) => s.prepareForRace)
-  const prepareForSeasonalRace = useGame((s) => s.prepareForSeasonalRace)
-  const sellRacePreparation = useGame((s) => s.sellRacePreparation)
-
-  const rows = ownedBy(state, playerId)
-    .filter((id) => horseMap.has(id as HorseId))
-    .map((id) => id as HorseId)
-    .filter((horseId) => !state.ownership[horseId].mortgaged)
-    .filter((horseId) => ownsStable(state, playerId, horseMap.get(horseId)!.stableId))
-
-  if (rows.length === 0) return null
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      {rows.map((horseId) => {
-        const horse = horseMap.get(horseId)!
-        const level = state.ownership[horseId].raceLevel
-        const name = text(horse.name)
-        return (
-          <div key={horseId} className="flex flex-wrap gap-1.5">
-            {level < 4 && (
-              <Button
-                onClick={() => prepareForRace(playerId, horseId)}
-                disabled={state.players[playerId].money < horse.racePreparationPrice}
-                variant="secondary"
-                size="small"
-                className="justify-start text-left text-neutral-300"
-              >
-                {t('action.prepareRace', { name, price: money(horse.racePreparationPrice) })}
-              </Button>
-            )}
-            {level === 4 && (
-              <Button
-                onClick={() => prepareForSeasonalRace(playerId, horseId)}
-                disabled={state.players[playerId].money < seasonalRacePreparationPrice(horseId)}
-                variant="secondary"
-                size="small"
-                className="justify-start text-left text-neutral-300"
-              >
-                {t('action.prepareSeasonal', {
-                  name,
-                  price: money(seasonalRacePreparationPrice(horseId)),
-                })}
-              </Button>
-            )}
-            {level > 0 && (
-              <Button
-                onClick={() => sellRacePreparation(playerId, horseId)}
-                variant="secondary"
-                size="small"
-                className="justify-start text-left text-neutral-300"
-              >
-                {t('action.sellRacePrep', {
-                  name,
-                  refund: money(
-                    Math.floor(
-                      (level === 5
-                        ? seasonalRacePreparationPrice(horseId)
-                        : horse.racePreparationPrice) * 0.5,
-                    ),
-                  ),
-                })}
-              </Button>
-            )}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
 
 export function ActionPanel({ state }: { state: GameState }) {
   const { t, text, money } = useI18n()
@@ -279,7 +199,6 @@ export function ActionPanel({ state }: { state: GameState }) {
   // awaitingEndTurn
   return (
     <div className={panel}>
-      <RacePrepControls state={state} playerId={phase.playerId} />
       <Button onClick={() => game.endTurn()}>{t('action.endTurn')}</Button>
     </div>
   )
