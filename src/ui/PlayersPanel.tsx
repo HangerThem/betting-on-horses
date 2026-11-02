@@ -1,0 +1,82 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { activePlayerId, ownedBy, type GameState } from '@/game/gameState'
+import { useI18n } from '@/i18n/useI18n'
+import { playerColor } from './playerColors'
+import { Money } from './feedback/Money'
+
+export function PlayersPanel({ state }: { state: GameState }) {
+  const { t } = useI18n()
+  const activeId = activePlayerId(state.phase)
+  const winnerId = state.phase.type === 'gameOver' ? state.phase.winnerId : null
+
+  return (
+    <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 p-4 shadow-xl shadow-black/30 backdrop-blur-sm">
+      <h2 className="px-1 text-xs font-semibold tracking-[0.2em] text-neutral-500 uppercase">
+        {t('players.title')}
+      </h2>
+      <ul className="flex flex-col gap-2">
+        {state.turnOrder.map((id) => {
+          const player = state.players[id]
+          const isActive = id === activeId
+          const isWinner = id === winnerId
+          const color = playerColor(state, id)
+          return (
+            <motion.li
+              key={id}
+              layout
+              className="relative flex items-center gap-3 overflow-hidden rounded-xl p-3"
+              style={{
+                backgroundColor: isActive ? 'rgba(255,255,255,0.06)' : 'transparent',
+                boxShadow: isActive ? `inset 0 0 0 1px ${color}66` : undefined,
+              }}
+            >
+              <span
+                className="absolute inset-y-0 left-0 w-1 rounded-full"
+                style={{ backgroundColor: color }}
+                aria-hidden
+              />
+              <span
+                className="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+                style={{ backgroundColor: color }}
+                aria-hidden
+              >
+                {player.name.charAt(0).toUpperCase()}
+              </span>
+
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-medium">
+                    {player.name}
+                    <AnimatePresence>
+                      {isWinner && (
+                        <motion.span
+                          initial={{ scale: 0, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          className="ml-1 inline-block"
+                        >
+                          🏆
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </span>
+                  <Money amount={player.money} className="shrink-0 text-lg" />
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400">
+                  <span>{t('players.properties', { count: ownedBy(state, id).length })}</span>
+                  {player.heldCards.length > 0 && (
+                    <span>{t('players.heldCards', { count: player.heldCards.length })}</span>
+                  )}
+                  {player.disqualified && (
+                    <span className="rounded-full bg-red-500/15 px-2 py-0.5 font-medium text-red-400">
+                      {t('players.disqualified', { turns: player.disqualified.turnsServed })}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </motion.li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}

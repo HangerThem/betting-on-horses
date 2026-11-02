@@ -1,0 +1,674 @@
+import { board } from '@/data/board'
+import { coaches } from '@/data/coaches'
+import { financeCards } from '@/data/finance'
+import { fortuneCards } from '@/data/fortune'
+import { horses, type HorseId } from '@/data/horses'
+import { getSpace, type SpaceId } from '@/data/spaces'
+import { utilities } from '@/data/utilities'
+import {
+  createInitialState,
+  ownedBy,
+  type GamePhase,
+  type GameState,
+  type NewGameInput,
+  type OwnableId,
+  type PlayerId,
+  type ResumePhase,
+  type RulesConfig,
+} from './gameState'
+import { applyFinanceCard, drawFinanceCard } from './finance'
+import {
+  applyFortuneCard,
+  disqualifyPlayer,
+  drawFortuneCard,
+  spendCancelDisqualificationCard,
+} from './fortune'
+import { movePlayerBy } from './movement'
+import { horseRent } from './race'
+import { rng } from './rng'
+
+export const MAX_CONSECUTIVE_DOUBLES = 3
+const MAX_DISQUALIFICATION_TURNS = 3
+// Guards against a pathological chain of fortune cards that keep moving the player onto
+// another fortune space; the current card data can't actually produce a chain this long.
+const MAX_LANDING_CHAIN = 8
+
+const MORTGAGE_RATE = 0.5
+const UNMORTGAGE_INTEREST_RATE = 0.1
+
+interface Settlement {
+  state: GameState
+  /** True once the phase has been changed to something that needs a separate player action
+   * (a purchase decision or a debt) before the turn can continue. */
+  interrupted: boolean
+}
+
+export function ownableBuyPrice(spaceId: OwnableId): number {
+  const space = getSpace(spaceId as SpaceId)
+  if (space.type === 'horse' || space.type === 'coach' || space.type === 'utility') {
+    return space.buyPrice
+  }
+  throw new Error(`Space ${spaceId} is not ownable`)
+}
+
+/** Rent owed for landing on an owned space. Coaches tier like railroads: more coaches you own,
+ * the higher the toll, using the same price ladder shown as "license prices" on the card.
+ * Horses tier by race preparation level, the same role houses/hotels play in Monopoly. */
+function calculateRent(state: GameState, spaceId: OwnableId, diceTotal: number): number {
+  const quote = rentQuote(state, spaceId)
+  return quote.type === 'flat' ? quote.amount : diceTotal * quote.multiplier
+}
+
+/** What landing on an owned space costs right now: a flat amount, or for services a
+ * multiple of the dice. Shared by rent collection and the board's tile foot. */
+export type RentQuote = { type: 'flat'; amount: number } | { type: 'dice'; multiplier: number }
+
+export function rentQuote(state: GameState, spaceId: OwnableId): RentQuote {
+  const space = getSpace(spaceId as SpaceId)
+  const ownership = state.ownership[spaceId]
+  if (!ownership.ownerId) {
+    throw new Error(`Space ${spaceId} has no owner to collect rent for`)
+  }
+
+  switch (space.type) {
+    case 'horse':
+      return { type: 'flat', amount: horseRent(spaceId as HorseId, ownership.raceLevel) }
+    case 'coach': {
+      const ownedCoaches = ownedBy(state, ownership.ownerId).filter(
+        (id) => getSpace(id as SpaceId).type === 'coach',
+      ).length
+      const tier = Math.min(ownedCoaches, space.licensePrices.length) - 1
+      return { type: 'flat', amount: space.licensePrices[tier] }
+    }
+    case 'utility': {
+      const ownsPair = state.ownership[space.pairedWith].ownerId === ownership.ownerId
+      return { type: 'dice', multiplier: ownsPair ? space.rent.paired : space.rent.base }
+    }
+    default:
+      throw new Error(`Space ${spaceId} is not rentable`)
+  }
+}
+
+function nextActivePlayer(
+  state: GameState,
+  afterPlayerId: PlayerId,
+  exclude: readonly PlayerId[],
+): PlayerId {
+  const order = state.turnOrder
+  const startIndex = order.indexOf(afterPlayerId)
+  for (let offset = 1; offset <= order.length; offset++) {
+    const candidate = order[(startIndex + offset) % order.length]
+    if (!exclude.includes(candidate)) return candidate
+  }
+  throw new Error('No active players left')
+}
+
+/** The round after handing the turn from `fromPlayerId` to `toPlayerId`: a new round starts
+ * each time play wraps back past the end of the turn order. Takes the order the hand-off was
+ * decided against, since a bankruptcy removes the outgoing player from it. */
+function roundAfterHandOff(
+  state: GameState,
+  order: readonly PlayerId[],
+  fromPlayerId: PlayerId,
+  toPlayerId: PlayerId,
+): number {
+  return order.indexOf(toPlayerId) <= order.indexOf(fromPlayerId) ? state.round + 1 : state.round
+}
+
+/** What a turn resolves to once nothing interrupts it: go again on doubles, otherwise end it. */
+function nextPhaseAfterLanding(playerId: PlayerId, doublesCount: number): ResumePhase {
+  return doublesCount > 0
+    ? { type: 'awaitingRoll', playerId, doublesCount }
+    : { type: 'awaitingEndTurn', playerId }
+}
+
+/** Charges `amount` from `debtorId` to `creditorId`, interrupting into the debt phase (instead
+ * of going negative) if they can't currently afford it. */
+function chargePlayer(
+  state: GameState,
+  debtorId: PlayerId,
+  amount: number,
+  creditorId: PlayerId | 'bank',
+  resume: ResumePhase,
+): Settlement {
+  if (amount <= 0) return { state, interrupted: false }
+
+  const debtor = state.players[debtorId]
+  if (debtor.money < amount) {
+    return {
+      state: { ...state, phase: { type: 'debt', debtorId, creditorId, amount, resume } },
+      interrupted: true,
+    }
+  }
+
+  const players = { ...state.players, [debtorId]: { ...debtor, money: debtor.money - amount } }
+  if (creditorId !== 'bank') {
+    players[creditorId] = { ...players[creditorId], money: players[creditorId].money + amount }
+  }
+  return { state: { ...state, players }, interrupted: false }
+}
+
+/** Applies a net money delta (positive = income from the bank, negative = owed to the bank). */
+function settleAmount(
+  state: GameState,
+  playerId: PlayerId,
+  amount: number,
+  resume: ResumePhase,
+): Settlement {
+  if (amount === 0) return { state, interrupted: false }
+  if (amount > 0) {
+    const player = state.players[playerId]
+    return {
+      state: {
+        ...state,
+        players: { ...state.players, [playerId]: { ...player, money: player.money + amount } },
+      },
+      interrupted: false,
+    }
+  }
+  return chargePlayer(state, playerId, -amount, 'bank', resume)
+}
+
+/** Resolves whatever space the player is currently standing on: offers a purchase, charges
+ * rent/fees, or draws and applies a card. Fortune cards that move the player chain into
+ * another resolveLanding call, since Monopoly-style "advance to X" cards trigger X's effect. */
+function resolveLanding(
+  state: GameState,
+  playerId: PlayerId,
+  diceTotal: number,
+  resume: ResumePhase,
+  doublesCount: number,
+  depth = 0,
+): Settlement {
+  if (depth > MAX_LANDING_CHAIN) return { state, interrupted: false }
+
+  const player = state.players[playerId]
+  const spaceId = board[player.position]
+  const space = getSpace(spaceId)
+
+  switch (space.type) {
+    case 'horse':
+    case 'coach':
+    case 'utility': {
+      const ownableId = spaceId as OwnableId
+      const ownership = state.ownership[ownableId]
+      if (!ownership.ownerId) {
+        return {
+          state: {
+            ...state,
+            phase: { type: 'awaitingPurchase', playerId, spaceId: ownableId, doublesCount },
+          },
+          interrupted: true,
+        }
+      }
+      if (ownership.ownerId === playerId || ownership.mortgaged) {
+        return { state, interrupted: false }
+      }
+      const rent = calculateRent(state, ownableId, diceTotal)
+      return chargePlayer(state, playerId, rent, ownership.ownerId, resume)
+    }
+    case 'veterinary':
+      return chargePlayer(state, playerId, space.price, 'bank', resume)
+    case 'finance': {
+      const { cardId, state: drawn } = drawFinanceCard(state)
+      const { state: applied, amount } = applyFinanceCard(
+        { ...drawn, lastDrawnCard: { type: 'finance', cardId } },
+        playerId,
+        cardId,
+      )
+      return settleAmount(applied, playerId, amount, resume)
+    }
+    case 'fortune': {
+      const beforePosition = player.position
+      const { cardId, state: drawn } = drawFortuneCard(state)
+      const { state: applied, amount } = applyFortuneCard(
+        { ...drawn, lastDrawnCard: { type: 'fortune', cardId } },
+        playerId,
+        cardId,
+      )
+      const settled = settleAmount(applied, playerId, amount, resume)
+      if (settled.interrupted) return settled
+      if (settled.state.players[playerId].position !== beforePosition) {
+        return resolveLanding(settled.state, playerId, diceTotal, resume, doublesCount, depth + 1)
+      }
+      return settled
+    }
+    default:
+      return { state, interrupted: false }
+  }
+}
+
+function sendToDisqualification(state: GameState, playerId: PlayerId): GameState {
+  return {
+    ...disqualifyPlayer(state, playerId),
+    phase: { type: 'awaitingEndTurn', playerId },
+  }
+}
+
+/** A disqualified player's turn: doubles release them and move them normally; otherwise they
+ * serve one more turn, and are released unconditionally once they've served the sentence. */
+function resolveDisqualifiedTurn(
+  state: GameState,
+  playerId: PlayerId,
+  diceTotal: number,
+  isDoubles: boolean,
+): GameState {
+  const player = state.players[playerId]
+  const served = player.disqualified!.turnsServed
+
+  if (!isDoubles && served + 1 < MAX_DISQUALIFICATION_TURNS) {
+    return {
+      ...state,
+      players: {
+        ...state.players,
+        [playerId]: { ...player, disqualified: { turnsServed: served + 1 } },
+      },
+      phase: { type: 'awaitingEndTurn', playerId },
+    }
+  }
+
+  const released: GameState = {
+    ...state,
+    players: { ...state.players, [playerId]: { ...player, disqualified: null } },
+  }
+
+  if (!isDoubles) {
+    return { ...released, phase: { type: 'awaitingEndTurn', playerId } }
+  }
+
+  // Rolling doubles out of disqualification moves you that turn, but doesn't earn another roll.
+  const { state: moved } = movePlayerBy(released, playerId, diceTotal)
+  const resume: ResumePhase = { type: 'awaitingEndTurn', playerId }
+  const { state: landed, interrupted } = resolveLanding(moved, playerId, diceTotal, resume, 0)
+  return interrupted ? landed : { ...landed, phase: resume }
+}
+
+/**
+ * The config this project launched with, before balance-tuning. Kept around for comparison/
+ * revert — not used as a live default anymore. See src/scripts/tune.ts for how
+ * DEFAULT_RULES_CONFIG below was derived: a multi-pass search over startingMoney and
+ * passStartBonus against the bot autoplay simulator (src/scripts/autoplay.ts), scored on game
+ * completion rate, how close games land to a ~200-turn target length, and win-rate fairness
+ * across starting seats. The original passStartBonus (4000) turned out to inject money faster
+ * than rent could ever drain it — with 3-4 players, games routinely ran 100,000+ steps without
+ * anyone going bankrupt.
+ */
+export const ORIGINAL_RULES_CONFIG: RulesConfig = {
+  startingMoney: 15000,
+  passStartBonus: 4000,
+  auctionOnDecline: true,
+}
+
+export const DEFAULT_RULES_CONFIG: RulesConfig = {
+  startingMoney: 17000,
+  passStartBonus: 600,
+  auctionOnDecline: true,
+}
+
+/** Every space a player can buy, in the order the board lists them. */
+const ALL_OWNABLE_IDS: OwnableId[] = [
+  ...horses.map((horse) => horse.id),
+  ...coaches.map((coach) => coach.id),
+  ...utilities.map((utility) => utility.id),
+]
+
+/** Fisher-Yates shuffle driven by the seeded RNG, so a given seed always deals the same decks. */
+function shuffle<T>(items: readonly T[], rngState: number): [T[], number] {
+  const result = [...items]
+  let state = rngState
+  for (let i = result.length - 1; i > 0; i--) {
+    const [sample, nextState] = rng(state)
+    state = nextState
+    const j = Math.floor(sample * (i + 1))
+    ;[result[i], result[j]] = [result[j], result[i]]
+  }
+  return [result, state]
+}
+
+/** Sets up a fresh, ready-to-play game: builds both card decks (respecting each card's
+ * `copies` count), shuffles them with the seed, and starts the first player's turn. */
+export function newGame(
+  seed: number,
+  players: NewGameInput['players'],
+  config: RulesConfig = DEFAULT_RULES_CONFIG,
+): GameState {
+  const fortuneIds = fortuneCards.flatMap((card) =>
+    Array((card as { copies?: number }).copies ?? 1).fill(card.id),
+  )
+  const financeIds = financeCards.flatMap((card) =>
+    Array((card as { copies?: number }).copies ?? 1).fill(card.id),
+  )
+
+  const [fortuneDeck, rngAfterFortune] = shuffle(fortuneIds, seed)
+  const [financeDeck, rngAfterFinance] = shuffle(financeIds, rngAfterFortune)
+
+  const state = createInitialState({
+    seed: rngAfterFinance,
+    config,
+    players,
+    ownableIds: ALL_OWNABLE_IDS,
+    fortuneDeck,
+    financeDeck,
+  })
+  return startGame(state)
+}
+
+export function startGame(state: GameState): GameState {
+  if (state.phase.type !== 'lobby') {
+    throw new Error('Game has already started')
+  }
+  return {
+    ...state,
+    phase: { type: 'awaitingRoll', playerId: state.turnOrder[0], doublesCount: 0 },
+  }
+}
+
+/** Dice thrown on every turn. */
+export const DICE_PER_ROLL = 2
+
+/** Draws `count` dice from a seeded RNG state; returns them with the advanced state. */
+export function drawDice(rngState: number, count = DICE_PER_ROLL): [number[], number] {
+  const dice: number[] = []
+  let state = rngState
+  for (let i = 0; i < count; i++) {
+    const [sample, nextState] = rng(state)
+    state = nextState
+    dice.push(1 + Math.floor(sample * 6))
+  }
+  return [dice, state]
+}
+
+/** The dice the next `rollDice` will show, without committing them. Lets the UI animate a
+ * throw that lands on the real result before the turn is played. */
+export function nextDice(state: GameState): number[] {
+  return drawDice(state.rng)[0]
+}
+
+/** The roll command: draws the dice from `state.rng` and plays the turn. It takes no dice
+ * from outside, so the same seed and commands always replay the same game, and every peer
+ * in a multiplayer game can apply a roll itself and agree on the result. */
+export function rollDice(state: GameState): GameState {
+  const [dice, rngState] = drawDice(state.rng)
+  return rollForTurn({ ...state, rng: rngState }, dice)
+}
+
+/** Advances the game from an awaitingRoll phase with the given dice: moves the player and
+ * resolves whatever they land on. Games roll through `rollDice`; this is for tests and tools
+ * that need specific dice. */
+export function rollForTurn(state: GameState, diceResults: readonly number[]): GameState {
+  if (state.phase.type !== 'awaitingRoll') {
+    throw new Error(`Cannot roll outside of awaitingRoll phase (current: ${state.phase.type})`)
+  }
+  const { playerId, doublesCount } = state.phase
+  state = { ...state, lastDrawnCard: null }
+  const player = state.players[playerId]
+  const diceTotal = diceResults.reduce((sum, value) => sum + value, 0)
+  const isDoubles = diceResults.length === 2 && diceResults[0] === diceResults[1]
+
+  if (player.disqualified) {
+    return resolveDisqualifiedTurn(state, playerId, diceTotal, isDoubles)
+  }
+
+  const nextDoublesCount = isDoubles ? doublesCount + 1 : 0
+  if (nextDoublesCount >= MAX_CONSECUTIVE_DOUBLES) {
+    return sendToDisqualification(state, playerId)
+  }
+
+  const { state: moved } = movePlayerBy(state, playerId, diceTotal)
+  const resume = nextPhaseAfterLanding(playerId, nextDoublesCount)
+  const { state: landed, interrupted } = resolveLanding(
+    moved,
+    playerId,
+    diceTotal,
+    resume,
+    nextDoublesCount,
+  )
+  return interrupted ? landed : { ...landed, phase: resume }
+}
+
+/** Uses a held fortune card outside of the normal effect flow (currently just the
+ * cancel-disqualification card, playable on your own turn before rolling). */
+export function playHeldCard(state: GameState, playerId: PlayerId): GameState {
+  if (state.phase.type !== 'awaitingRoll' || state.phase.playerId !== playerId) {
+    throw new Error('Can only use this card on your own turn, before rolling')
+  }
+  return spendCancelDisqualificationCard(state, playerId)
+}
+
+export function buySpace(state: GameState, playerId: PlayerId): GameState {
+  if (state.phase.type !== 'awaitingPurchase' || state.phase.playerId !== playerId) {
+    throw new Error('Not awaiting a purchase decision for this player')
+  }
+  const { spaceId, doublesCount } = state.phase
+  const player = state.players[playerId]
+  const price = ownableBuyPrice(spaceId)
+  if (player.money < price) {
+    throw new Error('Not enough money to buy this space')
+  }
+
+  return {
+    ...state,
+    players: { ...state.players, [playerId]: { ...player, money: player.money - price } },
+    ownership: {
+      ...state.ownership,
+      [spaceId]: { ...state.ownership[spaceId], ownerId: playerId, mortgaged: false },
+    },
+    phase: nextPhaseAfterLanding(playerId, doublesCount),
+  }
+}
+
+export function declinePurchase(state: GameState): GameState {
+  if (state.phase.type !== 'awaitingPurchase') {
+    throw new Error('Not awaiting a purchase decision')
+  }
+  const { playerId, spaceId, doublesCount } = state.phase
+  const resume = nextPhaseAfterLanding(playerId, doublesCount)
+
+  if (!state.config.auctionOnDecline) {
+    return { ...state, phase: resume }
+  }
+
+  return {
+    ...state,
+    phase: {
+      type: 'auction',
+      spaceId,
+      currentBidderId: nextActivePlayer(state, playerId, []),
+      highBid: 0,
+      highBidderId: null,
+      passed: [],
+      resume,
+    },
+  }
+}
+
+export function placeBid(state: GameState, playerId: PlayerId, amount: number): GameState {
+  if (state.phase.type !== 'auction' || state.phase.currentBidderId !== playerId) {
+    throw new Error("Not this player's turn to bid")
+  }
+  const phase = state.phase
+  if (amount <= phase.highBid) {
+    throw new Error('Bid must exceed the current high bid')
+  }
+  if (amount > state.players[playerId].money) {
+    throw new Error('Cannot bid more than you have')
+  }
+
+  return {
+    ...state,
+    phase: {
+      ...phase,
+      highBid: amount,
+      highBidderId: playerId,
+      currentBidderId: nextActivePlayer(state, playerId, phase.passed),
+    },
+  }
+}
+
+function settleAuction(
+  state: GameState,
+  phase: Extract<GamePhase, { type: 'auction' }>,
+): GameState {
+  if (!phase.highBidderId) {
+    return { ...state, phase: phase.resume }
+  }
+  const buyer = state.players[phase.highBidderId]
+  return {
+    ...state,
+    players: {
+      ...state.players,
+      [phase.highBidderId]: { ...buyer, money: buyer.money - phase.highBid },
+    },
+    ownership: {
+      ...state.ownership,
+      [phase.spaceId]: {
+        ...state.ownership[phase.spaceId],
+        ownerId: phase.highBidderId,
+        mortgaged: false,
+      },
+    },
+    phase: phase.resume,
+  }
+}
+
+export function passAuction(state: GameState, playerId: PlayerId): GameState {
+  if (state.phase.type !== 'auction' || state.phase.currentBidderId !== playerId) {
+    throw new Error("Not this player's turn to bid")
+  }
+  const phase = state.phase
+  const passed = [...phase.passed, playerId]
+  const remaining = state.turnOrder.filter((id) => !passed.includes(id))
+
+  if (remaining.length === 0) {
+    return { ...state, phase: phase.resume }
+  }
+  if (remaining.length === 1 && phase.highBidderId) {
+    return settleAuction(state, { ...phase, passed })
+  }
+
+  return {
+    ...state,
+    phase: { ...phase, passed, currentBidderId: nextActivePlayer(state, playerId, passed) },
+  }
+}
+
+export function payDebt(state: GameState): GameState {
+  if (state.phase.type !== 'debt') {
+    throw new Error('Not awaiting a debt payment')
+  }
+  const { debtorId, creditorId, amount, resume } = state.phase
+  const debtor = state.players[debtorId]
+  if (debtor.money < amount) {
+    throw new Error('Not enough money to settle the debt yet')
+  }
+
+  const players = { ...state.players, [debtorId]: { ...debtor, money: debtor.money - amount } }
+  if (creditorId !== 'bank') {
+    players[creditorId] = { ...players[creditorId], money: players[creditorId].money + amount }
+  }
+  return { ...state, players, phase: resume }
+}
+
+/** Mortgage value is half the buy price; lifting it later costs that plus 10% interest —
+ * the standard ratio this game's rules are modeled after. */
+export function mortgageSpace(state: GameState, playerId: PlayerId, spaceId: OwnableId): GameState {
+  const ownership = state.ownership[spaceId]
+  if (ownership.ownerId !== playerId) {
+    throw new Error('You do not own this space')
+  }
+  if (ownership.mortgaged) {
+    throw new Error('This space is already mortgaged')
+  }
+  if (ownership.raceLevel > 0) {
+    throw new Error('Sell the race preparations on this horse before mortgaging it')
+  }
+
+  const value = Math.floor(ownableBuyPrice(spaceId) * MORTGAGE_RATE)
+  const player = state.players[playerId]
+  return {
+    ...state,
+    players: { ...state.players, [playerId]: { ...player, money: player.money + value } },
+    ownership: { ...state.ownership, [spaceId]: { ...ownership, mortgaged: true } },
+  }
+}
+
+export function unmortgageSpace(
+  state: GameState,
+  playerId: PlayerId,
+  spaceId: OwnableId,
+): GameState {
+  const ownership = state.ownership[spaceId]
+  if (ownership.ownerId !== playerId || !ownership.mortgaged) {
+    throw new Error('This space is not mortgaged by you')
+  }
+
+  const cost = Math.ceil(ownableBuyPrice(spaceId) * MORTGAGE_RATE * (1 + UNMORTGAGE_INTEREST_RATE))
+  const player = state.players[playerId]
+  if (player.money < cost) {
+    throw new Error('Not enough money to lift the mortgage')
+  }
+
+  return {
+    ...state,
+    players: { ...state.players, [playerId]: { ...player, money: player.money - cost } },
+    ownership: { ...state.ownership, [spaceId]: { ...ownership, mortgaged: false } },
+  }
+}
+
+/** Gives up: transfers every owned space to the creditor (or back to the bank's unowned pool)
+ * and drops out of the turn order, ending the game if only one player remains. */
+export function declareBankruptcy(state: GameState): GameState {
+  if (state.phase.type !== 'debt') {
+    throw new Error('Not awaiting a debt payment')
+  }
+  const { debtorId, creditorId } = state.phase
+  const debtor = state.players[debtorId]
+  const owned = ownedBy(state, debtorId)
+
+  // Any race preparations always return to the bank, win or lose — the same rule that sends
+  // houses/hotels back to the supply when a Monopoly property changes hands via bankruptcy.
+  const ownership = { ...state.ownership }
+  for (const spaceId of owned) {
+    ownership[spaceId] =
+      creditorId === 'bank'
+        ? { ownerId: null, mortgaged: false, raceLevel: 0 }
+        : { ownerId: creditorId, mortgaged: ownership[spaceId].mortgaged, raceLevel: 0 }
+  }
+
+  const nextPlayerId = nextActivePlayer(state, debtorId, [debtorId])
+  const players = { ...state.players, [debtorId]: { ...debtor, money: 0, heldCards: [] } }
+  const turnOrder = state.turnOrder.filter((id) => id !== debtorId)
+
+  const next: GameState = {
+    ...state,
+    players,
+    ownership,
+    turnOrder,
+    fortune: {
+      ...state.fortune,
+      discardPile: [...state.fortune.discardPile, ...debtor.heldCards],
+    },
+  }
+
+  if (turnOrder.length <= 1) {
+    return { ...next, phase: { type: 'gameOver', winnerId: turnOrder[0] } }
+  }
+  return {
+    ...next,
+    round: roundAfterHandOff(state, state.turnOrder, debtorId, nextPlayerId),
+    phase: { type: 'awaitingRoll', playerId: nextPlayerId, doublesCount: 0 },
+  }
+}
+
+export function endTurn(state: GameState): GameState {
+  if (state.phase.type !== 'awaitingEndTurn') {
+    throw new Error('Not awaiting end of turn')
+  }
+  const { playerId } = state.phase
+  const nextPlayerId = nextActivePlayer(state, playerId, [])
+  return {
+    ...state,
+    round: roundAfterHandOff(state, state.turnOrder, playerId, nextPlayerId),
+    phase: { type: 'awaitingRoll', playerId: nextPlayerId, doublesCount: 0 },
+  }
+}

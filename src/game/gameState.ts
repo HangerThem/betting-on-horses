@@ -1,0 +1,195 @@
+import type { HorseId } from '@/data/horses'
+import type { CoachId } from '@/data/coaches'
+import type { UtilityId } from '@/data/utilities'
+import type { FortuneCardId } from '@/data/fortune'
+import type { FinanceCardId } from '@/data/finance'
+import { firstFreeColor, type PlayerColorId } from '@/data/playerColors'
+
+export type PlayerId = string
+
+/** Every space a player can buy. Rent logic differs per kind, ownership storage doesn't. */
+export type OwnableId = HorseId | CoachId | UtilityId
+
+/** Where to return after an interrupt (auction / debt) finishes. */
+export type ResumePhase = Extract<GamePhase, { type: 'awaitingRoll' | 'awaitingEndTurn' }>
+
+export type GamePhase =
+  | { type: 'lobby' }
+  | { type: 'awaitingRoll'; playerId: PlayerId; doublesCount: number }
+  | { type: 'awaitingPurchase'; playerId: PlayerId; spaceId: OwnableId; doublesCount: number }
+  | {
+      type: 'auction'
+      spaceId: OwnableId
+      currentBidderId: PlayerId
+      highBid: number
+      highBidderId: PlayerId | null
+      passed: PlayerId[]
+      resume: ResumePhase
+    }
+  | {
+      type: 'debt'
+      debtorId: PlayerId
+      creditorId: PlayerId | 'bank'
+      amount: number
+      resume: ResumePhase
+    }
+  | { type: 'awaitingEndTurn'; playerId: PlayerId }
+  /** A trade offer waiting on its recipient (see game/trade.ts). */
+  | { type: 'trade'; offer: TradeOffer; resume: ResumePhase }
+  | { type: 'gameOver'; winnerId: PlayerId }
+
+/** What one side of a trade hands over. */
+export interface TradeSide {
+  spaceIds: OwnableId[]
+  money: number
+  cards: FortuneCardId[]
+}
+
+/** `fromId` proposes giving `give` to `toId` in exchange for `receive`. */
+export interface TradeOffer {
+  fromId: PlayerId
+  toId: PlayerId
+  give: TradeSide
+  receive: TradeSide
+}
+
+export interface RulesConfig {
+  startingMoney: number
+  passStartBonus: number
+  auctionOnDecline: boolean
+}
+
+export interface PlayerState {
+  id: PlayerId
+  name: string
+  /** Chosen at setup; never derived from seat, so it survives others going bankrupt. */
+  color: PlayerColorId
+  money: number
+  /** Index into the board's space order. */
+  position: number
+  /** null = not disqualified; otherwise, how many turns have been served. */
+  disqualified: { turnsServed: number } | null
+  /** Cards the player is holding (e.g. cancel-disqualification). Mutually exclusive with deck and discardPile. */
+  heldCards: FortuneCardId[]
+  /** Turns left to sit out, from a fortune card. Decremented at the start of each of their turns. */
+  skipTurns: number
+}
+
+/**
+ * 0 = unprepared, 1-4 = normal race preparations, 5 = the seasonal race — the same role
+ * houses (1-4) and a hotel (5) play in Monopoly. Only meaningful for horses; coaches and
+ * utilities just carry 0.
+ */
+export type RaceLevel = 0 | 1 | 2 | 3 | 4 | 5
+
+/**
+ * Single source of truth for who owns what.
+ * "What does player X own" is derived with a selector, never stored on the player.
+ */
+export interface OwnershipState {
+  ownerId: PlayerId | null
+  mortgaged: boolean
+  raceLevel: RaceLevel
+}
+
+export interface DeckState<TId> {
+  deck: TId[]
+  discardPile: TId[]
+}
+
+/** Display-only record of the most recent finance/fortune draw, so the UI can show what
+ * actually happened; cleared at the start of each roll and set again only if one is drawn. */
+export type LastDrawnCard =
+  | { type: 'finance'; cardId: FinanceCardId }
+  | { type: 'fortune'; cardId: FortuneCardId }
+  | null
+
+export interface GameState {
+  /** PRNG state, advanced by a pure function. Same seed + commands = same game. */
+  rng: number
+  round: number
+  config: RulesConfig
+  turnOrder: PlayerId[]
+  players: Record<PlayerId, PlayerState>
+  ownership: Record<OwnableId, OwnershipState>
+  fortune: DeckState<FortuneCardId>
+  finance: DeckState<FinanceCardId>
+  phase: GamePhase
+  lastDrawnCard: LastDrawnCard
+}
+
+export interface NewGameInput {
+  seed: number
+  config: RulesConfig
+  /** Seats without a `color` get the first one nobody else has. */
+  players: { id: PlayerId; name: string; color?: PlayerColorId }[]
+  /** Every ownable space ID, from your data files. */
+  ownableIds: OwnableId[]
+  /** Already shuffled by the caller using the seeded RNG. */
+  fortuneDeck: FortuneCardId[]
+  financeDeck: FinanceCardId[]
+}
+
+export function createInitialState(input: NewGameInput): GameState {
+  const { seed, config, players, ownableIds, fortuneDeck, financeDeck } = input
+
+  const playerStates: Record<PlayerId, PlayerState> = {}
+  const taken = players.flatMap((p) => (p.color ? [p.color] : []))
+  for (const p of players) {
+    const color = p.color ?? firstFreeColor(taken)
+    if (!p.color) taken.push(color)
+    playerStates[p.id] = {
+      id: p.id,
+      name: p.name,
+      color,
+      money: config.startingMoney,
+      position: 0,
+      skipTurns: 0,
+      disqualified: null,
+      heldCards: [],
+    }
+  }
+
+  const ownership = {} as Record<OwnableId, OwnershipState>
+  for (const id of ownableIds) {
+    ownership[id] = { ownerId: null, mortgaged: false, raceLevel: 0 }
+  }
+
+  return {
+    rng: seed,
+    round: 1,
+    config,
+    turnOrder: players.map((p) => p.id),
+    players: playerStates,
+    ownership,
+    fortune: { deck: [...fortuneDeck], discardPile: [] },
+    finance: { deck: [...financeDeck], discardPile: [] },
+    phase: { type: 'lobby' },
+    lastDrawnCard: null,
+  }
+}
+
+export function ownedBy(state: GameState, playerId: PlayerId): OwnableId[] {
+  return (Object.keys(state.ownership) as OwnableId[]).filter(
+    (id) => state.ownership[id].ownerId === playerId,
+  )
+}
+
+/** Whose action the game is currently waiting on, if any — null in lobby/gameOver. */
+export function activePlayerId(phase: GamePhase): PlayerId | null {
+  switch (phase.type) {
+    case 'awaitingRoll':
+    case 'awaitingPurchase':
+    case 'awaitingEndTurn':
+      return phase.playerId
+    case 'auction':
+      return phase.currentBidderId
+    case 'debt':
+      return phase.debtorId
+    case 'trade':
+      return phase.offer.toId
+    case 'lobby':
+    case 'gameOver':
+      return null
+  }
+}

@@ -1,0 +1,319 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { board } from '@/data/board'
+import type { CoachId } from '@/data/coaches'
+import { FORTUNE_COLOR, type FortuneCardId } from '@/data/fortune'
+import { getSpace, type SpaceId, type SpaceType } from '@/data/spaces'
+import type { UtilityId } from '@/data/utilities'
+import { rentQuote } from '@/game/engine'
+import { activePlayerId, type GameState, type OwnableId, type PlayerId } from '@/game/gameState'
+import { useI18n } from '@/i18n/useI18n'
+import { HorseCard } from './cards/HorseCard'
+import type { HorseId } from '@/data/horses'
+import { UtilityCard } from './cards/UtilityCard'
+import { FINANCE_COLOR, type FinanceCardId } from '@/data/finance'
+import { CoachCard } from './cards/CoachCard'
+import { FinanceCard, FinanceCardBack } from './cards/FinanceCard'
+import { FortuneCard, FortuneCardBack } from './cards/FortuneCard'
+import { useState } from 'react'
+import { previewFinanceCardId } from '@/game/finance'
+import { previewFortuneCardId } from '@/game/fortune'
+import { playerColor } from './playerColors'
+import { useSkin } from '@/store/skin'
+import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
+import { DeckStack } from './DeckStack'
+import { spaceColor } from './spaceColor'
+import { Tile, type Side } from './board/Tile'
+import { Token } from './board/Token'
+import { useHoppingPositions } from './board/hops'
+import { HoppingToken } from './board/HoppingToken'
+
+const SPACES_PER_SIDE = board.length / 4
+// A side's spaces plus the corner that starts the next side.
+const GRID_SIZE = SPACES_PER_SIDE + 1
+const CORNER_SIZE = '1.6fr'
+const GRID_TEMPLATE = `${CORNER_SIZE} repeat(${GRID_SIZE - 2}, 1fr) ${CORNER_SIZE}`
+
+if (!Number.isInteger(SPACES_PER_SIDE)) {
+  throw new Error(`Board needs a multiple of 4 spaces, got ${board.length}`)
+}
+
+// A corner tile's outer corner follows the board's rounded edge: the board's radius
+// (1.75rem) minus its padding (p-1.5, 0.375rem), so the two curves stay parallel.
+const OUTER_CORNER: Record<Side, string> = {
+  bottom: 'rounded-br-[1.375rem]',
+  left: 'rounded-bl-[1.375rem]',
+  top: 'rounded-tl-[1.375rem]',
+  right: 'rounded-tr-[1.375rem]',
+}
+
+// Places a board index on the grid, starting at the bottom-right corner and moving
+// clockwise: left along the bottom, up the left side, right along the top, down the right.
+function position(index: number): { row: number; column: number; side: Side } {
+  const side = Math.floor(index / SPACES_PER_SIDE)
+  const step = index % SPACES_PER_SIDE
+  const last = GRID_SIZE
+
+  switch (side) {
+    case 0:
+      return { row: last, column: last - step, side: 'bottom' }
+    case 1:
+      return { row: last - step, column: 1, side: 'left' }
+    case 2:
+      return { row: 1, column: 1 + step, side: 'top' }
+    default:
+      return { row: 1 + step, column: last, side: 'right' }
+  }
+}
+
+const TYPE_CARD_MAP: Record<
+  Extract<SpaceType, 'horse' | 'utility' | 'coach' | 'finance' | 'fortune'>,
+  (cardId: any) => React.ReactNode
+> = {
+  horse: (horseId: HorseId) => <HorseCard horseId={horseId} />,
+  utility: (utilityId: UtilityId) => <UtilityCard utilityId={utilityId} />,
+  coach: (coachId: CoachId) => <CoachCard coachId={coachId} />,
+  finance: (financeId: FinanceCardId) => <FinanceCard financeCardId={financeId} />,
+  fortune: (fortuneId: FortuneCardId) => <FortuneCard fortuneCardId={fortuneId} />,
+}
+
+type CardSpaceType = keyof typeof TYPE_CARD_MAP
+
+function isCardSpaceType(type: SpaceType): type is CardSpaceType {
+  return type in TYPE_CARD_MAP
+}
+
+const getCard = (spaceId: SpaceId) => {
+  const space = getSpace(spaceId)
+  if (!space) return null
+
+  if (isCardSpaceType(space.type)) {
+    if (space.type === 'finance') {
+      return TYPE_CARD_MAP[space.type](previewFinanceCardId())
+    }
+
+    if (space.type === 'fortune') {
+      return TYPE_CARD_MAP[space.type](previewFortuneCardId())
+    }
+
+    return TYPE_CARD_MAP[space.type](space.id)
+  }
+
+  return null
+}
+
+function lastDrawnCardView(state: GameState | null) {
+  const drawn = state?.lastDrawnCard
+  if (!drawn) return null
+  return TYPE_CARD_MAP[drawn.type](drawn.cardId)
+}
+
+// The space the current turn is about. While the moving token is still hopping, that's
+// whichever tile it's on, so the highlight travels with it; once it lands, the space being
+// bought or auctioned, otherwise where the active player stands.
+function spaceInPlay(state: GameState, positions: Record<PlayerId, number>): SpaceId | null {
+  const { phase } = state
+  // During an auction the bidder changes, but the turn (and the move) is still the resumer's.
+  const moverId = phase.type === 'auction' ? phase.resume.playerId : activePlayerId(phase)
+  if (!moverId) return null
+
+  const shown = positions[moverId]
+  if (shown !== undefined && shown !== state.players[moverId].position) return board[shown]
+  if (phase.type === 'awaitingPurchase' || phase.type === 'auction') return phase.spaceId
+  return board[shown ?? state.players[moverId].position]
+}
+
+const TOKEN_SIZE = 24
+// How far apart tokens sharing a tile sit, in pixels.
+const TOKEN_SPREAD = 15
+
+// Every player's token, in a layer over the tiles with the same grid. Each token is one grid
+// item that changes cell as it hops, so it glides between tiles instead of being clipped by
+// them or remounted. Ownership shows on the tiles themselves.
+function TokenLayer({
+  state,
+  positions,
+}: {
+  state: GameState
+  positions: Record<PlayerId, number>
+}) {
+  const activeId = activePlayerId(state.phase)
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-1.5 z-20 grid gap-0.5"
+      style={{ gridTemplateColumns: GRID_TEMPLATE, gridTemplateRows: GRID_TEMPLATE }}
+    >
+      {state.turnOrder.map((id) => {
+        const player = state.players[id]
+        const shown = positions[id]
+        if (shown === undefined) return null
+        const { row, column } = position(shown)
+        const sharing = state.turnOrder.filter((other) => positions[other] === shown)
+        const offset = (sharing.indexOf(id) - (sharing.length - 1) / 2) * TOKEN_SPREAD
+
+        return (
+          <HoppingToken
+            key={id}
+            position={shown}
+            arrived={shown === player.position}
+            size={TOKEN_SIZE}
+            style={{
+              gridRow: row,
+              gridColumn: column,
+              translate: `${offset}px 0`,
+              // The player whose turn it is sits on top of anyone sharing the tile.
+              zIndex: id === activeId ? 1 : 0,
+            }}
+          >
+            <Token
+              color={player.color}
+              name={player.name}
+              active={id === activeId}
+              disqualified={player.disqualified !== null}
+              size={TOKEN_SIZE}
+            />
+          </HoppingToken>
+        )
+      })}
+    </div>
+  )
+}
+
+export function Board({ state = null }: { state?: GameState | null }) {
+  const { text, t } = useI18n()
+  const [currentCard, setCurrentCard] = useState<React.ReactNode | null>(null)
+  const feltId = useSkin((s) => s.felt)
+
+  const felt = feltMap.get(feltId) ?? feltMap.get(defaultFeltSkinId)!
+
+  const centerContent = currentCard ?? lastDrawnCardView(state)
+  // Where tokens are drawn: hopping toward the engine's positions, one tile at a time.
+  const positions = useHoppingPositions(state, board.length)
+  const inPlayId = state && spaceInPlay(state, positions)
+
+  return (
+    <div
+      className="relative aspect-square w-full h-full rounded-[1.75rem] p-1.5 shadow-2xl ring-1 shadow-black/50 ring-white/10"
+      style={{ background: felt.background }}
+    >
+      <div
+        className="absolute inset-32 rounded-[33%] border"
+        style={{
+          borderColor: felt.ring,
+        }}
+      />
+      <div
+        className="absolute inset-36 rounded-[33%] border border-dashed"
+        style={{
+          borderColor: felt.ringInner,
+        }}
+      />
+      <div
+        className="grid size-full gap-0.5"
+        style={{
+          gridTemplateColumns: GRID_TEMPLATE,
+          gridTemplateRows: GRID_TEMPLATE,
+        }}
+      >
+        {board.map((id, index) => {
+          const space = getSpace(id)
+          const { row, column, side } = position(index)
+          const isCorner = index % SPACES_PER_SIDE === 0
+
+          const color = spaceColor(space)
+          const card = getCard(id)
+
+          const ownership = state?.ownership[id as OwnableId]
+
+          return (
+            <div
+              key={id}
+              className={`relative overflow-hidden rounded-md transition-shadow [container-type:size] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''}`}
+              style={{ gridRow: row, gridColumn: column }}
+              onPointerEnter={() => setCurrentCard(card)}
+              onPointerLeave={() => setCurrentCard(null)}
+            >
+              <Tile
+                spaceId={id}
+                side={side}
+                corner={isCorner}
+                color={color}
+                raceLevel={ownership?.raceLevel}
+                owner={
+                  state && ownership?.ownerId
+                    ? {
+                        color: playerColor(state, ownership.ownerId),
+                        mortgaged: ownership.mortgaged,
+                        rent: rentQuote(state, id as OwnableId),
+                      }
+                    : null
+                }
+                inPlay={id === inPlayId}
+              />
+            </div>
+          )
+        })}
+
+        <div
+          data-dice-area
+          className="relative flex items-center justify-center"
+          style={{
+            gridRow: `2 / ${GRID_SIZE}`,
+            gridColumn: `2 / ${GRID_SIZE}`,
+          }}
+        >
+          {/* The two face-down draw piles, tucked into opposite corners of the centre so
+              the title and the shown card sit between them. */}
+          <DeckStack
+            back={<FinanceCardBack />}
+            color={FINANCE_COLOR}
+            label={text(getSpace('finance-1').name)}
+            labelColor={felt.label}
+            rotate={-14}
+            className="top-[6%] left-[8%]"
+          />
+          <DeckStack
+            back={<FortuneCardBack />}
+            color={FORTUNE_COLOR}
+            label={text(getSpace('fortune-1').name)}
+            labelColor={felt.label}
+            rotate={14}
+            className="right-[8%] bottom-[5%]"
+          />
+          <AnimatePresence mode="wait">
+            {centerContent ? (
+              <motion.div
+                key="card"
+                className="relative z-10"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.92 }}
+                transition={{ duration: 0.18 }}
+              >
+                {centerContent}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="title"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                className="relative z-10 flex flex-col items-center gap-2"
+                style={{ color: felt.label }}
+              >
+                <span className="font-katari text-5xl font-semibold">{t('app.title')}</span>
+                {state && (
+                  <span className="text-sm font-medium tracking-[0.3em] uppercase opacity-80">
+                    {t('layout.round', { round: state.round })}
+                  </span>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+      {state && <TokenLayer state={state} positions={positions} />}
+    </div>
+  )
+}

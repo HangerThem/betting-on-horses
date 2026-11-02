@@ -1,0 +1,47 @@
+import type { SpaceId } from './spaces'
+
+// Spaces in board order, starting from Start and moving forward.
+export const board = [
+  'start',
+  'fantome',
+  'finance-1',
+  'gavora',
+  'veterinary-1',
+  'coach-1',
+  'lady-anne',
+  'fortune-1',
+  'pasek',
+  'koran',
+  'disqualification',
+  'neklan',
+  'transport',
+  'portlanc',
+  'japan',
+  'coach-2',
+  'kostrava',
+  'finance-2',
+  'lukava',
+  'melak',
+  'free-parking',
+  'grifel',
+  'fortune-2',
+  'mohyla',
+  'metal',
+  'coach-3',
+  'tara',
+  'furioso',
+  'stable',
+  'genius',
+  'doping',
+  'shagga',
+  'dahoman',
+  'finance-3',
+  'gira',
+  'coach-4',
+  'fortune-3',
+  'narcius',
+  'veterinary-2',
+  'napoli'
+] as const satisfies readonly SpaceId[]
+
+export const lastSpace: SpaceId = board[board.length - 1]
