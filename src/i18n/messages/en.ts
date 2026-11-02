@@ -124,6 +124,7 @@ export const en = {
   'log.tradeCountered': '{name} countered {other}: {give} for {receive}',
   'log.tradeAccepted': '{name} accepted the trade from {other}',
   'log.tradeDeclined': '{name} declined the trade from {other}',
+  'log.raiseUndone': '{name} took back a step on {space}',
   'log.skippedTurn': '{name} sat out a turn ({left} left)',
   'log.bankrupt': '{name} went bankrupt, assets go to {to}',
   'log.won': '{name} won the game',

@@ -92,6 +92,8 @@ export function LogLine({ event, state }: { event: LogEvent; state: GameState })
     case 'tradeAccepted':
     case 'tradeDeclined':
       return line(t(`log.${event.type}`, { name, other: state.players[event.offer.fromId].name }))
+    case 'raiseUndone':
+      return line(t('log.raiseUndone', { name, space: space(event.spaceId) }), -event.amount)
     case 'skippedTurn':
       return line(t('log.skippedTurn', { name, left: event.left }))
     case 'bankrupt':

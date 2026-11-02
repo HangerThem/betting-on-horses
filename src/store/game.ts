@@ -23,10 +23,12 @@ import type {
   NewGameInput,
   OwnableId,
   PlayerId,
+  RaisedCash,
   RulesConfig,
   TradeOffer,
 } from '@/game/gameState'
 import { applyBotCommand, type BotCommand } from '@/game/bot'
+import { raiseByMortgaging, raiseBySelling, undoRaise } from '@/game/debt'
 import { describeTransition, type LogEvent } from '@/game/log'
 import { prepareForRace, prepareForSeasonalRace, sellRacePreparation } from '@/game/race'
 import { acceptTrade, counterTrade, declineTrade, proposeTrade } from '@/game/trade'
@@ -62,6 +64,9 @@ interface GameStore {
   declineTrade: () => void
   endTurn: () => void
   acknowledgeRent: () => void
+  raiseBySelling: (horseId: HorseId) => void
+  raiseByMortgaging: (spaceId: OwnableId) => void
+  undoRaise: (step: RaisedCash) => void
   /** Plays a bot's move. Bot rolls go through the dice instead, as a person's do. */
   playBotCommand: (command: BotCommand) => void
 }
@@ -122,6 +127,9 @@ export const useGame = create<GameStore>()(
         declineTrade: () => play(declineTrade),
         endTurn: () => play(endTurn),
         acknowledgeRent: () => play(acknowledgeRent),
+        raiseBySelling: (horseId) => play((s) => raiseBySelling(s, horseId)),
+        raiseByMortgaging: (spaceId) => play((s) => raiseByMortgaging(s, spaceId)),
+        undoRaise: (step) => play((s) => undoRaise(s, step)),
         playBotCommand: (command) => play((s) => applyBotCommand(s, command)),
       }
     },

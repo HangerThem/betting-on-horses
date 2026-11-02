@@ -3,7 +3,8 @@ import { horseMap, type HorseId } from '@/data/horses'
 import type { GameState, OwnableId, PlayerId, TradeOffer, TradeSide } from './gameState'
 
 /**
- * Trading between players. On their own turn, before rolling or before ending it, a player
+ * Trading between players. On their own turn, before rolling or before ending it, or to raise
+ * cash for a debt, a player
  * offers another player spaces, money and held cards in exchange for theirs. The game waits
  * in a `trade` phase for the recipient to accept or decline, then picks the turn back up
  * where it was, the same way auctions and debts resume.
@@ -89,11 +90,16 @@ export function tradeProblem(state: GameState, offer: TradeOffer): string | null
  * ending it; the game then waits for `offer.toId` to accept or decline. */
 export function proposeTrade(state: GameState, offer: TradeOffer): GameState {
   const { phase } = state
-  if (phase.type !== 'awaitingRoll' && phase.type !== 'awaitingEndTurn') {
+  if (phase.type === 'debt') {
+    if (phase.debtorId !== offer.fromId) {
+      throw new Error('Only the player in debt can propose a trade now')
+    }
+  } else if (phase.type === 'awaitingRoll' || phase.type === 'awaitingEndTurn') {
+    if (phase.playerId !== offer.fromId) {
+      throw new Error('Only the player whose turn it is can propose a trade')
+    }
+  } else {
     throw new Error('Trades can only be proposed before rolling or before ending the turn')
-  }
-  if (phase.playerId !== offer.fromId) {
-    throw new Error('Only the player whose turn it is can propose a trade')
   }
   const problem = tradeProblem(state, offer)
   if (problem) throw new Error(problem)

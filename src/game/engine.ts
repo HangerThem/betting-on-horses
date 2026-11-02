@@ -10,6 +10,7 @@ import {
   createInitialState,
   ownedBy,
   type GamePhase,
+  type DebtReason,
   type GameState,
   type NewGameInput,
   type OwnableId,
@@ -150,13 +151,17 @@ function chargePlayer(
   amount: number,
   creditorId: PlayerId | 'bank',
   resume: ResumePhase,
+  reason?: DebtReason,
 ): Settlement {
   if (amount <= 0) return { state, interrupted: false }
 
   const debtor = state.players[debtorId]
   if (debtor.money < amount) {
     return {
-      state: { ...state, phase: { type: 'debt', debtorId, creditorId, amount, resume } },
+      state: {
+        ...state,
+        phase: { type: 'debt', debtorId, creditorId, amount, resume, reason, raised: [] },
+      },
       interrupted: true,
     }
   }
@@ -186,7 +191,7 @@ function settleAmount(
       interrupted: false,
     }
   }
-  return chargePlayer(state, playerId, -amount, 'bank', resume)
+  return chargePlayer(state, playerId, -amount, 'bank', resume, { kind: 'card' })
 }
 
 /** Resolves whatever space the player is currently standing on: offers a purchase, charges
@@ -226,7 +231,10 @@ function resolveLanding(
       }
       const rent = calculateRent(state, ownableId, diceTotal)
       const ownerId = ownership.ownerId
-      const charged = chargePlayer(state, playerId, rent, ownerId, resume)
+      const charged = chargePlayer(state, playerId, rent, ownerId, resume, {
+        kind: 'rent',
+        spaceId,
+      })
       if (charged.interrupted || rent <= 0) return charged
       const lastRent = {
         payerId: playerId,
@@ -239,7 +247,7 @@ function resolveLanding(
       return { ...charged, state: { ...charged.state, lastRent } }
     }
     case 'veterinary':
-      return chargePlayer(state, playerId, space.price, 'bank', resume)
+      return chargePlayer(state, playerId, space.price, 'bank', resume, { kind: 'fee', spaceId })
     case 'finance': {
       const { cardId, state: drawn } = drawFinanceCard(state)
       const { state: applied, amount } = applyFinanceCard(

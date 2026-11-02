@@ -1,5 +1,6 @@
 import type { HorseId } from '@/data/horses'
 import type { CoachId } from '@/data/coaches'
+import type { SpaceId } from '@/data/spaces'
 import type { UtilityId } from '@/data/utilities'
 import type { FortuneCardId } from '@/data/fortune'
 import type { FinanceCardId } from '@/data/finance'
@@ -32,11 +33,25 @@ export type GamePhase =
       creditorId: PlayerId | 'bank'
       amount: number
       resume: ResumePhase
+      /** What the debt is for, when it's worth explaining. */
+      reason?: DebtReason
+      /** What's been raised towards it so far, in order, so each step can be undone. */
+      raised?: RaisedCash[]
     }
   | { type: 'awaitingEndTurn'; playerId: PlayerId }
-  /** A trade offer waiting on its recipient (see game/trade.ts). */
-  | { type: 'trade'; offer: TradeOffer; resume: ResumePhase }
+  /** A trade offer waiting on its recipient (see game/trade.ts). A debtor can trade too, to raise
+   * cash, and then returns to the debt. */
+  | { type: 'trade'; offer: TradeOffer; resume: ResumePhase | DebtPhase }
   | { type: 'gameOver'; winnerId: PlayerId }
+
+export type DebtPhase = Extract<GamePhase, { type: 'debt' }>
+
+export type DebtReason = { kind: 'rent' | 'fee'; spaceId: SpaceId } | { kind: 'card' }
+
+/** One step taken to raise cash for a debt. */
+export type RaisedCash =
+  | { kind: 'sell'; horseId: HorseId; level: RaceLevel; amount: number }
+  | { kind: 'mortgage'; spaceId: OwnableId; amount: number }
 
 /** What one side of a trade hands over. */
 export interface TradeSide {

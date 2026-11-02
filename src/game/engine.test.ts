@@ -270,7 +270,7 @@ describe('rollForTurn', () => {
     const next = rollForTurn(state, [board.indexOf('fantome')])
     const rent = horseMap.get('fantome')!.horseRentPrice
 
-    expect(next.phase).toEqual({
+    expect(next.phase).toMatchObject({
       type: 'debt',
       debtorId: 'p1',
       creditorId: 'p2',

@@ -34,6 +34,7 @@ export type LogEvent =
   | { type: 'tradeDeclined'; playerId: PlayerId; offer: TradeOffer }
   | { type: 'tradeCountered'; playerId: PlayerId; offer: TradeOffer }
   | { type: 'skippedTurn'; playerId: PlayerId; left: number }
+  | { type: 'raiseUndone'; playerId: PlayerId; spaceId: OwnableId; amount: number }
   | { type: 'bankrupt'; playerId: PlayerId; toId: PlayerId | 'bank' }
   | { type: 'won'; playerId: PlayerId }
 
@@ -183,7 +184,17 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
       const { debtorId, creditorId, amount } = phase
       if (next.turnOrder.length < prev.turnOrder.length) {
         events.push({ type: 'bankrupt', playerId: debtorId, toId: creditorId })
-      } else if (next.phase.type !== 'debt') {
+      } else if (next.phase.type === 'debt') {
+        // Taking back a step isn't a new move: say so rather than read it as buying back.
+        const before = phase.raised ?? []
+        const after = next.phase.raised ?? []
+        const taken = before.find((step) => !after.includes(step))
+        if (taken) {
+          const spaceId = taken.kind === 'sell' ? taken.horseId : taken.spaceId
+          events.push({ type: 'raiseUndone', playerId: debtorId, spaceId, amount: taken.amount })
+          return events
+        }
+      } else if (next.phase.type !== 'trade') {
         events.push({ type: 'debtPaid', playerId: debtorId, toId: creditorId, amount })
       }
       break
