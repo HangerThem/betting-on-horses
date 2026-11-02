@@ -1,5 +1,13 @@
 import { horseMap, type HorseId } from '@/data/horses'
 import {
+  blocksRival,
+  cashReserve,
+  completesStable,
+  dangerAhead,
+  spaceValue,
+  temperamentOf,
+} from './botValue'
+import {
   buySpace,
   declareBankruptcy,
   declinePurchase,
@@ -29,17 +37,23 @@ import {
 } from './race'
 import { acceptTrade, declineTrade } from './trade'
 
-/**
- * Cash buffer the bot always tries to keep on hand, so one bad rent roll right after a big
- * purchase doesn't immediately tip it into debt it could have avoided.
- */
-const RESERVE = 1000
+/** Share of its usual cushion a bot will keep when a space is too good to pass up. */
+const COMPLETING_RESERVE_SHARE = 0.25
+const BLOCKING_RESERVE_SHARE = 0.5
 
-/** Buys an unowned space whenever it can afford to and still clear the reserve. */
+/** The cash a bot insists on keeping after paying for this particular space: less for one that
+ * finishes its stable or stops a rival finishing theirs. */
+function reserveFor(state: GameState, playerId: PlayerId, spaceId: OwnableId): number {
+  const { baseReserve } = temperamentOf(state, playerId)
+  if (completesStable(state, playerId, spaceId)) return baseReserve * COMPLETING_RESERVE_SHARE
+  if (blocksRival(state, playerId, spaceId)) return baseReserve * BLOCKING_RESERVE_SHARE
+  return cashReserve(state, playerId)
+}
+
+/** Buys an unowned space when it can still hold the reserve that space calls for. */
 export function decidePurchase(state: GameState, playerId: PlayerId, spaceId: OwnableId): boolean {
   const player = state.players[playerId]
-  const price = ownableBuyPrice(spaceId)
-  return player.money - price >= RESERVE
+  return player.money - ownableBuyPrice(spaceId) >= reserveFor(state, playerId, spaceId)
 }
 
 export type BidDecision = { action: 'bid'; amount: number } | { action: 'pass' }
@@ -47,8 +61,8 @@ export type BidDecision = { action: 'bid'; amount: number } | { action: 'pass' }
 const BID_INCREMENT_RATE = 0.1
 
 /**
- * Never bids above the space's face value and never raises against its own standing bid, so
- * an all-bot auction is guaranteed to terminate instead of bidding forever.
+ * Never bids above what the space is worth to this bot and never raises against its own
+ * standing bid, so an all-bot auction is guaranteed to terminate instead of bidding forever.
  */
 export function decideBid(
   state: GameState,
@@ -59,21 +73,23 @@ export function decideBid(
 ): BidDecision {
   if (highBidderId === playerId) return { action: 'pass' }
 
-  const cap = ownableBuyPrice(spaceId)
-  const increment = Math.max(50, Math.round(cap * BID_INCREMENT_RATE))
+  const { bidFactor } = temperamentOf(state, playerId)
+  const cap = Math.round(spaceValue(state, playerId, spaceId) * bidFactor)
+  const increment = Math.max(50, Math.round(ownableBuyPrice(spaceId) * BID_INCREMENT_RATE))
   const nextBid = highBid + increment
   const player = state.players[playerId]
 
-  if (nextBid > cap || player.money - nextBid < RESERVE) {
+  if (nextBid > cap || player.money - nextBid < reserveFor(state, playerId, spaceId)) {
     return { action: 'pass' }
   }
   return { action: 'bid', amount: nextBid }
 }
 
 /**
- * What to liquidate next to cover a debt: race preparations first (cheapest to unwind, and
- * mortgaging a horse requires it anyway), then the first unmortgaged space still owned.
- * Returns null once nothing is left to sell, which is the bot's bankruptcy trigger.
+ * What to give up next to cover a debt, cheapest loss first: mortgage spaces outside a full
+ * stable (the mortgage comes back for 10% interest), then sell preparations, smallest first
+ * (they refund half), then mortgage what's left. Returns null once nothing is left to sell,
+ * which is the bot's bankruptcy trigger.
  */
 export function decideAssetToLiquidate(
   state: GameState,
@@ -82,17 +98,39 @@ export function decideAssetToLiquidate(
   | { type: 'sellRacePreparation'; horseId: HorseId }
   | { type: 'mortgage'; spaceId: OwnableId }
   | null {
-  for (const spaceId of ownedBy(state, playerId)) {
-    if (horseMap.has(spaceId as HorseId) && state.ownership[spaceId].raceLevel > 0) {
-      return { type: 'sellRacePreparation', horseId: spaceId as HorseId }
-    }
-  }
-  for (const spaceId of ownedBy(state, playerId)) {
-    if (!state.ownership[spaceId].mortgaged) {
-      return { type: 'mortgage', spaceId }
-    }
-  }
-  return null
+  const owned = ownedBy(state, playerId)
+  const mortgageable = owned
+    .filter((id) => !state.ownership[id].mortgaged && state.ownership[id].raceLevel === 0)
+    .toSorted((a, b) => spaceValue(state, playerId, a) - spaceValue(state, playerId, b))
+
+  const spare = mortgageable.find((id) => !inFullStable(state, playerId, id))
+  if (spare) return { type: 'mortgage', spaceId: spare }
+
+  const prepared = owned
+    .filter((id) => horseMap.has(id as HorseId) && state.ownership[id].raceLevel > 0)
+    .map((id) => id as HorseId)
+    .toSorted(
+      (a, b) => horseMap.get(a)!.racePreparationPrice - horseMap.get(b)!.racePreparationPrice,
+    )
+  if (prepared.length > 0) return { type: 'sellRacePreparation', horseId: prepared[0] }
+
+  return mortgageable.length > 0 ? { type: 'mortgage', spaceId: mortgageable[0] } : null
+}
+
+function inFullStable(state: GameState, playerId: PlayerId, spaceId: OwnableId): boolean {
+  const horse = horseMap.get(spaceId as HorseId)
+  return horse !== undefined && ownsStable(state, playerId, horse.stableId)
+}
+
+// Above this share of its cash at risk on the next roll, a disqualified bot stays put.
+const STAY_DISQUALIFIED_RISK = 0.1
+
+/** Whether to spend the held card now. Disqualified players pay no rent, so once the next roll
+ * is a real threat to its cash, a bot would rather sit tight. */
+function shouldPlayHeldCard(state: GameState, playerId: PlayerId): boolean {
+  const player = state.players[playerId]
+  if (!player.disqualified || !player.heldCards.includes('cancel-disqualification')) return false
+  return dangerAhead(state, playerId).expected <= player.money * STAY_DISQUALIFIED_RISK
 }
 
 export type RaceDecision =
@@ -106,6 +144,7 @@ export type RaceDecision =
  */
 export function decideRacePreparation(state: GameState, playerId: PlayerId): RaceDecision {
   const player = state.players[playerId]
+  const reserve = cashReserve(state, playerId)
 
   for (const spaceId of ownedBy(state, playerId)) {
     if (!horseMap.has(spaceId as HorseId)) continue
@@ -117,12 +156,12 @@ export function decideRacePreparation(state: GameState, playerId: PlayerId): Rac
     if (!ownsStable(state, playerId, horse.stableId)) continue
 
     if (ownership.raceLevel === 4) {
-      if (player.money - seasonalRacePreparationPrice(horseId) >= RESERVE) {
+      if (player.money - seasonalRacePreparationPrice(horseId) >= reserve) {
         return { type: 'prepareSeasonal', horseId }
       }
       continue
     }
-    if (ownership.raceLevel < 4 && player.money - horse.racePreparationPrice >= RESERVE) {
+    if (ownership.raceLevel < 4 && player.money - horse.racePreparationPrice >= reserve) {
       return { type: 'prepare', horseId }
     }
   }
@@ -157,7 +196,8 @@ export function decideTrade(state: GameState, offer: TradeOffer): boolean {
     return horse !== undefined && ownsStable(state, botId, horse.stableId)
   })
   if (breaksStable) return false
-  if (bot.money - offer.receive.money + offer.give.money < RESERVE) return false
+  const { baseReserve } = temperamentOf(state, botId)
+  if (bot.money - offer.receive.money + offer.give.money < baseReserve) return false
 
   return tradeValue(state, offer.give) >= tradeValue(state, offer.receive) * TRADE_MARGIN
 }
@@ -189,12 +229,10 @@ export function decideBotCommand(state: GameState): BotCommand | null {
     case 'gameOver':
       return null
 
-    case 'awaitingRoll': {
-      const player = state.players[phase.playerId]
-      return player.disqualified && player.heldCards.includes('cancel-disqualification')
+    case 'awaitingRoll':
+      return shouldPlayHeldCard(state, phase.playerId)
         ? { type: 'playCard', playerId: phase.playerId }
         : { type: 'roll' }
-    }
 
     case 'awaitingPurchase':
       return decidePurchase(state, phase.playerId, phase.spaceId)

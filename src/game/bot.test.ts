@@ -147,6 +147,45 @@ describe('decideRacePreparation', () => {
   })
 })
 
+describe('smarter money decisions', () => {
+  it('dips into its cushion to finish a stable, but not for a stray horse', () => {
+    const state = makeState({ ownableIds: ['fantome', 'gavora'] })
+    state.players.p1.money = horseMap.get('fantome')!.buyPrice + 400
+    expect(decidePurchase(state, 'p1', 'fantome')).toBe(false)
+
+    state.ownership.gavora.ownerId = 'p1'
+    expect(decidePurchase(state, 'p1', 'fantome')).toBe(true)
+  })
+
+  it('bids above face value for a space that finishes its stable', () => {
+    const state = makeState({ ownableIds: ['fantome', 'gavora'] })
+    state.ownership.gavora.ownerId = 'p1'
+    const price = horseMap.get('fantome')!.buyPrice
+    expect(decideBid(state, 'p1', 'fantome', price, 'p2').action).toBe('bid')
+  })
+
+  it('mortgages a stray space before touching a prepared stable', () => {
+    const state = makeState({ ownableIds: ['fantome', 'gavora', 'pasek'] })
+    state.ownership.fantome = { ownerId: 'p1', mortgaged: false, raceLevel: 2 }
+    state.ownership.gavora = { ownerId: 'p1', mortgaged: false, raceLevel: 0 }
+    state.ownership.pasek = { ownerId: 'p1', mortgaged: false, raceLevel: 0 }
+    expect(decideAssetToLiquidate(state, 'p1')).toEqual({ type: 'mortgage', spaceId: 'pasek' })
+  })
+
+  it('sits out disqualification when the next roll is too dangerous', () => {
+    const state = makeState({ ownableIds: ['lady-anne'] })
+    state.players.p1.disqualified = { turnsServed: 0 }
+    state.players.p1.heldCards = ['cancel-disqualification']
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+    expect(decideBotCommand(state)).toEqual({ type: 'playCard', playerId: 'p1' })
+
+    state.ownership['lady-anne'] = { ownerId: 'p2', mortgaged: false, raceLevel: 5 }
+    state.players.p1.position = 0
+    state.players.p1.money = 1000
+    expect(decideBotCommand(state)).toEqual({ type: 'roll' })
+  })
+})
+
 describe('decideBotCommand', () => {
   it('has no move once the game is over', () => {
     const state = makeState()
