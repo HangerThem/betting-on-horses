@@ -8,7 +8,7 @@ import {
   type TradeOffer,
   type TradeSide,
 } from './gameState'
-import { ownsStable, sesonalRacePreparationPrice } from './race'
+import { ownsStable, seasonalRacePreparationPrice } from './race'
 
 /**
  * Cash buffer the bot always tries to keep on hand, so one bad rent roll right after a big
@@ -98,7 +98,7 @@ export function decideRacePreparation(state: GameState, playerId: PlayerId): Rac
     if (!ownsStable(state, playerId, horse.stableId)) continue
 
     if (ownership.raceLevel === 4) {
-      if (player.money - sesonalRacePreparationPrice(horseId) >= RESERVE) {
+      if (player.money - seasonalRacePreparationPrice(horseId) >= RESERVE) {
         return { type: 'prepareSeasonal', horseId }
       }
       continue

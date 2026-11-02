@@ -2,7 +2,7 @@ import { stableMap } from '@/data/stables'
 
 import { horseMap, type HorseId } from '@/data/horses'
 import { useI18n } from '@/i18n/useI18n'
-import { sesonalRacePreparationPrice } from '@/game/race'
+import { seasonalRacePreparationPrice } from '@/game/race'
 import { Card } from './Card'
 
 export function HorseCard({ horseId }: { horseId: HorseId }) {
@@ -45,7 +45,7 @@ export function HorseCard({ horseId }: { horseId: HorseId }) {
         </div>
         <div className="flex justify-between">
           <span>{t('horse.seasonalRacePreparationPrice')}</span>
-          <span className="font-medium">{money(sesonalRacePreparationPrice(horse.id))}</span>
+          <span className="font-medium">{money(seasonalRacePreparationPrice(horse.id))}</span>
         </div>
       </div>
     </Card>

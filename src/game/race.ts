@@ -6,7 +6,7 @@ export const SEASONAL_RACE_PREPARATION_PRICE_MODIFIER = 0.1
 const MAX_RACE_LEVEL = 4
 const SEASONAL_RACE_LEVEL = 5
 
-export function sesonalRacePreparationPrice(horseId: string): number {
+export function seasonalRacePreparationPrice(horseId: string): number {
   const horse = horseMap.get(horseId as HorseId)
   if (!horse) {
     throw new Error(`Horse with ID ${horseId} not found`)
@@ -96,7 +96,7 @@ export function prepareForSeasonalRace(
     throw new Error('This horse must be fully prepared before entering the seasonal race')
   }
 
-  const price = sesonalRacePreparationPrice(horseId)
+  const price = seasonalRacePreparationPrice(horseId)
   const player = state.players[playerId]
   if (player.money < price) {
     throw new Error('Not enough money for the seasonal race')
@@ -131,7 +131,7 @@ export function sellRacePreparation(
   }
 
   const isSeasonal = ownership.raceLevel === SEASONAL_RACE_LEVEL
-  const price = isSeasonal ? sesonalRacePreparationPrice(horseId) : horse.racePreparationPrice
+  const price = isSeasonal ? seasonalRacePreparationPrice(horseId) : horse.racePreparationPrice
   const refund = Math.floor(price * 0.5)
   const nextLevel: RaceLevel = isSeasonal
     ? MAX_RACE_LEVEL

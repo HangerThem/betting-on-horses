@@ -4,7 +4,7 @@ import { getSpace } from '@/data/spaces'
 import type { Text } from '@/i18n/text'
 import { ownableBuyPrice } from '@/game/engine'
 import { ownedBy, type GameState, type OwnableId, type PlayerId } from '@/game/gameState'
-import { ownsStable, sesonalRacePreparationPrice } from '@/game/race'
+import { ownsStable, seasonalRacePreparationPrice } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { Button } from '@/ui/inputs/Button'
@@ -56,14 +56,14 @@ function RacePrepControls({ state, playerId }: { state: GameState; playerId: Pla
             {level === 4 && (
               <Button
                 onClick={() => prepareForSeasonalRace(playerId, horseId)}
-                disabled={state.players[playerId].money < sesonalRacePreparationPrice(horseId)}
+                disabled={state.players[playerId].money < seasonalRacePreparationPrice(horseId)}
                 variant="secondary"
                 size="small"
                 className="justify-start text-left text-neutral-300"
               >
                 {t('action.prepareSeasonal', {
                   name,
-                  price: money(sesonalRacePreparationPrice(horseId)),
+                  price: money(seasonalRacePreparationPrice(horseId)),
                 })}
               </Button>
             )}
@@ -79,7 +79,7 @@ function RacePrepControls({ state, playerId }: { state: GameState; playerId: Pla
                   refund: money(
                     Math.floor(
                       (level === 5
-                        ? sesonalRacePreparationPrice(horseId)
+                        ? seasonalRacePreparationPrice(horseId)
                         : horse.racePreparationPrice) * 0.5,
                     ),
                   ),

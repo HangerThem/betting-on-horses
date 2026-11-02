@@ -9,7 +9,7 @@ import {
   prepareForRace,
   prepareForSeasonalRace,
   sellRacePreparation,
-  sesonalRacePreparationPrice,
+  seasonalRacePreparationPrice,
   SEASONAL_RACE_PREPARATION_PRICE_MODIFIER,
 } from './race'
 
@@ -33,7 +33,7 @@ function makeState(overrides: Partial<NewGameInput> = {}) {
   return createInitialState(input)
 }
 
-describe('sesonalRacePreparationPrice', () => {
+describe('seasonalRacePreparationPrice', () => {
   it('calculates the seasonal race preparation price correctly', () => {
     const horseId = 'fantome'
     const horse = horseMap.get(horseId)
@@ -42,12 +42,12 @@ describe('sesonalRacePreparationPrice', () => {
     }
     const expectedPrice =
       horse.racePreparationPrice * (1 + SEASONAL_RACE_PREPARATION_PRICE_MODIFIER)
-    expect(sesonalRacePreparationPrice(horseId)).toBeCloseTo(expectedPrice)
+    expect(seasonalRacePreparationPrice(horseId)).toBeCloseTo(expectedPrice)
   })
 
   it('throws an error for an unknown horse ID', () => {
     const unknownHorseId = 'unknownHorse'
-    expect(() => sesonalRacePreparationPrice(unknownHorseId)).toThrow(
+    expect(() => seasonalRacePreparationPrice(unknownHorseId)).toThrow(
       `Horse with ID ${unknownHorseId} not found`,
     )
   })
@@ -145,7 +145,7 @@ describe('prepareForSeasonalRace', () => {
     state.ownership.fantome.raceLevel = 4
 
     const next = prepareForSeasonalRace(state, 'p1', 'fantome')
-    const price = sesonalRacePreparationPrice('fantome')
+    const price = seasonalRacePreparationPrice('fantome')
 
     expect(next.ownership.fantome.raceLevel).toBe(5)
     expect(next.players.p1.money).toBe(state.players.p1.money - price)
@@ -183,7 +183,7 @@ describe('sellRacePreparation', () => {
     state.ownership.fantome.raceLevel = 5
 
     const next = sellRacePreparation(state, 'p1', 'fantome')
-    const refund = Math.floor(sesonalRacePreparationPrice('fantome') * 0.5)
+    const refund = Math.floor(seasonalRacePreparationPrice('fantome') * 0.5)
 
     expect(next.ownership.fantome.raceLevel).toBe(4)
     expect(next.players.p1.money).toBe(state.players.p1.money + refund)
