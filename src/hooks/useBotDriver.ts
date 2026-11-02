@@ -3,6 +3,7 @@ import { board } from '@/data/board'
 import { decideBotCommand } from '@/game/bot'
 import { cardToShow, nextDice, sentOffForDoubles } from '@/game/engine'
 import { activePlayerId, type GameState } from '@/game/gameState'
+import { useControllers } from '@/store/controllers'
 import { useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
 import { BOT_RENT_MS, BOT_THINK_MS, DESTINATION_PAUSE_MS, TOKEN_HOP_MS } from '@/ui/motion'
@@ -29,12 +30,13 @@ export function useBotDriver() {
   const playBotCommand = useGame((s) => s.playBotCommand)
   const diceStatus = useDice((s) => s.status)
   const rollThrow = useDice((s) => s.roll)
+  const paused = useControllers((s) => s.menuOpen || s.settingsOpen || s.logOpen)
 
   const shown = useRef<GameState | null>(null)
   const boardBusyUntil = useRef(0)
 
   useEffect(() => {
-    if (!state) return
+    if (!state || paused) return
     if (shown.current !== state) {
       boardBusyUntil.current = Math.max(
         boardBusyUntil.current,
@@ -66,5 +68,5 @@ export function useBotDriver() {
       else playBotCommand(command)
     }, wait)
     return () => clearTimeout(timer)
-  }, [state, diceStatus, rollThrow, playBotCommand])
+  }, [state, diceStatus, rollThrow, playBotCommand, paused])
 }
