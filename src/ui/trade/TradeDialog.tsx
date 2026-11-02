@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { fortuneCardMap } from '@/data/fortune'
+import { fortuneCardMap, type FortuneCardId } from '@/data/fortune'
 import { getSpace, type SpaceId } from '@/data/spaces'
 import {
   ownedBy,
@@ -176,10 +176,14 @@ function SideEditor({
 function TradeForm({
   state,
   counter,
+  proposerId,
+  offering,
   onClose,
 }: {
   state: GameState
   counter?: TradeOffer
+  proposerId?: PlayerId
+  offering?: FortuneCardId
   onClose: () => void
 }) {
   const i18n = useI18n()
@@ -190,10 +194,12 @@ function TradeForm({
 
   // A counter starts from the offer's terms, seen from the other side, and goes back to its
   // proposer; a new offer starts empty and can go to anyone.
-  const fromId = counter ? counter.toId : tradingPlayerId(state)!
+  const fromId = counter ? counter.toId : (proposerId ?? tradingPlayerId(state)!)
   const partners = counter ? [counter.fromId] : state.turnOrder.filter((id) => id !== fromId)
   const [toId, setToId] = useState(partners[0])
-  const [give, setGive] = useState(counter?.receive ?? EMPTY_SIDE)
+  const [give, setGive] = useState<TradeSide>(
+    counter?.receive ?? (offering ? { ...EMPTY_SIDE, cards: [offering] } : EMPTY_SIDE),
+  )
   const [receive, setReceive] = useState(counter?.give ?? EMPTY_SIDE)
 
   const from = state.players[fromId]
@@ -312,16 +318,24 @@ export function TradeDialog({
   state,
   open,
   counter,
+  proposerId,
+  offering,
   onClose,
 }: {
   state: GameState
   open: boolean
   /** The offer being countered, if this isn't a new one. */
   counter?: TradeOffer
+  /** Who's offering, when it isn't the current player's normal turn: a debtor raising cash. */
+  proposerId?: PlayerId
+  /** A held card to start the offer with. */
+  offering?: FortuneCardId
   onClose: () => void
 }) {
   const canTrade =
-    open && (counter !== undefined || tradingPlayerId(state) !== null) && state.turnOrder.length > 1
+    open &&
+    (counter !== undefined || proposerId !== undefined || tradingPlayerId(state) !== null) &&
+    state.turnOrder.length > 1
 
   useEffect(() => {
     if (!canTrade) return
@@ -343,7 +357,13 @@ export function TradeDialog({
           exit={{ opacity: 0 }}
         >
           <div aria-hidden className="absolute inset-0 bg-page/70 backdrop-blur-sm" onClick={onClose} />
-          <TradeForm state={state} counter={counter} onClose={onClose} />
+          <TradeForm
+            state={state}
+            counter={counter}
+            proposerId={proposerId}
+            offering={offering}
+            onClose={onClose}
+          />
         </motion.div>
       )}
     </AnimatePresence>,

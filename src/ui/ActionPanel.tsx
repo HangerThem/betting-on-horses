@@ -1,17 +1,11 @@
 import { useState } from 'react'
-import { horseMap, type HorseId } from '@/data/horses'
 import { getSpace } from '@/data/spaces'
 import type { Text } from '@/i18n/text'
 import { ownableBuyPrice } from '@/game/engine'
-import {
-  activePlayerId,
-  ownedBy,
-  rentToConfirm,
-  type GameState,
-  type OwnableId,
-} from '@/game/gameState'
+import { activePlayerId, rentToConfirm, type GameState, type OwnableId } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
+import { DebtDialog } from '@/ui/debt/DebtDialog'
 import { Button } from '@/ui/inputs/Button'
 import { TradeOfferDialog } from '@/ui/trade/TradeOfferDialog'
 import { Input } from '@/ui/inputs/Input'
@@ -141,63 +135,7 @@ export function ActionPanel({ state }: { state: GameState }) {
     )
   }
 
-  if (phase.type === 'debt') {
-    const debtor = state.players[phase.debtorId]
-    const creditorName = phase.creditorId === 'bank' ? null : state.players[phase.creditorId].name
-    const assets = ownedBy(state, phase.debtorId)
-
-    return (
-      <div className={panel}>
-        <p className={title}>{t('action.debtTitle', { amount: money(phase.amount) })}</p>
-        <p className={subtitle}>
-          {creditorName ? t('action.debtTo', { name: creditorName }) : t('action.debtToBank')}
-        </p>
-
-        <div className="flex flex-col gap-1.5">
-          {assets.map((id) => {
-            const ownership = state.ownership[id]
-            const name = spaceName(id, text)
-            if (horseMap.has(id as HorseId) && ownership.raceLevel > 0) {
-              return (
-                <Button
-                  key={id}
-                  onClick={() => game.sellRacePreparation(phase.debtorId, id as HorseId)}
-                  variant="secondary"
-                  size="small"
-                  className="justify-start text-left text-neutral-300"
-                >
-                  {t('action.sellPreparationToRaiseCash', { name })}
-                </Button>
-              )
-            }
-            if (!ownership.mortgaged) {
-              return (
-                <Button
-                  key={id}
-                  onClick={() => game.mortgageSpace(phase.debtorId, id)}
-                  variant="secondary"
-                  size="small"
-                  className="justify-start text-left text-neutral-300"
-                >
-                  {t('action.mortgageToRaiseCash', { name })}
-                </Button>
-              )
-            }
-            return null
-          })}
-        </div>
-
-        <div className="flex gap-2">
-          <Button onClick={() => game.payDebt()} disabled={debtor.money < phase.amount}>
-            {t('action.payDebt')}
-          </Button>
-          <Button onClick={() => game.declareBankruptcy()} variant="destructive">
-            {t('action.bankrupt')}
-          </Button>
-        </div>
-      </div>
-    )
-  }
+  if (phase.type === 'debt') return <DebtDialog state={state} phase={phase} />
 
   if (phase.type === 'trade')
     return <TradeOfferDialog key={JSON.stringify(phase.offer)} state={state} />
