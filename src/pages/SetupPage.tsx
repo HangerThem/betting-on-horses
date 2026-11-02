@@ -16,7 +16,7 @@ export function SetupPage() {
           <h2 className="mb-4 text-center text-2xl font-semibold">
             {t("app.title")}
           </h2>
-          <p className="text-center text-neutral-400">{t("app.description")}</p>
+          <p className="text-center text-muted">{t("app.description")}</p>
         </div>
 
         <div className="h-full flex-2">

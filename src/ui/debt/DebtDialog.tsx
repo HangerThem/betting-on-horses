@@ -246,7 +246,7 @@ export function DebtDialog({ state, phase }: { state: GameState; phase: DebtPhas
 
         <div className="flex flex-col gap-1.5">
           <div className="flex h-3 overflow-hidden rounded-full bg-field">
-            <div className="h-full bg-neutral-300" style={{ width: `${cashShare}%` }} />
+            <div className="h-full bg-ink" style={{ width: `${cashShare}%` }} />
             <div
               className="h-full"
               style={{

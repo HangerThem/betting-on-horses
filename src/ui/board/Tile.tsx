@@ -21,7 +21,7 @@ const tile = tv({
     // Tiles are laid out upright, as on the bottom row, then turned so the colour band
     // faces the centre. `--u` is 1% of the tile's own width whichever way it's turned,
     // so everything inside scales with the board.
-    body: "absolute flex flex-col overflow-hidden rounded-md text-neutral-950",
+    body: "absolute flex flex-col overflow-hidden rounded-md text-card-ink",
     band: "flex shrink-0 items-center justify-center",
     content:
       "flex min-h-0 flex-1 flex-col items-center gap-[calc(var(--u)*3)] px-[calc(var(--u)*4)] pt-[calc(var(--u)*5)] text-center",
@@ -49,7 +49,7 @@ const tile = tv({
     mortgaged: {
       true: {
         price:
-          "bg-neutral-400 text-[calc(var(--u)*10)] tracking-[0.12em] text-white uppercase",
+          "bg-card-muted text-[calc(var(--u)*10)] tracking-[0.12em] text-card uppercase",
       },
     },
   },
@@ -92,7 +92,7 @@ function RaceDots({ level, size }: { level: RaceLevel; size: string }) {
       {[1, 2, 3, 4].map((dot) => (
         <span
           key={dot}
-          className="rounded-full border border-neutral-950"
+          className="rounded-full border border-card-ink"
           style={{
             width: size,
             height: size,
@@ -150,7 +150,7 @@ export function Tile({
         style={{ backgroundColor: color }}
       >
         <span
-          className={`font-katari text-sm font-semibold text-neutral-950 ${CORNER_ROTATION[side]}`}
+          className={`font-katari text-sm font-semibold text-card-ink ${CORNER_ROTATION[side]}`}
         >
           {text(space.name)}
         </span>

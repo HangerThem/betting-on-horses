@@ -100,7 +100,7 @@ export function GameSetup() {
         <h2 className="type-heading text-ink">
           {t("setup.title")}
         </h2>
-        <span className="text-sm text-neutral-400">
+        <span className="text-sm text-muted">
           {t("setup.outOfSeats", { count: players.length, max: MAX_PLAYERS })}
         </span>
       </div>
@@ -147,7 +147,7 @@ export function GameSetup() {
                 variant="ghost"
                 size="large"
                 cover="fit"
-                className="text-sm text-neutral-500 disabled:opacity-20"
+                className="text-sm text-muted disabled:opacity-20"
                 onClick={() => removePlayer(i)}
                 aria-label={t("setup.removePlayer")}
               >
@@ -166,7 +166,7 @@ export function GameSetup() {
 
       <button
         onClick={() => setHouseRulesOpen(!houseRulesOpen)}
-        className="flex items-center gap-2 cursor-pointer select-none text-neutral-400 tracking-wider text-sm font-semibold"
+        className="flex items-center gap-2 cursor-pointer select-none text-muted tracking-wider text-sm font-semibold"
       >
         <motion.span animate={{ rotate: houseRulesOpen ? 90 : 0 }}>
           ▶
@@ -253,7 +253,7 @@ export function GameSetup() {
 
               <div className="flex items-center justify-between gap-2 w-full">
                 <button
-                  className="text-neutral-100"
+                  className="text-ink"
                   onClick={() =>
                     setHouseRules((prev) => ({
                       ...prev,

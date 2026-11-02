@@ -9,13 +9,13 @@ const colorPicker = tv({
     trigger:
       "cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
     popover:
-      "absolute top-full w-max left-0 z-20 mt-2 grid grid-cols-4 gap-2 rounded-xl border border-neutral-700 bg-neutral-800 p-2 shadow-xl shadow-black/40",
+      "absolute top-full w-max left-0 z-20 mt-2 grid grid-cols-4 gap-2 rounded-xl border border-white/15 bg-field p-2 shadow-xl shadow-black/40",
     swatch:
-      "relative size-8 cursor-pointer rounded-full transition-transform duration-150 has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-neutral-800",
+      "relative size-8 cursor-pointer rounded-full transition-transform duration-150 has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-field",
   },
   variants: {
     selected: {
-      true: { swatch: "ring-2 ring-neutral-50 ring-offset-2 ring-offset-neutral-800" },
+      true: { swatch: "ring-2 ring-ink ring-offset-2 ring-offset-field" },
     },
     taken: {
       true: { swatch: "pointer-events-none opacity-25" },

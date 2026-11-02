@@ -25,7 +25,7 @@ export function HorseCard({ horseId }: { horseId: HorseId }) {
           <span>{t('horse.buyPrice')}</span>
           <span className="font-medium">{money(horse.buyPrice)}</span>
         </div>
-        <div className="flex justify-between border-b-2 border-neutral-300 pb-1">
+        <div className="flex justify-between border-b-2 border-card-line pb-1">
           <span>{t('horse.rentPrice')}</span>
           <span className="font-medium">{money(horse.horseRentPrice)}</span>
         </div>
@@ -35,11 +35,11 @@ export function HorseCard({ horseId }: { horseId: HorseId }) {
             <span className="font-medium">{money(profit)}</span>
           </div>
         ))}
-        <div className="flex justify-between border-t-2 border-neutral-300 pt-1">
+        <div className="flex justify-between border-t-2 border-card-line pt-1">
           <span>{t('horse.seasonalRaceProfit')}</span>
           <span className="font-medium">{money(horse.raceProfits[4])}</span>
         </div>
-        <div className="flex justify-between border-t-2 border-neutral-300 pt-1">
+        <div className="flex justify-between border-t-2 border-card-line pt-1">
           <span>{t('horse.racePreparationPrice')}</span>
           <span className="font-medium">{money(horse.racePreparationPrice)}</span>
         </div>

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { COACH_COLOR } from '@/data/coaches'
 import { FINANCE_COLOR } from '@/data/finance'
@@ -33,5 +33,23 @@ describe('theme tokens', () => {
     ['corner', CORNER_COLOR],
   ])('space type %s matches', (name, color) => {
     expect(token(`space-${name}`)).toBe(color.toLowerCase())
+  })
+})
+
+// The kit's colours are all tokens, so a raw palette class means something has drifted from it.
+// White and black at an opacity are fine: they're how surfaces get their borders and tints.
+const RAW_COLOUR =
+  /(?<![\w-])(?:\w+:)*(?:bg|text|border|ring|ring-offset|outline|from|to|via|divide|shadow|fill|stroke)-(?:(?:neutral|gray|zinc|slate|stone|red|amber|orange|yellow|green|emerald|teal|blue|sky|indigo|purple|violet|pink|rose)-\d+|white|black)(?![\w/-])/g
+
+describe('UI kit colours', () => {
+  const root = new URL('../', import.meta.url)
+  const files = ['ui', 'pages'].flatMap((dir) =>
+    (readdirSync(new URL(`${dir}/`, root), { recursive: true }) as string[])
+      .filter((file) => file.endsWith('.tsx'))
+      .map((file) => `${dir}/${file}`),
+  )
+
+  it.each(files)('%s uses only kit tokens', (file) => {
+    expect(readFileSync(new URL(file, root), 'utf8').match(RAW_COLOUR)).toBeNull()
   })
 })

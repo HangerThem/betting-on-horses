@@ -51,6 +51,10 @@
   --color-felt-deepest: #031510;
   --color-felt-text: #a7d8c4;
   --color-card: #fafafa;
+  /* Ink on that card face. */
+  --color-card-ink: #0a0a0a;
+  --color-card-muted: #525252;
+  --color-card-line: #d4d4d4;
 
   /* Stables. Mirrors data/stables.ts (a test keeps them equal). */
   --color-stable-orange: #f2b27a;

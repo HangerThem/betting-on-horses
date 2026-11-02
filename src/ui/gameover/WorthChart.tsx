@@ -76,7 +76,7 @@ export function WorthChart({ state, order }: { state: GameState; order: PlayerId
             y1={y(0)}
             y2={y(0)}
             stroke="currentColor"
-            className="text-white/15"
+            className="text-ink/15"
             vectorEffect="non-scaling-stroke"
           />
           {shown && (
@@ -86,7 +86,7 @@ export function WorthChart({ state, order }: { state: GameState; order: PlayerId
               y1={PAD.top}
               y2={y(0)}
               stroke="currentColor"
-              className="text-white/40"
+              className="text-ink/40"
               vectorEffect="non-scaling-stroke"
             />
           )}

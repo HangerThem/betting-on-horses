@@ -41,7 +41,7 @@ export function Card({ color = 'gray', children }: React.PropsWithChildren<CardP
         />
       ))}
 
-      <div className="flex h-full w-full flex-col items-center justify-center bg-neutral-50 p-2 text-neutral-950">
+      <div className="flex h-full w-full flex-col items-center justify-center bg-card p-2 text-card-ink">
         {children}
       </div>
     </div>

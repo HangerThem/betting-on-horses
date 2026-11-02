@@ -100,7 +100,7 @@ export function GamePage() {
                     >
                       {t('dice.rolled')} <strong>{number(diceTotal(results))}</strong>
                       {results.length > 1 && (
-                        <span className="text-neutral-400"> ({results.join(' + ')})</span>
+                        <span className="text-muted"> ({results.join(' + ')})</span>
                       )}
                     </motion.span>
                   )}

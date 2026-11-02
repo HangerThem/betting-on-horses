@@ -17,13 +17,13 @@ export function CoachCard({ coachId }: { coachId: CoachId }) {
 
       <img src="stop_watch.svg" alt={t('coach.imageAlt')} className="my-2 h-24 w-24" />
 
-      <div className="flex w-full justify-between border-b-2 border-neutral-300 pb-1 text-sm">
+      <div className="flex w-full justify-between border-b-2 border-card-line pb-1 text-sm">
         <span>{t('coach.buyPrice')}</span>
         <span className="font-medium">{money(coach.buyPrice)}</span>
       </div>
 
       <div className="w-full space-y-1 text-sm">
-        <p className="border-b-2 border-neutral-300 pb-1 text-sm font-semibold">
+        <p className="border-b-2 border-card-line pb-1 text-sm font-semibold">
           {t('coach.rentHeading')}
         </p>
 

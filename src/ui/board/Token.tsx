@@ -54,7 +54,7 @@ function TokenFace({
     case 'horse':
       return (
         <span
-          className="flex size-full items-center justify-center rounded-full bg-neutral-50"
+          className="flex size-full items-center justify-center rounded-full bg-ink"
           style={{ boxShadow: `inset 0 0 0 ${size * 0.12}px ${color}` }}
         >
           <img src="horse_head.svg" alt="" className="h-[58%] w-[58%]" />

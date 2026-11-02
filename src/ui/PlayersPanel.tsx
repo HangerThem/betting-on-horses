@@ -50,8 +50,8 @@ export function PlayersPanel({ state }: { state: GameState }) {
   }
 
   return (
-    <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 p-4 shadow-xl shadow-black/30 backdrop-blur-sm">
-      <h2 className="px-1 type-label text-neutral-500">
+    <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-white/10 bg-panel/80 p-4 shadow-xl shadow-black/30 backdrop-blur-sm">
+      <h2 className="px-1 type-label text-ink0">
         {t('players.title')}
       </h2>
       <ul className="flex flex-col gap-2">
@@ -76,7 +76,7 @@ export function PlayersPanel({ state }: { state: GameState }) {
                 aria-hidden
               />
               <span
-                className="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-ink"
                 style={{ backgroundColor: color }}
                 aria-hidden
               >
@@ -88,7 +88,7 @@ export function PlayersPanel({ state }: { state: GameState }) {
                   <span className="truncate font-medium">
                     {player.name}
                     {player.isBot && (
-                      <span className="ml-1.5 rounded-full bg-white/10 px-1.5 py-0.5 text-xs font-normal text-neutral-300">
+                      <span className="ml-1.5 rounded-full bg-white/10 px-1.5 py-0.5 text-xs font-normal text-muted">
                         {t('setup.player.bot')}
                       </span>
                     )}
@@ -106,33 +106,33 @@ export function PlayersPanel({ state }: { state: GameState }) {
                   </span>
                   <Money amount={player.money} className="shrink-0 text-lg" />
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                   <span>{t('players.properties', { count: ownedBy(state, id).length })}</span>
                   {player.heldCards.length > 0 && (
                     <span>{t('players.heldCards', { count: player.heldCards.length })}</span>
                   )}
                   {status(id) && (
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-neutral-200">
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-ink">
                       {status(id)}
                     </span>
                   )}
                   {state.lastRent?.payerId === id && (
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-neutral-200">
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-ink">
                       {t('players.paidRent', { amount: money(state.lastRent.amount) })}
                     </span>
                   )}
                   {state.lastRent?.ownerId === id && (
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-neutral-200">
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-medium text-ink">
                       {t('players.receivedRent', { amount: money(state.lastRent.amount) })}
                     </span>
                   )}
                   {player.skipTurns > 0 && (
-                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-400">
+                    <span className="rounded-full bg-warning/15 px-2 py-0.5 font-medium text-warning">
                       {t('players.skipTurns', { turns: player.skipTurns })}
                     </span>
                   )}
                   {player.disqualified && (
-                    <span className="rounded-full bg-red-500/15 px-2 py-0.5 font-medium text-red-400">
+                    <span className="rounded-full bg-loss/15 px-2 py-0.5 font-medium text-loss">
                       {t('players.disqualified', { turns: player.disqualified.turnsServed })}
                     </span>
                   )}

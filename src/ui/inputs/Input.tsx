@@ -2,7 +2,7 @@ import { useId, type ComponentProps } from "react"
 import { tv, type VariantProps } from "tailwind-variants"
 
 const input = tv({
-  base: "rounded-xl border border-neutral-700 bg-neutral-800 text-neutral-50 transition-[color,box-shadow,border-color] duration-200 outline-none placeholder:text-neutral-500 hover:border-neutral-600 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-30",
+  base: "rounded-xl border border-white/15 bg-field text-ink transition-[color,box-shadow,border-color] duration-200 outline-none placeholder:text-muted hover:border-white/25 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-30",
   variants: {
     size: {
       small: "px-2.5 py-1.5 text-xs",
@@ -38,7 +38,7 @@ export function Input({
   return (
     <div className="flex flex-col gap-1 flex-1">
       {label && (
-        <label className="text-sm text-neutral-400" htmlFor={inputId}>
+        <label className="text-sm text-muted" htmlFor={inputId}>
           {label}
         </label>
       )}

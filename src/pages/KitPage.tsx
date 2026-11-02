@@ -76,7 +76,7 @@ function Swatch({ token, label }: { token: string; label: string }) {
         style={{ backgroundColor: `var(--color-${token})` }}
       />
       <span className="text-[0.7rem] leading-tight text-muted">{label}</span>
-      <code className="text-[0.6rem] leading-tight text-neutral-600">{token}</code>
+      <code className="text-[0.6rem] leading-tight text-muted">{token}</code>
     </div>
   )
 }

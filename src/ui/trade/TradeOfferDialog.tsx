@@ -244,7 +244,7 @@ export function TradeOfferDialog({ state }: { state: GameState }) {
         <div className="flex flex-col gap-0.5">
           <dt className="text-sm text-muted">{t('offer.net')}</dt>
           <dd
-            className={`font-semibold ${net > 0 ? 'text-gain' : net < 0 ? 'text-amber-400' : 'text-ink'}`}
+            className={`font-semibold ${net > 0 ? 'text-gain' : net < 0 ? 'text-warning' : 'text-ink'}`}
           >
             {net > 0 ? '+' : net < 0 ? '−' : ''}
             {money(Math.abs(net))}

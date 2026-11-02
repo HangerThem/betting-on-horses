@@ -8,7 +8,7 @@ import { Button } from '@/ui/inputs/Button'
 import { LanguageSwitch } from '@/ui/LanguageSwitch'
 
 const iconButton =
-  'flex size-10 cursor-pointer items-center justify-center rounded-full text-neutral-300 transition-colors hover:bg-white/5 hover:text-neutral-50 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+  'flex size-10 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-white/5 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -47,7 +47,7 @@ function SkinMenu() {
           <circle cx="15" cy="7.5" r="1" />
         </Icon>
       </summary>
-      <div className="absolute top-full right-0 z-30 mt-2 flex w-72 flex-col gap-2 rounded-xl border border-white/10 bg-neutral-900 p-2 shadow-xl shadow-black/40">
+      <div className="absolute top-full right-0 z-30 mt-2 flex w-72 flex-col gap-2 rounded-xl border border-white/10 bg-panel p-2 shadow-xl shadow-black/40">
         {groups.map(({ id, items, set }) => (
           <div key={id} className="flex flex-wrap gap-1">
             {items.map((item) => (
@@ -74,9 +74,9 @@ export function GameHeader({ round }: { round: number }) {
     <header className="flex items-center justify-between gap-4 px-5 py-3">
       <div className="flex items-center gap-3">
         <img src="favicon.svg" alt="" className="size-7" />
-        <span className="font-semibold text-neutral-50">{t('app.title')}</span>
+        <span className="font-semibold text-ink">{t('app.title')}</span>
         <span className="h-4 w-px bg-white/15" aria-hidden />
-        <span className="text-sm text-neutral-400">{t('layout.round', { round })}</span>
+        <span className="text-sm text-muted">{t('layout.round', { round })}</span>
       </div>
 
       <div className="flex items-center gap-1">

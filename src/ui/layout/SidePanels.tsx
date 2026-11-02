@@ -27,7 +27,7 @@ export function TableLogPanel() {
   return (
     <Panel title={t('log.title')} className="min-h-0 flex-1">
       {log.length === 0 || !state ? (
-        <p className="px-1 text-sm text-neutral-500">{t('log.empty')}</p>
+        <p className="px-1 text-sm text-muted">{t('log.empty')}</p>
       ) : (
         <ol className="flex min-h-0 flex-col gap-3 overflow-y-auto px-1">
           {log.toReversed().map((event) => (
@@ -76,10 +76,10 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
       <div className="flex items-center gap-3">
         <Token name={player.name} color={player.color} size={TOKEN_SIZE.turn} active />
         <div className="flex min-w-0 flex-col">
-          <span className="truncate type-heading text-neutral-50">
+          <span className="truncate type-heading text-ink">
             {custom?.heading?.title ?? t('turn.title', { name: player.name })}
           </span>
-          <span className="text-sm text-neutral-400">
+          <span className="text-sm text-muted">
             {custom?.heading?.subtitle ??
               t('turn.seat', { n: state.turnOrder.indexOf(playerId) + 1 })}
           </span>
@@ -90,15 +90,15 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
         {stepLabels.map((label, i) => (
           <li
             key={label}
-            className={`flex items-center gap-2.5 text-sm ${i === step ? 'font-medium text-neutral-50' : 'text-neutral-500'}`}
+            className={`flex items-center gap-2.5 text-sm ${i === step ? 'font-medium text-ink' : 'text-muted'}`}
           >
             <span
               className={`size-3 rounded-full border-2 ${
                 i === step
-                  ? 'border-neutral-50 bg-neutral-50 ring-2 ring-neutral-50/20 ring-offset-2 ring-offset-neutral-900'
+                  ? 'border-ink bg-ink ring-2 ring-ink/20 ring-offset-2 ring-offset-panel'
                   : custom && i < step
-                    ? 'border-neutral-500 bg-neutral-500'
-                    : 'border-neutral-600'
+                    ? 'border-muted bg-muted'
+                    : 'border-white/25'
               }`}
               aria-hidden
             />
@@ -109,13 +109,13 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
 
       {custom
         ? custom.note && (
-            <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-neutral-300">
+            <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-muted">
               {custom.note}
             </p>
           )
         : children}
 
-      <p className="px-1 text-right text-xs text-neutral-500">
+      <p className="px-1 text-right text-xs text-muted">
         {t('turn.doubles', { count: doubles, max: MAX_CONSECUTIVE_DOUBLES })}
       </p>
     </Panel>
@@ -199,7 +199,7 @@ export function HeldCardsPanel() {
   const { t } = useI18n()
   return (
     <Panel title={t('held.title')} className="min-h-0 flex-1">
-      <p className="px-1 text-sm text-neutral-500">{t('held.empty')}</p>
+      <p className="px-1 text-sm text-muted">{t('held.empty')}</p>
     </Panel>
   )
 }

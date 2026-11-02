@@ -67,7 +67,7 @@ function PreparationPips({ color, level }: { color: string; level: RaceLevel }) 
           style={i < level ? { backgroundColor: color, borderColor: color } : undefined}
         />
       ))}
-      <span className={level === SEASONAL_LEVEL ? 'text-amber-300' : 'text-neutral-600'}>★</span>
+      <span className={level === SEASONAL_LEVEL ? 'text-warning' : 'text-muted'}>★</span>
     </span>
   )
 }

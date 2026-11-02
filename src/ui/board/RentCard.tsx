@@ -66,12 +66,12 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
     space.type === 'horse' ? 'horse_head.svg' : space.type === 'coach' ? 'stop_watch.svg' : null
 
   return (
-    <div className="w-[min(26rem,100%)] overflow-hidden rounded-2xl bg-card text-page shadow-2xl shadow-black/50">
+    <div className="w-[min(26rem,100%)] overflow-hidden rounded-2xl bg-card text-card-ink shadow-2xl shadow-black/50">
       <div className="h-3" style={{ backgroundColor: spaceColor(space) }} />
       <div className="flex flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col">
-            <span className="type-label text-neutral-600">
+            <span className="type-label text-card-muted">
               {t('rent.owner', { name: owner.name })}
             </span>
             <span className="truncate type-heading">{text(space.name)}</span>
@@ -84,7 +84,7 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
             <li
               key={label}
               aria-current={current || undefined}
-              className={`flex justify-between gap-3 rounded-lg px-2.5 py-1.5 ${current ? 'bg-page font-medium text-ink' : 'text-neutral-700'}`}
+              className={`flex justify-between gap-3 rounded-lg px-2.5 py-1.5 ${current ? 'bg-card-ink font-medium text-card' : 'text-card-muted'}`}
             >
               <span>{label}</span>
               <span className="tabular-nums">{value}</span>
@@ -92,7 +92,7 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
           ))}
         </ul>
 
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-neutral-200/70 px-3 py-2 text-sm tabular-nums">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-card-line/70 px-3 py-2 text-sm tabular-nums">
           <span className="flex items-center gap-2">
             <Token name={payer.name} color={payer.color} size={TOKEN_SIZE.list} />
             <span>
@@ -112,7 +112,7 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
           <Button
             size="large"
             cover="full"
-            className="bg-page text-ink shadow-none hover:bg-neutral-800"
+            className="bg-card-ink text-card shadow-none hover:bg-field"
             onClick={acknowledgeRent}
           >
             {t('rent.pay', { amount: money(rent.amount) })}

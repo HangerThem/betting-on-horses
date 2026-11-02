@@ -4,16 +4,16 @@ import { tv } from "tailwind-variants"
 
 const segmentedControl = tv({
   slots: {
-    root: "inline-flex shrink-0 border border-neutral-700 bg-neutral-800 p-1",
+    root: "inline-flex shrink-0 border border-white/15 bg-field p-1",
     segment:
       "relative flex flex-1 cursor-pointer items-center justify-center font-medium whitespace-nowrap transition-colors duration-200 select-none has-focus-visible:ring-2 has-focus-visible:ring-accent",
-    pill: "absolute inset-0 bg-neutral-50 shadow-md",
+    pill: "absolute inset-0 bg-ink shadow-md",
     label: "relative",
   },
   variants: {
     selected: {
-      true: { segment: "text-neutral-900" },
-      false: { segment: "text-neutral-400 hover:text-neutral-50" },
+      true: { segment: "text-page" },
+      false: { segment: "text-muted hover:text-ink" },
     },
     rounded: {
       none: { root: "rounded-none", pill: "rounded-none" },
