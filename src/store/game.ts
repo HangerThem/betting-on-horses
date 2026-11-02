@@ -6,6 +6,7 @@ import {
   applyDrawnCard,
   acknowledgeRent,
   buySpace,
+  collectStartBonus,
   declareBankruptcy,
   declinePurchase,
   endTurn,
@@ -68,6 +69,8 @@ interface GameStore {
   /** Plays out the drawn card, now it's been dismissed. */
   applyDrawnCard: () => void
   acknowledgeRent: () => void
+  /** The moving token is crossing Start. Safe to call more than once. */
+  collectStartBonus: () => void
   /** The moving token has arrived. Safe to call more than once. */
   landToken: () => void
   raiseBySelling: (horseId: HorseId) => void
@@ -134,6 +137,10 @@ export const useGame = create<GameStore>()(
         endTurn: () => play(endTurn),
         applyDrawnCard: () => play(applyDrawnCard),
         acknowledgeRent: () => play(acknowledgeRent),
+        collectStartBonus: () => {
+          const phase = get().state?.phase
+          if (phase?.type === 'moving' && phase.startBonus > 0) play(collectStartBonus)
+        },
         landToken: () => {
           if (get().state?.phase.type === 'moving') play(landToken)
         },

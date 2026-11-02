@@ -87,7 +87,7 @@ function rollEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEv
   return []
 }
 
-/** The token arriving: how it got there, the Start bonus, then what the space cost. */
+/** The token arriving: any Start bonus still due, how it got there, then what the space cost. */
 function landingEvents(prev: GameState, next: GameState, phase: MovingPhase): LogEvent[] {
   const { playerId, startBonus, byCard } = phase
   const events: LogEvent[] = []
@@ -107,7 +107,7 @@ function landingEvents(prev: GameState, next: GameState, phase: MovingPhase): Lo
 function cardEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEvent[] {
   const events: LogEvent[] = []
   const drawn = cardToShow(prev)
-  // A Start bonus from the card's move is logged when the token gets there.
+  // A Start bonus from the card's move is logged when the token crosses Start.
   const later = next.phase.type === 'moving' ? next.phase.startBonus : 0
   if (drawn?.type === 'finance') {
     const { cardId, amount } = drawn
@@ -175,7 +175,14 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
       break
     }
     case 'moving':
-      if (next.phase !== phase) events.push(...landingEvents(prev, next, phase))
+      if (next.phase.type === 'moving') {
+        if (next.phase.startBonus < phase.startBonus) {
+          const amount = phase.startBonus
+          events.push({ type: 'passedStart', playerId: phase.playerId, amount })
+        }
+      } else {
+        events.push(...landingEvents(prev, next, phase))
+      }
       break
     case 'cardDrawn':
       if (next.phase !== phase) {

@@ -3,6 +3,7 @@ import { board } from '@/data/board'
 import {
   applyDrawnCard,
   buySpace,
+  collectStartBonus,
   declinePurchase,
   drawDice,
   endTurn,
@@ -159,6 +160,19 @@ describe('describeTransition', () => {
     expect(describeTransition(offered, counterTrade(offered, counter))).toEqual([
       { type: 'tradeCountered', playerId: 'p2', offer: counter },
     ])
+  })
+
+  it('reports the Start bonus when the token crosses, and not again on landing', () => {
+    const prev = rollingTo(3)
+    prev.players.p1.position = 39
+    const moving = rollDice(prev)
+    const crossed = collectStartBonus(moving)
+
+    expect(describeTransition(moving, crossed)).toEqual([
+      { type: 'passedStart', playerId: 'p1', amount: 600 },
+    ])
+    const landing = describeTransition(crossed, landToken(crossed))
+    expect(landing.map((event) => event.type)).not.toContain('passedStart')
   })
 
   it('reports a card when it is played, not when it is drawn', () => {

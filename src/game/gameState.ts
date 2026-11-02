@@ -40,14 +40,14 @@ export type GamePhase =
     }
   | { type: 'awaitingEndTurn'; playerId: PlayerId }
   /** The player has moved and their token is on its way. Nothing about the space has happened yet:
-   * rent, fees, cards and the Start bonus wait for `landToken`, when it arrives. */
+   * rent, fees and cards wait for `landToken`, when it arrives. */
   | {
       type: 'moving'
       playerId: PlayerId
       diceTotal: number
       doublesCount: number
       resume: ResumePhase
-      /** Passing Start pays this on arrival. */
+      /** Passing Start pays this as the token crosses it, or on arrival if it hasn't by then. */
       startBonus: number
       /** Sent here by a card, rather than by the dice. */
       byCard: boolean

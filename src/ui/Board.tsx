@@ -261,6 +261,13 @@ export function Board({ state = null }: { state?: GameState | null }) {
     if (movingArrived) landToken()
   }, [movingArrived, landToken])
 
+  // The token is on the Start tile on its way past: the bonus is paid as it crosses.
+  const collectStartBonus = useGame((s) => s.collectStartBonus)
+  const crossingStart = movingId !== null && positions[movingId] === board.indexOf('start')
+  useEffect(() => {
+    if (crossingStart) collectStartBonus()
+  }, [crossingStart, collectStartBonus])
+
   const diceAtRest = useDice((d) => d.status === 'idle')
   const hasArrived = (id: PlayerId) => positions[id] === state?.players[id].position
   const focus = state && diceAtRest ? centreFocus(state, hasArrived) : null

@@ -11,6 +11,7 @@ import {
   applyDrawnCard,
   buySpace,
   cardToShow,
+  collectStartBonus,
   drawDice,
   landToken,
   rollDice,
@@ -757,7 +758,20 @@ describe('a token on its way', () => {
     expect(moving.phase).toMatchObject({ startBonus: 4000 })
   })
 
-  it('credits the Start bonus when the token lands', () => {
+  it('pays the Start bonus once, as the token crosses Start', () => {
+    const state = makeState()
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+    state.players.p1.position = board.length - 3
+    const crossed = collectStartBonus(rollDiceTo(state, board.indexOf('finance-1') + 3))
+
+    expect(crossed.phase).toMatchObject({ type: 'moving', startBonus: 0 })
+    expect(crossed.players.p1.money).toBe(state.players.p1.money + 4000)
+
+    const landed = landToken(crossed)
+    expect(landed.players.p1.money).toBe(state.players.p1.money + 4000)
+  })
+
+  it('credits the Start bonus on landing if the token never crossed it', () => {
     const state = makeState()
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
     state.players.p1.position = board.length - 3

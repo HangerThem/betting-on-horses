@@ -303,7 +303,7 @@ export function applyDrawnCard(state: GameState): GameState {
     return settleAmount({ ...applied, phase: resume }, playerId, amount, resume).state
   }
 
-  // The card's own money is settled now; a Start bonus from its move waits for the landing.
+  // The card's own money is settled now; a Start bonus from its move waits for the token.
   const startBonus = applied.players[playerId].money - before.money
   const held: GameState = {
     ...applied,
@@ -338,7 +338,17 @@ function creditPlayer(state: GameState, playerId: PlayerId, amount: number): Gam
   }
 }
 
-/** The moving token has arrived: pays any Start bonus and resolves the space it's on. */
+/** The moving token is crossing Start: pays the bonus and carries on. */
+export function collectStartBonus(state: GameState): GameState {
+  const { phase } = state
+  if (phase.type !== 'moving') throw new Error('No token is on its way')
+  return {
+    ...creditPlayer(state, phase.playerId, phase.startBonus),
+    phase: { ...phase, startBonus: 0 },
+  }
+}
+
+/** The moving token has arrived: pays any Start bonus still due and resolves the space it's on. */
 export function landToken(state: GameState): GameState {
   const { phase } = state
   if (phase.type !== 'moving') throw new Error('No token is on its way')
