@@ -48,6 +48,8 @@ export function LogLine({ event, state }: { event: LogEvent; state: GameState })
       return line(t('log.moved', { name, space: space(event.spaceId) }))
     case 'disqualified':
       return line(t('log.disqualified', { name }))
+    case 'doped':
+      return line(t('log.doped', { name }))
     case 'cardPlayed':
       return line(t('log.cardPlayed', { name }))
     case 'paidRent':

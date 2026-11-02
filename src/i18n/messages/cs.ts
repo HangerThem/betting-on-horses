@@ -88,6 +88,7 @@ export const cs = {
   'log.card': '{name}: karta {deck}: {card}',
   'log.moved': '{name}: přesun na {space}',
   'log.disqualified': '{name}: distanc',
+  'log.doped': '{name}: pozitivní dopingový test, distanc',
   'log.cardPlayed': '{name}: uplacený rozhodčí, návrat do hry',
   'log.paid': '{name}: platba {amount}, příjemce {to}',
   'log.owes': '{name}: dluh {amount}, věřitel {to}',

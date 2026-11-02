@@ -88,6 +88,7 @@ export const en = {
   'log.card': '{name} drew {deck}: {card}',
   'log.moved': '{name} moved to {space}',
   'log.disqualified': '{name} is disqualified',
+  'log.doped': '{name} failed a doping test and is disqualified',
   'log.cardPlayed': '{name} bribed the referee and is back in the race',
   'log.paid': '{name} paid {amount} to {to}',
   'log.owes': '{name} owes {amount} to {to}',

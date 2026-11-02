@@ -200,6 +200,16 @@ describe('describeTransition', () => {
     })
   })
 
+  it('says a player landed on Doping, not where it sent them', () => {
+    const prev = rollingTo(3)
+    prev.players.p1.position = board.indexOf('doping') - 3
+    const moving = rollDice(prev)
+    const events = describeTransition(moving, landToken(moving))
+
+    expect(events[0]).toMatchObject({ type: 'rolled', spaceId: 'doping' })
+    expect(events).toContainEqual({ type: 'doped', playerId: 'p1' })
+  })
+
   it('reports nothing for a move that changes nothing', () => {
     const state = game()
     expect(describeTransition(state, state)).toEqual([])

@@ -305,6 +305,9 @@ function resolveLanding(
       }
       return { state: { ...drawn, phase }, interrupted: true }
     }
+    // Like Monopoly's Go To Jail: straight to Disqualification, and the turn is over.
+    case 'doping':
+      return { state: sendToDisqualification(state, playerId), interrupted: true }
     default:
       return { state, interrupted: false }
   }
@@ -382,6 +385,13 @@ export function landToken(state: GameState): GameState {
   const { phase } = state
   if (phase.type !== 'moving') throw new Error('No token is on its way')
   const { playerId, diceTotal, doublesCount, resume, startBonus, chain } = phase
+  // A card can have sent them to Disqualification, which ends the turn even on doubles.
+  if (state.players[playerId].disqualified) {
+    return {
+      ...creditPlayer(state, playerId, startBonus),
+      phase: { type: 'awaitingEndTurn', playerId },
+    }
+  }
   const arrived = { ...creditPlayer(state, playerId, startBonus), phase: resume }
   return resolveLanding(arrived, playerId, diceTotal, resume, doublesCount, chain).state
 }

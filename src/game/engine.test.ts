@@ -722,6 +722,40 @@ function rollingOnto(setup: (state: ReturnType<typeof makeState>) => void) {
   return { state, dice, total: dice[0] + dice[1] }
 }
 
+function landingOnDoping(dice: number[]) {
+  const state = makeState()
+  state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+  state.players.p1.position = board.indexOf('doping') - (dice[0] + dice[1])
+  return { state, next: rollForTurn(state, dice) }
+}
+
+describe('landing on Doping', () => {
+  it('sends the player to Disqualification, without a Start bonus', () => {
+    const { state, next } = landingOnDoping([1, 2])
+
+    expect(next.players.p1.position).toBe(board.indexOf('disqualification'))
+    expect(next.players.p1.disqualified).toEqual({ turnsServed: 0 })
+    expect(next.players.p1.money).toBe(state.players.p1.money)
+    expect(next.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p1' })
+  })
+
+  it('ends the turn even on doubles', () => {
+    expect(landingOnDoping([2, 2]).next.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p1' })
+  })
+})
+
+describe('a card disqualifying a player on doubles', () => {
+  it('ends their turn instead of letting them roll again', () => {
+    const state = makeState({ fortuneDeck: ['disqualified'] })
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+    state.players.p1.position = board.indexOf('fortune-1') - 2
+
+    const moving = applyDrawnCard(rollForTurn(state, [1, 1]))
+
+    expect(landToken(moving).phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p1' })
+  })
+})
+
 describe('a token on its way', () => {
   it('moves the player, and does nothing else until it lands', () => {
     const { state, total } = rollingOnto((s) => {

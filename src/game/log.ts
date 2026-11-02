@@ -15,6 +15,7 @@ export type LogEvent =
   | { type: 'card'; playerId: PlayerId; deck: 'fortune'; cardId: FortuneCardId; amount: number }
   | { type: 'moved'; playerId: PlayerId; spaceId: SpaceId }
   | { type: 'disqualified'; playerId: PlayerId }
+  | { type: 'doped'; playerId: PlayerId }
   | { type: 'cardPlayed'; playerId: PlayerId }
   | { type: 'paidRent'; playerId: PlayerId; toId: PlayerId; spaceId: SpaceId; amount: number }
   | { type: 'paidFee'; playerId: PlayerId; spaceId: SpaceId; amount: number }
@@ -93,13 +94,15 @@ function landingEvents(prev: GameState, next: GameState, phase: MovingPhase): Lo
   const events: LogEvent[] = []
   if (startBonus > 0) events.push({ type: 'passedStart', playerId, amount: startBonus })
 
-  const spaceId = board[next.players[playerId].position]
+  // Where the token arrived, which Doping then sends them on from.
+  const spaceId = board[prev.players[playerId].position]
   if (byCard) {
     events.push({ type: 'moved', playerId, spaceId })
   } else {
     const own = next.ownership[spaceId as OwnableId]?.ownerId === playerId
     events.push({ type: 'rolled', playerId, dice: [...(prev.lastRoll ?? [])], spaceId, own })
   }
+  if (spaceId === 'doping') events.push({ type: 'doped', playerId })
   return [...events, ...chargeEvents(prev, next, playerId)]
 }
 
