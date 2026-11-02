@@ -37,12 +37,6 @@ export function drawFortuneCard(state: GameState): { cardId: FortuneCardId; stat
   }
 }
 
-/** A card id for UI preview only (e.g. hovering a board space) — not a real, state-tracked draw. */
-export function previewFortuneCardId(): FortuneCardId {
-  const ids = Array.from(fortuneCardMap.keys())
-  return ids[Math.floor(Math.random() * ids.length)]
-}
-
 function resolveTargetIndex(
   target: SpaceTarget,
   from: number,

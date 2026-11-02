@@ -35,12 +35,6 @@ export function drawFinanceCard(state: GameState): { cardId: FinanceCardId; stat
   }
 }
 
-/** A card id for UI preview only (e.g. hovering a board space) — not a real, state-tracked draw. */
-export function previewFinanceCardId(): FinanceCardId {
-  const ids = Array.from(financeCardMap.keys())
-  return ids[Math.floor(Math.random() * ids.length)]
-}
-
 function actionsOf(card: FinanceCard): readonly FinanceAction[] {
   return 'actions' in card ? card.actions : [card]
 }

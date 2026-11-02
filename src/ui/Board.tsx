@@ -1,33 +1,20 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { board } from '@/data/board'
-import type { CoachId } from '@/data/coaches'
-import { FORTUNE_COLOR, type FortuneCardId } from '@/data/fortune'
-import { getSpace, type SpaceId, type SpaceType } from '@/data/spaces'
-import type { UtilityId } from '@/data/utilities'
+import { FORTUNE_COLOR } from '@/data/fortune'
+import { getSpace, type SpaceId } from '@/data/spaces'
 import { cardToShow, doublesThisTurn, rentQuote } from '@/game/engine'
 import { DESTINATION_PAUSE_MS, DICE_FADE_MS, DICE_PARK_MS, DOUBLES_PAUSE_MS } from './motion'
-import {
-  activePlayerId,
-  rentToConfirm,
-  type GameState,
-  type OwnableId,
-  type PlayerId,
-} from '@/game/gameState'
+import { activePlayerId, type GameState, type OwnableId, type PlayerId } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
-import { HorseCard } from './cards/HorseCard'
 import { horseMap, horses, type HorseId } from '@/data/horses'
 import type { LogEvent } from '@/game/log'
-import { UtilityCard } from './cards/UtilityCard'
-import { FINANCE_COLOR, type FinanceCardId } from '@/data/finance'
-import { CoachCard } from './cards/CoachCard'
-import { FinanceCard, FinanceCardBack } from './cards/FinanceCard'
-import { FortuneCard, FortuneCardBack } from './cards/FortuneCard'
-import { useEffect, useState } from 'react'
+import { FINANCE_COLOR } from '@/data/finance'
+import { FinanceCardBack } from './cards/FinanceCard'
+import { FortuneCardBack } from './cards/FortuneCard'
+import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useIsPhone } from '@/hooks/useIsPhone'
 import { useMenu } from '@/store/menu'
-import { previewFinanceCardId } from '@/game/finance'
-import { previewFortuneCardId } from '@/game/fortune'
 import { playerColor } from './playerColors'
 import { useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
@@ -73,48 +60,10 @@ const OUTER_CORNER: Record<Side, string> = {
   right: 'rounded-tr-[1.375rem]',
 }
 
-const TYPE_CARD_MAP: Record<
-  Extract<SpaceType, 'horse' | 'utility' | 'coach' | 'finance' | 'fortune'>,
-  (cardId: any) => React.ReactNode
-> = {
-  horse: (horseId: HorseId) => <HorseCard horseId={horseId} />,
-  utility: (utilityId: UtilityId) => <UtilityCard utilityId={utilityId} />,
-  coach: (coachId: CoachId) => <CoachCard coachId={coachId} />,
-  finance: (financeId: FinanceCardId) => <FinanceCard financeCardId={financeId} />,
-  fortune: (fortuneId: FortuneCardId) => <FortuneCard fortuneCardId={fortuneId} />,
-}
-
-type CardSpaceType = keyof typeof TYPE_CARD_MAP
-
-function isCardSpaceType(type: SpaceType): type is CardSpaceType {
-  return type in TYPE_CARD_MAP
-}
-
-const getCard = (spaceId: SpaceId) => {
-  const space = getSpace(spaceId)
-  if (!space) return null
-
-  if (isCardSpaceType(space.type)) {
-    if (space.type === 'finance') {
-      return TYPE_CARD_MAP[space.type](previewFinanceCardId())
-    }
-
-    if (space.type === 'fortune') {
-      return TYPE_CARD_MAP[space.type](previewFortuneCardId())
-    }
-
-    return TYPE_CARD_MAP[space.type](space.id)
-  }
-
-  return null
-}
-
 interface CentreFocus {
   key: string
   spaceId: SpaceId
   sheet: React.ReactNode
-  /** Waiting on a person, so nothing may replace it. */
-  blocking: boolean
 }
 
 /** What the board's centre is about right now, once the tokens have got there. */
@@ -127,7 +76,6 @@ function centreFocus(state: GameState, hasArrived: (id: PlayerId) => boolean): C
       key: `draw-${state.rng}`,
       spaceId: drawn.spaceId,
       sheet: <CardDrawSheet state={state} drawn={drawn} />,
-      blocking: true,
     }
   }
   if (phase.type === 'awaitingPurchase') {
@@ -136,7 +84,6 @@ function centreFocus(state: GameState, hasArrived: (id: PlayerId) => boolean): C
       key: `buy-${phase.spaceId}`,
       spaceId: phase.spaceId as SpaceId,
       sheet: <PurchaseSheet state={state} phase={phase} />,
-      blocking: true,
     }
   }
   if (phase.type === 'auction') {
@@ -148,7 +95,6 @@ function centreFocus(state: GameState, hasArrived: (id: PlayerId) => boolean): C
       key: `auction-${phase.spaceId}`,
       spaceId: phase.spaceId as SpaceId,
       sheet: <AuctionSheet state={state} phase={phase} />,
-      blocking: true,
     }
   }
   if (state.lastAuction) {
@@ -156,7 +102,6 @@ function centreFocus(state: GameState, hasArrived: (id: PlayerId) => boolean): C
       key: `sold-${state.lastAuction.spaceId}`,
       spaceId: state.lastAuction.spaceId as SpaceId,
       sheet: <AuctionResultSheet state={state} result={state.lastAuction} />,
-      blocking: true,
     }
   }
   if (phase.type === 'awaitingRoll' && hasArrived(phase.playerId)) {
@@ -166,7 +111,6 @@ function centreFocus(state: GameState, hasArrived: (id: PlayerId) => boolean): C
         key: `disqualified-${player.id}`,
         spaceId: 'disqualification',
         sheet: <DisqualifiedSheet state={state} playerId={player.id} />,
-        blocking: true,
       }
     }
   }
@@ -176,7 +120,6 @@ function centreFocus(state: GameState, hasArrived: (id: PlayerId) => boolean): C
       key: `rent-${rent.spaceId}`,
       spaceId: rent.spaceId as SpaceId,
       sheet: <RentCard state={state} rent={rent} />,
-      blocking: rentToConfirm(state) !== null,
     }
   }
   if (phase.type === 'feeDue' && hasArrived(phase.playerId)) {
@@ -191,7 +134,6 @@ function centreFocus(state: GameState, hasArrived: (id: PlayerId) => boolean): C
           spaceId={phase.spaceId}
         />
       ),
-      blocking: !state.players[phase.playerId].isBot,
     }
   }
   return null
@@ -329,8 +271,6 @@ export function Board({
   preview?: boolean
 }) {
   const { text, t } = useI18n()
-  const [currentCard, setCurrentCard] = useState<React.ReactNode | null>(null)
-  const [tappedId, setTappedId] = useState<SpaceId | null>(null)
   const feltId = useSkin((s) => s.felt)
 
   const felt = feltMap.get(feltId) ?? feltMap.get(defaultFeltSkinId)!
@@ -362,16 +302,14 @@ export function Board({
 
   const hasArrived = (id: PlayerId) => positions[id] === state?.players[id].position
   const focus = state && diceAtRest && !preview ? centreFocus(state, hasArrived) : null
-  // A moment that's waiting on someone stays up; otherwise hovering a tile previews its card.
-  const centerContent = focus?.sheet && (focus.blocking || !currentCard) ? focus.sheet : currentCard
   const trail = state && !preview && !focus ? moveTrail(state, positions) : null
   const inPlayId = state && !preview && !trail && spaceInPlay(state, positions)
   // A card's move has no dice of its own to show.
   const rolledMove = trail !== null && !(state?.phase.type === 'moving' && state.phase.byCard)
   // While the thrown dice are still where they landed, the title stays as it is.
   const stagePlayer = trail && rolledMove && diceAtRest && doubles > 0 ? trail.playerId : null
-  // Nothing else takes the centre while a move is shown, not even hovering a tile.
-  const moment = trail ? null : centerContent
+  // Nothing else takes the centre while a move is shown.
+  const moment = trail ? null : (focus?.sheet ?? null)
 
   // On a phone the board is too small to hold a moment: it goes in the sheet under the board.
   const isPhone = useIsPhone() && !preview
@@ -380,7 +318,7 @@ export function Board({
   const shownContent = phoneStage ? null : moment
   const setStage = useMenu((s) => s.setStage)
   const stageOpen = phoneStage !== null && Boolean(moment)
-  const stageSpace = focus && moment === focus.sheet ? focus.spaceId : null
+  const stageSpace = moment && focus ? focus.spaceId : null
   useEffect(() => {
     if (!isPhone) return
     setStage(stageOpen, stageSpace)
@@ -425,14 +363,13 @@ export function Board({
           const isCorner = index % SPACES_PER_SIDE === 0
 
           const color = spaceColor(space)
-          const card = getCard(id)
 
           const ownership = state?.ownership[id as OwnableId]
 
           return (
             <div
               key={id}
-              className={`[container-type:size] relative overflow-hidden rounded-md transition-[box-shadow,scale] hover:z-10 hover:shadow-[0_0_0_2px_var(--color-accent)] ${isCorner ? OUTER_CORNER[side] : ''} ${focus?.spaceId === id ? 'z-10 scale-115 shadow-[0_0_0_2px_var(--color-card)]' : ''} ${trail?.destination === index ? 'z-10 scale-110' : ''}`}
+              className={`[container-type:size] relative overflow-hidden rounded-md transition-[box-shadow,scale] ${isCorner ? OUTER_CORNER[side] : ''} ${focus?.spaceId === id ? 'z-10 scale-115 shadow-[0_0_0_2px_var(--color-card)]' : ''} ${trail?.destination === index ? 'z-10 scale-110' : ''}`}
               style={{
                 gridRow: row,
                 gridColumn: column,
@@ -440,14 +377,6 @@ export function Board({
                   state && trail?.destination === index
                     ? `0 0 0 3px ${playerColor(state, trail.playerId)}`
                     : undefined,
-              }}
-              onPointerEnter={(e) => e.pointerType !== 'touch' && setCurrentCard(card)}
-              onPointerLeave={(e) => e.pointerType !== 'touch' && setCurrentCard(null)}
-              role="presentation"
-              onClick={() => {
-                if (!isPhone) return
-                setTappedId(tappedId === id ? null : id)
-                setCurrentCard(tappedId === id ? null : card)
               }}
             >
               <Tile
@@ -647,7 +576,10 @@ export function Board({
       {state && <TokenLayer state={state} positions={positions} />}
       {phoneStage &&
         moment &&
-        createPortal(<div className="flex flex-1 flex-col">{moment}</div>, phoneStage)}
+        createPortal(
+          <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center">{moment}</div>,
+          phoneStage,
+        )}
     </div>
   )
 }
