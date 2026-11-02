@@ -184,8 +184,8 @@ function centreFocus(
       }
     }
   }
-  const rent = state.lastRent
-  if (rent && hasArrived(rent.payerId)) {
+  if (phase.type === 'rentDue' && hasArrived(phase.payment.payerId)) {
+    const rent = phase.payment
     return {
       key: `rent-${rent.spaceId}`,
       spaceId: rent.spaceId as SpaceId,

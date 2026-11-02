@@ -5,7 +5,7 @@ import { cardToShow, nextDice } from '@/game/engine'
 import { activePlayerId, type GameState } from '@/game/gameState'
 import { useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
-import { BOT_THINK_MS, DESTINATION_PAUSE_MS, TOKEN_HOP_MS } from '@/ui/motion'
+import { BOT_RENT_MS, BOT_THINK_MS, DESTINATION_PAUSE_MS, TOKEN_HOP_MS } from '@/ui/motion'
 
 /** How long the board needs to finish hopping tokens from `prev` to `state`. */
 function hopTime(prev: GameState | null, state: GameState): number {
@@ -57,7 +57,9 @@ export function useBotDriver() {
     const command = decideBotCommand(state)
     if (!command) return
 
-    const wait = Math.max(BOT_THINK_MS, boardBusyUntil.current - performance.now())
+    // A bot's rent stays up long enough to read, like a person's until they press Pay.
+    const think = state.phase.type === 'rentDue' ? BOT_RENT_MS : BOT_THINK_MS
+    const wait = Math.max(think, boardBusyUntil.current - performance.now())
     const timer = setTimeout(() => {
       if (command.type === 'roll') rollThrow({ values: nextDice(state), seed: state.rng })
       else playBotCommand(command)

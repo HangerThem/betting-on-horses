@@ -19,6 +19,7 @@ import {
   ownableBuyPrice,
   passAuction,
   payDebt,
+  payRent,
   placeBid,
   playHeldCard,
   rollDice,
@@ -217,6 +218,7 @@ export type BotCommand =
   | { type: 'endTurn' }
   | { type: 'playDrawnCard' }
   | { type: 'land' }
+  | { type: 'payRent' }
 
 /** What the player the game is waiting on would do now, if a bot were playing them. Null when
  * the game isn't waiting on anyone. */
@@ -232,6 +234,9 @@ export function decideBotCommand(state: GameState): BotCommand | null {
 
     case 'moving':
       return { type: 'land' }
+
+    case 'rentDue':
+      return { type: 'payRent' }
 
     case 'awaitingRoll':
       return shouldPlayHeldCard(state, phase.playerId)
@@ -318,5 +323,7 @@ export function applyBotCommand(state: GameState, command: BotCommand): GameStat
       return applyDrawnCard(state)
     case 'land':
       return landToken(state)
+    case 'payRent':
+      return payRent(state)
   }
 }

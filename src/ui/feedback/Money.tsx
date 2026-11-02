@@ -4,26 +4,21 @@ import { useI18n } from '@/i18n/useI18n'
 import { MONEY_COUNT_MS, MONEY_FLOAT_MS } from '@/ui/motion'
 
 // An amount in the money type that counts to its new value whenever it changes, tinted green or
-// red only while it counts, with the difference floating off it. `from` counts up on arrival;
-// `plain` is just the count, for amounts inside something else.
+// red only while it counts, with the difference floating off it.
 export function Money({
   amount,
-  from = amount,
-  plain = false,
   className = '',
   anchorId,
 }: {
   amount: number
-  from?: number
-  plain?: boolean
   className?: string
   /** Lets coins fly to and from this balance. */
   anchorId?: string
 }) {
   const { money } = useI18n()
-  const value = useMotionValue(from)
+  const value = useMotionValue(amount)
   const text = useTransform(value, (v) => money(Math.round(v)))
-  const shown = useRef(from)
+  const shown = useRef(amount)
   const [tint, setTint] = useState('')
   const [change, setChange] = useState<{ id: number; amount: number } | null>(null)
 
@@ -32,7 +27,7 @@ export function Money({
     if (value.get() === amount) return
     const difference = amount - shown.current
     shown.current = amount
-    if (!plain && difference !== 0) {
+    if (difference !== 0) {
       setTint(difference > 0 ? 'text-gain' : 'text-loss')
       setChange((last) => ({ id: (last?.id ?? 0) + 1, amount: difference }))
     }
@@ -42,13 +37,11 @@ export function Money({
       onComplete: () => setTint(''),
     })
     return () => controls.stop()
-  }, [amount, value, plain])
+  }, [amount, value])
 
   return (
     <span className="relative inline-block" data-money-anchor={anchorId}>
-      <motion.span
-        className={`transition-colors ${plain ? '' : 'type-money'} ${className} ${tint}`}
-      >
+      <motion.span className={`type-money transition-colors ${className} ${tint}`}>
         {text}
       </motion.span>
       <AnimatePresence>

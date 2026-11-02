@@ -9,6 +9,7 @@ import {
   endTurn,
   landToken,
   newGame,
+  payRent,
   placeBid,
   rollDice,
   rollForTurn,
@@ -71,8 +72,8 @@ describe('describeTransition', () => {
   it('explains rent and who it went to', () => {
     const prev = rollingTo(3)
     prev.ownership.gavora.ownerId = 'p2'
-    const moving = rollDice(prev)
-    expect(describeTransition(moving, landToken(moving))).toContainEqual({
+    const due = landToken(rollDice(prev))
+    expect(describeTransition(due, payRent(due))).toContainEqual({
       type: 'paidRent',
       playerId: 'p1',
       toId: 'p2',

@@ -21,6 +21,9 @@ export const GAME_OVER_PAUSE_MS = 1500
 /** How long a bot seems to think before each move. */
 export const BOT_THINK_MS = 900
 
+/** How long a bot's rent stays up before it pays. */
+export const BOT_RENT_MS = 1800
+
 /** How long a bot's drawn card stays face down before the bot turns it over. */
 export const BOT_CARD_TURN_MS = 700
 

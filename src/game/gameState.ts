@@ -39,6 +39,8 @@ export type GamePhase =
       raised?: RaisedCash[]
     }
   | { type: 'awaitingEndTurn'; playerId: PlayerId }
+  /** Rent is due and can be paid. No money moves until the payer confirms with `payRent`. */
+  | { type: 'rentDue'; payment: RentPayment; resume: ResumePhase }
   /** The player has moved and their token is on its way. Nothing about the space has happened yet:
    * rent, fees and cards wait for `landToken`, when it arrives. */
   | {
@@ -154,15 +156,14 @@ export type DeckCard =
   | { type: 'finance'; cardId: FinanceCardId }
   | { type: 'fortune'; cardId: FortuneCardId }
 
-/** Display-only record of rent just taken on landing, so the UI can show what it was. The money
- * has already moved; a person confirms it before moving on, and it clears with the next roll or
- * turn. */
+/** Rent for landing on a space: while it's due, what it will do; afterwards, a record of what it
+ * did, which clears with the next roll or turn. */
 export interface RentPayment {
   payerId: PlayerId
   ownerId: PlayerId
   spaceId: OwnableId
   amount: number
-  /** Both balances from before the payment. */
+  /** Both balances before it's paid. */
   payerBefore: number
   ownerBefore: number
 }
@@ -287,11 +288,11 @@ export function ownedBy(state: GameState, playerId: PlayerId): OwnableId[] {
   )
 }
 
-/** Rent the player the game is waiting on still has to confirm. Bots don't confirm anything. */
+/** Rent waiting on a person's confirmation. Bots pay theirs by themselves. */
 export function rentToConfirm(state: GameState): RentPayment | null {
-  const rent = state.lastRent
-  if (!rent || state.players[rent.payerId].isBot) return null
-  return activePlayerId(state.phase) === rent.payerId ? rent : null
+  const { phase } = state
+  if (phase.type !== 'rentDue' || state.players[phase.payment.payerId].isBot) return null
+  return phase.payment
 }
 
 /** Whose action the game is currently waiting on, if any — null in lobby/gameOver. */
@@ -307,6 +308,8 @@ export function activePlayerId(phase: GamePhase): PlayerId | null {
       return phase.currentBidderId
     case 'debt':
       return phase.debtorId
+    case 'rentDue':
+      return phase.payment.payerId
     case 'trade':
       return phase.offer.toId
     case 'lobby':

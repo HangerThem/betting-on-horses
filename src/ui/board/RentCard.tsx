@@ -5,7 +5,6 @@ import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
-import { Money } from '@/ui/feedback/Money'
 import { Button } from '@/ui/inputs/Button'
 import { spaceColor } from '@/ui/spaceColor'
 
@@ -55,11 +54,11 @@ function useRentRows(state: GameState, rent: RentPayment) {
   return []
 }
 
-/** Rent just taken on landing: the ladder, where the money went, and the payer's confirmation.
- * A bot's payment just shows, until its turn moves on. */
+/** Rent that's due: the ladder, where the money will go, and the payer's confirmation. Nothing
+ * moves until then. A bot's shows for a moment before it pays. */
 export function RentCard({ state, rent }: { state: GameState; rent: RentPayment }) {
   const { t, text, money, number } = useI18n()
-  const acknowledgeRent = useGame((s) => s.acknowledgeRent)
+  const payRent = useGame((s) => s.payRent)
   const rows = useRentRows(state, rent)
   const space = getSpace(rent.spaceId as SpaceId)
   const payer = state.players[rent.payerId]
@@ -100,20 +99,14 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
           <span className="flex items-center gap-2">
             <Token name={payer.name} color={payer.color} size={TOKEN_SIZE.list} />
             <span>
-              {number(rent.payerBefore)} →{' '}
-              <strong>
-                <Money plain from={rent.payerBefore} amount={rent.payerBefore - rent.amount} />
-              </strong>
+              {number(rent.payerBefore)} → <strong>{number(rent.payerBefore - rent.amount)}</strong>
             </span>
           </span>
           <span aria-hidden>→</span>
           <span className="flex items-center gap-2">
             <Token name={owner.name} color={owner.color} size={TOKEN_SIZE.list} />
             <span>
-              {number(rent.ownerBefore)} →{' '}
-              <strong>
-                <Money plain from={rent.ownerBefore} amount={rent.ownerBefore + rent.amount} />
-              </strong>
+              {number(rent.ownerBefore)} → <strong>{number(rent.ownerBefore + rent.amount)}</strong>
             </span>
           </span>
         </div>
@@ -123,7 +116,7 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
             size="large"
             cover="full"
             className="bg-card-ink text-card shadow-none hover:bg-field"
-            onClick={acknowledgeRent}
+            onClick={payRent}
           >
             {t('rent.pay', { amount: money(rent.amount) })}
           </Button>

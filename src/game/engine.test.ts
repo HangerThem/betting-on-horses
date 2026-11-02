@@ -8,7 +8,7 @@ import { utilities, utilityMap } from '@/data/utilities'
 import { veterinaryMap } from '@/data/veterinaries'
 import {
   acknowledgeAuction,
-  acknowledgeRent,
+  payRent,
   applyDrawnCard,
   buySpace,
   cardToShow,
@@ -92,6 +92,10 @@ describe('newGame', () => {
   })
 })
 
+function rollThenPay(...args: Parameters<typeof rollForTurn>) {
+  return payRent(rollForTurn(...args))
+}
+
 describe('rollForTurn', () => {
   it('lands on free-parking as a no-op and ends the turn', () => {
     const state = makeState()
@@ -136,7 +140,7 @@ describe('rollForTurn', () => {
     state.ownership.fantome.ownerId = 'p2'
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
 
-    const next = rollForTurn(state, [board.indexOf('fantome')])
+    const next = rollThenPay(state, [board.indexOf('fantome')])
     const rent = horseMap.get('fantome')!.horseRentPrice
 
     expect(next.players.p1.money).toBe(state.players.p1.money - rent)
@@ -150,7 +154,7 @@ describe('rollForTurn', () => {
     state.ownership.fantome.raceLevel = 2
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
 
-    const next = rollForTurn(state, [board.indexOf('fantome')])
+    const next = rollThenPay(state, [board.indexOf('fantome')])
     const rent = horseMap.get('fantome')!.raceProfits[1]
 
     expect(next.players.p1.money).toBe(state.players.p1.money - rent)
@@ -184,7 +188,7 @@ describe('rollForTurn', () => {
     state.ownership['coach-2'].ownerId = 'p2'
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
 
-    const next = rollForTurn(state, [board.indexOf('coach-2')])
+    const next = rollThenPay(state, [board.indexOf('coach-2')])
     const rent = coachMap.get('coach-2')!.licensePrices[1]
 
     expect(next.players.p1.money).toBe(state.players.p1.money - rent)
@@ -197,7 +201,7 @@ describe('rollForTurn', () => {
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
 
     const steps = board.indexOf('transport')
-    const next = rollForTurn(state, [steps])
+    const next = rollThenPay(state, [steps])
     const rent = steps * utilityMap.get('transport')!.rent.base
 
     expect(next.players.p1.money).toBe(state.players.p1.money - rent)
@@ -210,7 +214,7 @@ describe('rollForTurn', () => {
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
 
     const steps = board.indexOf('transport')
-    const next = rollForTurn(state, [steps])
+    const next = rollThenPay(state, [steps])
     const rent = steps * utilityMap.get('transport')!.rent.paired
 
     expect(next.players.p1.money).toBe(state.players.p1.money - rent)
@@ -781,7 +785,7 @@ describe('a token on its way', () => {
 
     const landed = landToken(moving)
     const rent = horseMap.get('fantome')!.horseRentPrice
-    expect(landed.players.p2.money).toBe(state.players.p2.money + rent)
+    expect(landed.phase).toMatchObject({ type: 'rentDue', payment: { amount: rent } })
   })
 
   it('pays the Start bonus only on landing', () => {
@@ -959,50 +963,56 @@ describe('tracking net worth', () => {
   })
 })
 
-describe('recording rent', () => {
-  it('records what was paid, with both balances from before', () => {
-    const next = rollForTurn(landingOnOwnedFantome(), [0, 1])
+describe('paying rent', () => {
+  it('moves no money on landing, only when confirmed', () => {
+    const due = rollForTurn(landingOnOwnedFantome(), [0, 1])
 
-    expect(next.lastRent).toEqual({
-      payerId: 'p1',
-      ownerId: 'p2',
-      spaceId: 'fantome',
-      amount: 40,
-      payerBefore: 5000,
-      ownerBefore: 5000,
+    expect(due.phase).toMatchObject({
+      type: 'rentDue',
+      payment: { payerId: 'p1', ownerId: 'p2', spaceId: 'fantome', amount: 40 },
     })
-    expect(next.players.p1.money).toBe(4960)
-    expect(next.players.p2.money).toBe(5040)
+    expect(due.players.p1.money).toBe(5000)
+    expect(due.players.p2.money).toBe(5000)
+
+    const paid = payRent(due)
+    expect(paid.players.p1.money).toBe(4960)
+    expect(paid.players.p2.money).toBe(5040)
+    expect(paid.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p1' })
+    expect(paid.lastRent).toMatchObject({ amount: 40, payerBefore: 5000, ownerBefore: 5000 })
   })
 
-  it('clears when acknowledged, without moving more money', () => {
-    const paid = rollForTurn(landingOnOwnedFantome(), [0, 1])
-    const next = acknowledgeRent(paid)
-
-    expect(next.lastRent).toBeNull()
-    expect(next.players).toEqual(paid.players)
-  })
-
-  it('clears when the turn is handed on', () => {
-    const paid = rollForTurn(landingOnOwnedFantome(), [0, 1])
+  it('keeps the record until the turn is handed on', () => {
+    const paid = payRent(rollForTurn(landingOnOwnedFantome(), [0, 1]))
     expect(endTurn(paid).lastRent).toBeNull()
   })
 
-  it('records nothing when the player can not pay', () => {
+  it('goes straight to a debt when the player can not pay', () => {
     const state = landingOnOwnedFantome()
     state.players.p1.money = 10
     const next = rollForTurn(state, [0, 1])
 
     expect(next.phase.type).toBe('debt')
-    expect(next.lastRent).toBeNull()
+    expect(next.players.p1.money).toBe(10)
   })
 
-  it('asks only a person on the move to confirm it', () => {
-    const paid = rollForTurn(landingOnOwnedFantome(), [0, 1])
-    expect(rentToConfirm(paid)).toEqual(paid.lastRent)
+  it('rolls again afterwards on doubles', () => {
+    const state = landingOnOwnedFantome()
+    state.players.p1.position = board.length - 1
+    const paid = payRent(rollForTurn(state, [1, 1]))
+    expect(paid.phase).toEqual({ type: 'awaitingRoll', playerId: 'p1', doublesCount: 1 })
+  })
 
-    const bot = { ...paid, players: { ...paid.players, p1: { ...paid.players.p1, isBot: true } } }
+  it('asks only a person to confirm it, and is the payer’s move', () => {
+    const due = rollForTurn(landingOnOwnedFantome(), [0, 1])
+    expect(activePlayerId(due.phase)).toBe('p1')
+    expect(rentToConfirm(due)).toMatchObject({ amount: 40 })
+
+    const bot = { ...due, players: { ...due.players, p1: { ...due.players.p1, isBot: true } } }
     expect(rentToConfirm(bot)).toBeNull()
+  })
+
+  it('can only be paid while it is due', () => {
+    expect(() => payRent(makeState())).toThrow('No rent is waiting to be paid')
   })
 })
 

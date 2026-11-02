@@ -260,12 +260,12 @@ function resolveLanding(
       }
       const rent = calculateRent(state, ownableId, diceTotal)
       const ownerId = ownership.ownerId
-      const charged = chargePlayer(state, playerId, rent, ownerId, resume, {
-        kind: 'rent',
-        spaceId,
-      })
-      if (charged.interrupted || rent <= 0) return charged
-      const lastRent = {
+      if (rent <= 0) return { state, interrupted: false }
+      // Short of cash, it's a debt, which has its own Pay. Otherwise it waits for payRent.
+      if (player.money < rent) {
+        return chargePlayer(state, playerId, rent, ownerId, resume, { kind: 'rent', spaceId })
+      }
+      const payment = {
         payerId: playerId,
         ownerId,
         spaceId: ownableId,
@@ -273,7 +273,7 @@ function resolveLanding(
         payerBefore: player.money,
         ownerBefore: state.players[ownerId].money,
       }
-      return { ...charged, state: { ...charged.state, lastRent } }
+      return { state: { ...state, phase: { type: 'rentDue', payment, resume } }, interrupted: true }
     }
     case 'veterinary':
       return chargePlayer(state, playerId, space.price, 'bank', resume, { kind: 'fee', spaceId })
@@ -897,9 +897,23 @@ export function acknowledgeAuction(state: GameState): GameState {
   return { ...state, lastAuction: null }
 }
 
-/** The payer has seen the rent they paid. The money moved on landing, so nothing else changes. */
-export function acknowledgeRent(state: GameState): GameState {
-  return { ...state, lastRent: null }
+/** The payer confirms the rent, and only now does the money change hands. */
+export function payRent(state: GameState): GameState {
+  const { phase } = state
+  if (phase.type !== 'rentDue') throw new Error('No rent is waiting to be paid')
+  const { payment, resume } = phase
+  const payer = state.players[payment.payerId]
+  const owner = state.players[payment.ownerId]
+  return {
+    ...state,
+    players: {
+      ...state.players,
+      [payer.id]: { ...payer, money: payer.money - payment.amount },
+      [owner.id]: { ...owner, money: owner.money + payment.amount },
+    },
+    lastRent: payment,
+    phase: resume,
+  }
 }
 
 export function endTurn(state: GameState): GameState {

@@ -103,7 +103,7 @@ function landingEvents(prev: GameState, next: GameState, phase: MovingPhase): Lo
     events.push({ type: 'rolled', playerId, dice: [...(prev.lastRoll ?? [])], spaceId, own })
   }
   if (spaceId === 'doping') events.push({ type: 'doped', playerId })
-  return [...events, ...chargeEvents(prev, next, playerId)]
+  return [...events, ...chargeEvents(next, playerId)]
 }
 
 /** A card being played out: what it did, then whatever its move led to. */
@@ -123,25 +123,20 @@ function cardEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEv
   if (next.players[playerId].disqualified && !prev.players[playerId].disqualified) {
     events.push({ type: 'disqualified', playerId })
   }
-  if (next.phase.type === 'debt') events.push(...chargeEvents(prev, next, playerId))
+  if (next.phase.type === 'debt') events.push(...chargeEvents(next, playerId))
   return events
 }
 
-/** What landing cost: rent and who got it, a fee, or a debt where that couldn't be paid. */
-function chargeEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEvent[] {
+/** What landing cost: a fee, or a debt where it couldn't be paid. Rent is logged when it's paid. */
+function chargeEvents(next: GameState, playerId: PlayerId): LogEvent[] {
   const events: LogEvent[] = []
   const spaceId = board[next.players[playerId].position]
   const space = getSpace(spaceId)
-  const ownerId = next.ownership[spaceId as OwnableId]?.ownerId
 
   if (next.phase.type === 'debt') {
     const { debtorId, creditorId, amount } = next.phase
     events.push({ type: 'owes', playerId: debtorId, toId: creditorId, amount })
     return events
-  }
-  if (ownerId && ownerId !== playerId) {
-    const amount = Math.max(moneyChange(prev, next, ownerId), 0)
-    if (amount > 0) events.push({ type: 'paidRent', playerId, toId: ownerId, spaceId, amount })
   }
   if (space.type === 'veterinary') {
     events.push({ type: 'paidFee', playerId, spaceId, amount: space.price })
@@ -177,6 +172,12 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
       }
       break
     }
+    case 'rentDue':
+      if (next.phase !== phase) {
+        const { payerId, ownerId, spaceId, amount } = phase.payment
+        events.push({ type: 'paidRent', playerId: payerId, toId: ownerId, spaceId, amount })
+      }
+      break
     case 'moving':
       if (next.phase.type === 'moving') {
         if (next.phase.startBonus < phase.startBonus) {
