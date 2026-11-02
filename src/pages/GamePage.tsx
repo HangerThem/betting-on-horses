@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Navigate } from 'react-router'
 import { nextDice } from '@/game/engine'
+import type { GameState } from '@/game/gameState'
 import { useBotDriver } from '@/hooks/useBotDriver'
 import { useI18n } from '@/i18n/useI18n'
 import { diceTotal, useDice } from '@/store/dice'
@@ -10,6 +11,7 @@ import { ActionPanel } from '@/ui/ActionPanel'
 import { Board } from '@/ui/Board'
 import { FlightLayer } from '@/ui/effects/FlightLayer'
 import { Button } from '@/ui/inputs/Button'
+import { GAME_OVER_PAUSE_MS } from '@/ui/motion'
 import { PlayersPanel } from '@/ui/PlayersPanel'
 import { GameOverScreen } from '@/ui/gameover/GameOverScreen'
 import { GameHeader } from '@/ui/layout/GameHeader'
@@ -29,6 +31,7 @@ export function GamePage() {
   const rollDice = useGame((s) => s.rollDice)
 
   const appliedRollId = useRef(0)
+  const [revealed, setRevealed] = useState<GameState | null>(null)
   useBotDriver()
 
   useEffect(() => {
@@ -49,10 +52,17 @@ export function GamePage() {
     }
   }, [status, rollId, target, state, rollDice])
 
+  // The last bankruptcy plays out on the board before the game over screen takes over.
+  useEffect(() => {
+    if (state?.phase.type !== 'gameOver') return
+    const timer = setTimeout(() => setRevealed(state), GAME_OVER_PAUSE_MS)
+    return () => clearTimeout(timer)
+  }, [state])
+
   // No game in progress (never started, or "New game" was pressed): back to setup.
   if (!state) return <Navigate to="/" replace />
 
-  if (state.phase.type === 'gameOver') {
+  if (state.phase.type === 'gameOver' && revealed === state) {
     return <GameOverScreen state={state} winnerId={state.phase.winnerId} />
   }
 

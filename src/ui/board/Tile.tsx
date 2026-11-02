@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from "motion/react"
 import { useSkin } from "@/store/skin"
 import { defaultTileSkinId, tileMap } from "@/data/skins/tile"
 import { getSpace, type Space, type SpaceId } from "@/data/spaces"
@@ -78,14 +79,18 @@ function iconFor(space: Space): string | null {
   }
 }
 
-// Four dots for race preparations; the seasonal race fills them all and adds a star.
+// Four dots for race preparations, each popping as it's bought; the seasonal race fills them all
+// and adds a star.
 function RaceDots({ level, size }: { level: RaceLevel; size: string }) {
   return (
     <span className="flex items-center gap-[calc(var(--u)*2)]" aria-hidden>
       {[1, 2, 3, 4].map((dot) => (
-        <span
+        <motion.span
           key={dot}
           className="rounded-full border border-card-ink"
+          initial={false}
+          animate={{ scale: dot <= level ? [1, 1.7, 1] : 1 }}
+          transition={{ duration: 0.35 }}
           style={{
             width: size,
             height: size,
@@ -94,11 +99,19 @@ function RaceDots({ level, size }: { level: RaceLevel; size: string }) {
           }}
         />
       ))}
-      {level === 5 && (
-        <span style={{ fontSize: size }} className="leading-none">
-          ★
-        </span>
-      )}
+      <AnimatePresence initial={false}>
+        {level === 5 && (
+          <motion.span
+            style={{ fontSize: size }}
+            className="leading-none"
+            initial={{ scale: 0, rotate: -120 }}
+            animate={{ scale: [0, 2.2, 1], rotate: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            ★
+          </motion.span>
+        )}
+      </AnimatePresence>
     </span>
   )
 }
@@ -118,6 +131,8 @@ interface TileProps {
   inPlay?: boolean
   // Pushed back, e.g. spaces that don't apply to a choice being made.
   dimmed?: boolean
+  // A burst of colour each time `key` changes: a sale, a finished stable, Start being passed.
+  flash?: { key: string | number; color: string; delay?: number }
 }
 
 export function Tile({
@@ -129,6 +144,7 @@ export function Tile({
   owner = null,
   inPlay = false,
   dimmed = false,
+  flash,
 }: TileProps) {
   const { t, text, number } = useI18n()
   const tileSkinId = useSkin((s) => s.tile)
@@ -139,6 +155,19 @@ export function Tile({
   const overlays = (
     <>
       {dimmed && <div aria-hidden className={`pointer-events-none absolute inset-0 ${DIMMED}`} />}
+      <AnimatePresence initial={false}>
+        {flash && (
+          <motion.div
+            key={flash.key}
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{ backgroundColor: flash.color }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 0.8, 0] }}
+            transition={{ duration: 0.7, delay: flash.delay ?? 0 }}
+          />
+        )}
+      </AnimatePresence>
       {inPlay && (
         <div
           aria-hidden
@@ -174,9 +203,22 @@ export function Tile({
       className={styles.body()}
       style={{
         backgroundColor: skin.face === "stable" ? color : CARD_FACE,
-        backgroundImage: mortgaged ? MORTGAGE_HATCH : undefined,
       }}
     >
+      {/* The hatching wipes across as it's mortgaged, and off again when it's lifted. */}
+      <AnimatePresence initial={false}>
+        {mortgaged && (
+          <motion.div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{ backgroundImage: MORTGAGE_HATCH }}
+            initial={{ clipPath: "inset(0 100% 0 0)" }}
+            animate={{ clipPath: "inset(0 0% 0 0)" }}
+            exit={{ clipPath: "inset(0 0 0 100%)" }}
+            transition={{ duration: 0.4, ease: "easeInOut" }}
+          />
+        )}
+      </AnimatePresence>
       <div className={styles.band()} style={{ backgroundColor: color }}>
         {skin.band === "full" && dots}
       </div>
@@ -205,15 +247,22 @@ export function Tile({
       {owner && mortgaged && (
         <div className={styles.price({ mortgaged: true })}>{t("tile.mortgaged")}</div>
       )}
+      {/* A new owner's colour wipes across the foot. */}
       {owner && !mortgaged && (
-        <div
-          className={styles.price()}
-          style={{ backgroundColor: owner.color, color: inkOn(owner.color) }}
-        >
-          {owner.rent.type === "flat"
-            ? number(owner.rent.amount)
-            : t("tile.diceRent", { multiplier: number(owner.rent.multiplier) })}
-        </div>
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={owner.color}
+            className={styles.price()}
+            style={{ backgroundColor: owner.color, color: inkOn(owner.color) }}
+            initial={{ clipPath: "inset(0 100% 0 0)" }}
+            animate={{ clipPath: "inset(0 0% 0 0)" }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+          >
+            {owner.rent.type === "flat"
+              ? number(owner.rent.amount)
+              : t("tile.diceRent", { multiplier: number(owner.rent.multiplier) })}
+          </motion.div>
+        </AnimatePresence>
       )}
       {fee !== null && <div className={styles.price()}>{number(fee)}</div>}
 

@@ -1,13 +1,20 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { board } from '@/data/board'
-import { getSpace } from '@/data/spaces'
+import { horseMap, type HorseId } from '@/data/horses'
+import { getSpace, type SpaceId } from '@/data/spaces'
+import { ownsStable } from '@/game/race'
 import type { GameState, OwnableId, PlayerId } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { HOLDING_PULSE_MS } from '@/ui/motion'
 import { spaceColor } from '@/ui/spaceColor'
 
 const CHIP = 'block h-3.5 w-2.5 rounded-[3px]'
+
+function inFullStable(state: GameState, playerId: PlayerId, id: SpaceId): boolean {
+  const horse = horseMap.get(id as HorseId)
+  return horse !== undefined && ownsStable(state, playerId, horse.stableId)
+}
 
 /** One chip per owned space, in board order: filled while earning, an outline while mortgaged. A
  * chip that's just changed hands pulses, so a deal can be seen across the table. */
@@ -31,7 +38,7 @@ export function HoldingChips({ state, playerId }: { state: GameState; playerId: 
             key={id}
             title={text(getSpace(id).name)}
             initial={atStart.has(id) ? false : { scale: 1.5 }}
-            animate={{ scale: 1 }}
+            animate={{ scale: 1, y: inFullStable(state, playerId, id) ? [0, -5, 0] : 0 }}
             transition={{ duration: HOLDING_PULSE_MS / 1000, ease: 'easeOut' }}
           >
             <motion.span

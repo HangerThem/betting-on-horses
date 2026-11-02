@@ -3,6 +3,9 @@
 /** A token moves tile by tile, this long per step, so passing Start is visible. */
 export const TOKEN_HOP_MS = 90
 
+/** How long a token takes to fly to Disqualification. */
+export const TOKEN_FLY_MS = 800
+
 /** How long the tile a token is heading for stays highlighted before the token sets off. */
 export const DESTINATION_PAUSE_MS = 700
 
@@ -11,6 +14,9 @@ export const MONEY_COUNT_MS = 400
 
 /** How long a change in money floats off the balance. */
 export const MONEY_FLOAT_MS = 1100
+
+/** How long the finished board stays up before the game over screen. */
+export const GAME_OVER_PAUSE_MS = 1500
 
 /** How long a bot seems to think before each move. */
 export const BOT_THINK_MS = 900

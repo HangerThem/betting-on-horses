@@ -14,7 +14,8 @@ import {
 } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { HorseCard } from './cards/HorseCard'
-import type { HorseId } from '@/data/horses'
+import { horseMap, horses, type HorseId } from '@/data/horses'
+import type { LogEvent } from '@/game/log'
 import { UtilityCard } from './cards/UtilityCard'
 import { FINANCE_COLOR, type FinanceCardId } from '@/data/finance'
 import { CoachCard } from './cards/CoachCard'
@@ -36,6 +37,7 @@ import { AuctionSheet } from './board/AuctionSheet'
 import { CardDrawSheet } from './board/CardDrawSheet'
 import { DisqualifiedSheet } from './board/DisqualifiedSheet'
 import { PurchaseSheet } from './board/PurchaseSheet'
+import { DoublesFlash } from './board/DoublesFlash'
 import { RentCard } from './board/RentCard'
 import { Tile, type Side } from './board/Tile'
 import { TOKEN_SIZE } from './board/tokenSizes'
@@ -230,6 +232,7 @@ function TokenLayer({
       className="pointer-events-none absolute inset-1.5 z-20 grid gap-0.5"
       style={{ gridTemplateColumns: GRID_TEMPLATE, gridTemplateRows: GRID_TEMPLATE }}
     >
+      <AnimatePresence initial={false}>
       {state.turnOrder.map((id) => {
         const player = state.players[id]
         const shown = positions[id]
@@ -243,6 +246,7 @@ function TokenLayer({
             key={id}
             position={shown}
             arrived={shown === player.position}
+            flying={player.disqualified !== null}
             size={TOKEN_SIZE.tile}
             style={{
               gridRow: row,
@@ -262,8 +266,47 @@ function TokenLayer({
           </HoppingToken>
         )
       })}
+      </AnimatePresence>
     </div>
   )
+}
+
+const STABLE_RIPPLE_S = 0.12
+
+/** What makes a tile flash: changing owner, its stable being finished (rippling along the stable),
+ * Start being passed, or someone being sent to Disqualification. */
+function tileFlash(state: GameState, id: SpaceId, log: readonly (LogEvent & { id: number })[]) {
+  if (id === 'start') {
+    const last = log.findLast((event) => event.type === 'passedStart')
+    return last && { key: last.id, color: 'var(--color-corner-start)' }
+  }
+  if (id === 'disqualification') {
+    const last = log.findLast(
+      (event) =>
+        event.type === 'disqualified' || event.type === 'doped' || event.type === 'sentOff',
+    )
+    return last && { key: last.id, color: 'var(--color-corner-disqualification)' }
+  }
+  const ownership = state.ownership[id as OwnableId]
+  if (!ownership) return undefined
+  const { ownerId } = ownership
+  const horse = horseMap.get(id as HorseId)
+  const stable = horse ? horses.filter((other) => other.stableId === horse.stableId) : []
+  const finished =
+    ownerId !== null &&
+    stable.length > 0 &&
+    stable.every((other) => state.ownership[other.id]?.ownerId === ownerId)
+  if (finished) {
+    return {
+      key: `stable-${ownerId}`,
+      color: 'var(--color-warning)',
+      delay: stable.findIndex((other) => other.id === id) * STABLE_RIPPLE_S,
+    }
+  }
+  return {
+    key: `owner-${ownerId}`,
+    color: ownerId ? playerColor(state, ownerId) : 'var(--color-card-muted)',
+  }
 }
 
 function previewSeatColor(state: GameState): string {
@@ -286,6 +329,7 @@ export function Board({
 
   // Where tokens are drawn: hopping toward the engine's positions, one tile at a time.
   const positions = useHoppingPositions(state, board.length)
+  const log = useGame((s) => s.log)
   const landToken = useGame((s) => s.landToken)
   const movingId = state?.phase.type === 'moving' ? state.phase.playerId : null
   const movingArrived = movingId !== null && positions[movingId] === state?.players[movingId].position
@@ -367,6 +411,7 @@ export function Board({
                     : null
                 }
                 inPlay={id === inPlayId}
+                flash={state ? tileFlash(state, id, log) : undefined}
                 dimmed={focus !== null && focus.spaceId !== id}
               />
             </div>
@@ -403,6 +448,7 @@ export function Board({
               />
             </>
           )}
+          {!preview && state && <DoublesFlash state={state} />}
           <AnimatePresence mode="wait">
             {centerContent ? (
               <motion.div
