@@ -1,4 +1,5 @@
 import { horseMap, type HorseId } from '@/data/horses'
+import { decideTrade, decideTradeProposal } from './botTrade'
 import {
   blocksRival,
   cashReserve,
@@ -29,7 +30,6 @@ import {
   type PlayerId,
   type RaceLevel,
   type TradeOffer,
-  type TradeSide,
 } from './gameState'
 import {
   horseRent,
@@ -39,7 +39,7 @@ import {
   seasonalRacePreparationPrice,
   sellRacePreparation,
 } from './race'
-import { acceptTrade, declineTrade } from './trade'
+import { acceptTrade, declineTrade, proposeTrade } from './trade'
 
 /** Share of its usual cushion a bot will keep when a space is too good to pass up. */
 const COMPLETING_RESERVE_SHARE = 0.25
@@ -137,6 +137,8 @@ function shouldPlayHeldCard(state: GameState, playerId: PlayerId): boolean {
   return dangerAhead(state, playerId).expected <= player.money * STAY_DISQUALIFIED_RISK
 }
 
+export { decideTrade, decideTradeProposal }
+
 export type RaceDecision =
   | { type: 'prepare'; horseId: HorseId }
   | { type: 'prepareSeasonal'; horseId: HorseId }
@@ -192,40 +194,6 @@ export function decideMortgageLift(state: GameState, playerId: PlayerId): Ownabl
   return affordable[0] ?? null
 }
 
-// What a bot thinks a held card is worth in a trade.
-const CARD_VALUE = 500
-// A trade has to be this much in the bot's favour before it accepts.
-const TRADE_MARGIN = 1.1
-
-/** Rough worth of one side of a trade: cash, spaces at face value (half while mortgaged,
- * since that's what's left to collect) and held cards. */
-function tradeValue(state: GameState, side: TradeSide): number {
-  const spaces = side.spaceIds.reduce((sum, spaceId) => {
-    const price = ownableBuyPrice(spaceId)
-    return sum + (state.ownership[spaceId].mortgaged ? price / 2 : price)
-  }, 0)
-  return side.money + spaces + side.cards.length * CARD_VALUE
-}
-
-/**
- * Accepts a trade offered to the bot when it gets clearly more than it gives, never breaks
- * up a stable it already owns in full, and still keeps its cash reserve afterwards.
- */
-export function decideTrade(state: GameState, offer: TradeOffer): boolean {
-  const botId = offer.toId
-  const bot = state.players[botId]
-
-  const breaksStable = offer.receive.spaceIds.some((spaceId) => {
-    const horse = horseMap.get(spaceId as HorseId)
-    return horse !== undefined && ownsStable(state, botId, horse.stableId)
-  })
-  if (breaksStable) return false
-  const { baseReserve } = temperamentOf(state, botId)
-  if (bot.money - offer.receive.money + offer.give.money < baseReserve) return false
-
-  return tradeValue(state, offer.give) >= tradeValue(state, offer.receive) * TRADE_MARGIN
-}
-
 /** One move a bot can make: the same moves a person makes through the action panel. */
 export type BotCommand =
   | { type: 'roll' }
@@ -241,6 +209,7 @@ export type BotCommand =
   | { type: 'lift'; playerId: PlayerId; spaceId: OwnableId }
   | { type: 'prepare'; playerId: PlayerId; horseId: HorseId }
   | { type: 'prepareSeasonal'; playerId: PlayerId; horseId: HorseId }
+  | { type: 'proposeTrade'; offer: TradeOffer }
   | { type: 'acceptTrade' }
   | { type: 'declineTrade' }
   | { type: 'endTurn' }
@@ -287,6 +256,8 @@ export function decideBotCommand(state: GameState): BotCommand | null {
 
     case 'awaitingEndTurn': {
       const playerId = phase.playerId
+      const offer = decideTradeProposal(state, playerId)
+      if (offer) return { type: 'proposeTrade', offer }
       const lift = decideMortgageLift(state, playerId)
       if (lift) return { type: 'lift', playerId, spaceId: lift }
       const preparation = decideRacePreparation(state, playerId)
@@ -325,6 +296,8 @@ export function applyBotCommand(state: GameState, command: BotCommand): GameStat
       return prepareForRace(state, command.playerId, command.horseId)
     case 'prepareSeasonal':
       return prepareForSeasonalRace(state, command.playerId, command.horseId)
+    case 'proposeTrade':
+      return proposeTrade(state, command.offer)
     case 'acceptTrade':
       return acceptTrade(state)
     case 'declineTrade':
