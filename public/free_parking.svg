@@ -1,6 +1,13 @@
-<?xml version="1.0"?><svg width="100%" height="100%" viewBox="0 0 340 435" version="1.1" xmlns="http://www.w3.org/2000/svg">
-&#x9;<g style="fill:rgb(212,165,40);">
-&#x9;&#x9;<path fill-rule="evenodd" d="             M 92,89 H 248 A 44,44 0 0 1 292,133 V 301 A 44,44 0 0 1 248,345 H 92 A 44,44 0 0 1 48,301 V 133 A 44,44 0 0 1 92,89 Z             M 94,111 H 246 A 24,24 0 0 1 270,135 V 299 A 24,24 0 0 1 246,323 H 94 A 24,24 0 0 1 70,299 V 135 A 24,24 0 0 1 94,111 Z             "></path>
-&#x9;&#x9;<path fill-rule="evenodd" d="             M 124,146 H 190 A 48,48 0 0 1 190,242 H 158 V 290 H 124 Z             M 158,174 H 188 A 20,20 0 0 1 188,214 H 158 Z             "></path>
-&#x9;</g>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="100%" height="100%" viewBox="0 0 340 435" version="1.1" xmlns="http://www.w3.org/2000/svg">
+	<g style="fill:rgb(212,165,40);">
+		<path fill-rule="evenodd" d="
+            M 92,89 H 248 A 44,44 0 0 1 292,133 V 301 A 44,44 0 0 1 248,345 H 92 A 44,44 0 0 1 48,301 V 133 A 44,44 0 0 1 92,89 Z
+            M 94,111 H 246 A 24,24 0 0 1 270,135 V 299 A 24,24 0 0 1 246,323 H 94 A 24,24 0 0 1 70,299 V 135 A 24,24 0 0 1 94,111 Z
+            " />
+		<path fill-rule="evenodd" d="
+            M 124,146 H 190 A 48,48 0 0 1 190,242 H 158 V 290 H 124 Z
+            M 158,174 H 188 A 20,20 0 0 1 188,214 H 158 Z
+            " />
+	</g>
 </svg>

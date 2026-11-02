@@ -1,14 +1,18 @@
-<?xml version="1.0"?><svg width="100%" height="100%" viewBox="0 0 340 435" version="1.1" xmlns="http://www.w3.org/2000/svg">
-&#x9;<g style="fill:rgb(212,165,40);" transform="rotate(-45 170 217)">
-&#x9;&#x9;<path fill-rule="evenodd" d="             M 92,184 H 236 V 250 H 92 Z             M 106,198 H 222 V 236 H 106 Z             "></path>
-&#x9;&#x9;<rect x="106" y="198" width="66" height="38"></rect>
-&#x9;&#x9;<rect x="132" y="184" width="10" height="26"></rect>
-&#x9;&#x9;<rect x="160" y="184" width="10" height="26"></rect>
-&#x9;&#x9;<rect x="188" y="184" width="10" height="26"></rect>
-&#x9;&#x9;<rect x="66" y="203" width="26" height="28" rx="4"></rect>
-&#x9;&#x9;<path d="M 66,211 H 14 L 2,217 L 14,223 H 66 Z"></path>
-&#x9;&#x9;<rect x="236" y="207" width="50" height="20"></rect>
-&#x9;&#x9;<rect x="230" y="166" width="16" height="102" rx="6"></rect>
-&#x9;&#x9;<rect x="284" y="178" width="22" height="78" rx="6"></rect>
-&#x9;</g>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="100%" height="100%" viewBox="0 0 340 435" version="1.1" xmlns="http://www.w3.org/2000/svg">
+	<g style="fill:rgb(212,165,40);" transform="rotate(-45 170 217)">
+		<path fill-rule="evenodd" d="
+            M 92,184 H 236 V 250 H 92 Z
+            M 106,198 H 222 V 236 H 106 Z
+            " />
+		<rect x="106" y="198" width="66" height="38" />
+		<rect x="132" y="184" width="10" height="26" />
+		<rect x="160" y="184" width="10" height="26" />
+		<rect x="188" y="184" width="10" height="26" />
+		<rect x="66" y="203" width="26" height="28" rx="4" />
+		<path d="M 66,211 H 14 L 2,217 L 14,223 H 66 Z" />
+		<rect x="236" y="207" width="50" height="20" />
+		<rect x="230" y="166" width="16" height="102" rx="6" />
+		<rect x="284" y="178" width="22" height="78" rx="6" />
+	</g>
 </svg>
