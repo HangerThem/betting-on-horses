@@ -124,6 +124,7 @@ export const en = {
   'log.preparationSold': '{name} sold a preparation on {space}',
   'log.debtPaid': '{name} paid their debt to {to}',
   'log.tradeOffered': '{name} offered {other} {give} for {receive}',
+  'log.tradeCountered': '{name} countered {other}: {give} for {receive}',
   'log.tradeAccepted': '{name} accepted the trade from {other}',
   'log.tradeDeclined': '{name} declined the trade from {other}',
   'log.skippedTurn': '{name} sat out a turn ({left} left)',

@@ -124,6 +124,7 @@ export const cs = {
   'log.preparationSold': '{name}: prodej přípravy {space}',
   'log.debtPaid': '{name}: dluh splacen, příjemce {to}',
   'log.tradeOffered': '{name} nabízí hráči {other}: {give} za {receive}',
+  'log.tradeCountered': '{name} odpovídá hráči {other}: {give} za {receive}',
   'log.tradeAccepted': '{name} přijímá obchod od hráče {other}',
   'log.tradeDeclined': '{name} odmítá obchod od hráče {other}',
   'log.skippedTurn': '{name}: vynechaný tah (zbývá: {left})',

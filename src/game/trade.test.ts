@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { decideTrade } from './bot'
 import { newGame } from './engine'
 import type { GameState, TradeOffer, TradeSide } from './gameState'
-import { acceptTrade, declineTrade, proposeTrade, tradeProblem } from './trade'
+import { acceptTrade, counterTrade, declineTrade, proposeTrade, tradeProblem } from './trade'
 
 function side(overrides: Partial<TradeSide> = {}): TradeSide {
   return { spaceIds: [], money: 0, cards: [], ...overrides }
@@ -149,6 +149,46 @@ describe('declineTrade', () => {
     expect(next.players.p1.money).toBe(state.players.p1.money)
     expect(next.players.p2).toEqual(state.players.p2)
     expect(next.phase).toEqual(state.phase)
+  })
+})
+
+describe('counterTrade', () => {
+  const counter: TradeOffer = {
+    fromId: 'p2',
+    toId: 'p1',
+    give: side({ spaceIds: ['pasek'] }),
+    receive: side({ money: 3000 }),
+  }
+
+  it('sends new terms back to the proposer and keeps the turn', () => {
+    const state = game()
+    const offered = proposeTrade(state, offer({ money: 100 }, { spaceIds: ['pasek'] }))
+
+    const next = counterTrade(offered, counter)
+
+    expect(next.phase).toEqual({ type: 'trade', offer: counter, resume: state.phase })
+  })
+
+  it('moves the goods when the proposer accepts the counter', () => {
+    const offered = proposeTrade(game(), offer({ money: 100 }, { spaceIds: ['pasek'] }))
+
+    const next = acceptTrade(counterTrade(offered, counter))
+
+    expect(next.ownership.pasek.ownerId).toBe('p1')
+    expect(next.phase).toMatchObject({ type: 'awaitingRoll', playerId: 'p1' })
+  })
+
+  it('refuses a counter from anyone but the recipient', () => {
+    const offered = proposeTrade(game(), offer({ money: 100 }, { spaceIds: ['pasek'] }))
+    expect(() => counterTrade(offered, { ...counter, fromId: 'p3' })).toThrow(
+      'Only the recipient can counter',
+    )
+  })
+
+  it('refuses terms the players can not meet', () => {
+    const offered = proposeTrade(game(), offer({ money: 100 }, { spaceIds: ['pasek'] }))
+    const tooMuch = { ...counter, receive: side({ money: 10_000_000 }) }
+    expect(() => counterTrade(offered, tooMuch)).toThrow("doesn't have that much money")
   })
 })
 

@@ -32,6 +32,7 @@ export type LogEvent =
   | { type: 'tradeOffered'; playerId: PlayerId; offer: TradeOffer }
   | { type: 'tradeAccepted'; playerId: PlayerId; offer: TradeOffer }
   | { type: 'tradeDeclined'; playerId: PlayerId; offer: TradeOffer }
+  | { type: 'tradeCountered'; playerId: PlayerId; offer: TradeOffer }
   | { type: 'skippedTurn'; playerId: PlayerId; left: number }
   | { type: 'bankrupt'; playerId: PlayerId; toId: PlayerId | 'bank' }
   | { type: 'won'; playerId: PlayerId }
@@ -188,7 +189,13 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
       break
     }
     case 'trade':
-      if (next.phase.type !== 'trade') {
+      if (next.phase.type === 'trade' && next.phase.offer !== phase.offer) {
+        events.push({
+          type: 'tradeCountered',
+          playerId: next.phase.offer.fromId,
+          offer: next.phase.offer,
+        })
+      } else if (next.phase.type !== 'trade') {
         const { offer } = phase
         const type = tradeWasAccepted(prev, next, offer) ? 'tradeAccepted' : 'tradeDeclined'
         events.push({ type, playerId: offer.toId, offer })

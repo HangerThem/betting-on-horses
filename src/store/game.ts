@@ -28,7 +28,7 @@ import type {
 import { applyBotCommand, type BotCommand } from '@/game/bot'
 import { describeTransition, type LogEvent } from '@/game/log'
 import { prepareForRace, prepareForSeasonalRace, sellRacePreparation } from '@/game/race'
-import { acceptTrade, declineTrade, proposeTrade } from '@/game/trade'
+import { acceptTrade, counterTrade, declineTrade, proposeTrade } from '@/game/trade'
 
 // The colours v0 gave each seat, in seat order.
 const V0_SEAT_COLORS: PlayerColorId[] = ['pink', 'red', 'blue', 'teal', 'orange', 'purple']
@@ -56,6 +56,7 @@ interface GameStore {
   sellRacePreparation: (playerId: PlayerId, horseId: HorseId) => void
   playHeldCard: (playerId: PlayerId) => void
   proposeTrade: (offer: TradeOffer) => void
+  counterTrade: (offer: TradeOffer) => void
   acceptTrade: () => void
   declineTrade: () => void
   endTurn: () => void
@@ -114,6 +115,7 @@ export const useGame = create<GameStore>()(
           play((s) => sellRacePreparation(s, playerId, horseId)),
         playHeldCard: (playerId) => play((s) => playHeldCard(s, playerId)),
         proposeTrade: (offer) => play((s) => proposeTrade(s, offer)),
+        counterTrade: (offer) => play((s) => counterTrade(s, offer)),
         acceptTrade: () => play(acceptTrade),
         declineTrade: () => play(declineTrade),
         endTurn: () => play(endTurn),

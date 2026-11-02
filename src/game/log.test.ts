@@ -12,7 +12,7 @@ import {
 import type { GameState } from './gameState'
 import { describeTransition } from './log'
 import { applyBotCommand, decideBotCommand } from './bot'
-import { acceptTrade, declineTrade, proposeTrade } from './trade'
+import { acceptTrade, counterTrade, declineTrade, proposeTrade } from './trade'
 
 function game(): GameState {
   return newGame(1, [
@@ -130,6 +130,26 @@ describe('describeTransition', () => {
     ])
     expect(describeTransition(offered, declineTrade(offered))).toEqual([
       { type: 'tradeDeclined', playerId: 'p2', offer: expect.anything() },
+    ])
+  })
+
+  it('reports a counter-offer with its terms', () => {
+    const state = game()
+    state.ownership.fantome.ownerId = 'p1'
+    const offered = proposeTrade(state, {
+      fromId: 'p1',
+      toId: 'p2',
+      give: { spaceIds: ['fantome'], money: 0, cards: [] },
+      receive: { spaceIds: [], money: 100, cards: [] },
+    })
+    const counter = {
+      fromId: 'p2',
+      toId: 'p1',
+      give: { spaceIds: [], money: 50, cards: [] },
+      receive: { spaceIds: ['fantome' as const], money: 0, cards: [] },
+    }
+    expect(describeTransition(offered, counterTrade(offered, counter))).toEqual([
+      { type: 'tradeCountered', playerId: 'p2', offer: counter },
     ])
   })
 

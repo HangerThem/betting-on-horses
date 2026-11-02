@@ -80,8 +80,9 @@ export function LogLine({ event, state }: { event: LogEvent; state: GameState })
         -event.amount,
       )
     case 'tradeOffered':
+    case 'tradeCountered':
       return line(
-        t('log.tradeOffered', {
+        t(`log.${event.type}`, {
           name,
           other: state.players[event.offer.toId].name,
           give: describeSide(event.offer.give, i18n),

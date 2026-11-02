@@ -106,6 +106,20 @@ export function proposeTrade(state: GameState, offer: TradeOffer): GameState {
   }
 }
 
+/** The recipient answers with different terms: the offer goes back the other way and the game
+ * waits on the original proposer. The turn still resumes where it was. */
+export function counterTrade(state: GameState, counter: TradeOffer): GameState {
+  const { phase } = state
+  if (phase.type !== 'trade') throw new Error('No trade is waiting for an answer')
+  if (counter.fromId !== phase.offer.toId || counter.toId !== phase.offer.fromId) {
+    throw new Error('Only the recipient can counter, and only to the proposer')
+  }
+  const problem = tradeProblem(state, counter)
+  if (problem) throw new Error(problem)
+
+  return { ...state, phase: { ...phase, offer: counter } }
+}
+
 /** Moves one side's spaces, money and cards from `fromId` to `toId`. */
 function transfer(state: GameState, fromId: PlayerId, toId: PlayerId, side: TradeSide): GameState {
   const from = state.players[fromId]
