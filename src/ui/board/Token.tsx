@@ -1,7 +1,13 @@
 import { useSkin } from '@/store/skin'
 import { inkOn } from '@/ui/color'
 import { playerColorMap, type PlayerColor, type PlayerColorId } from '@/data/playerColors'
-import { defaultTokenSkinId, silkPatterns, tokenMap, type TokenSkin } from '@/data/skins/token'
+import {
+  defaultTokenSkinId,
+  silkPatterns,
+  tokenMap,
+  type TokenSkin,
+  type TokenSkinId,
+} from '@/data/skins/token'
 
 interface TokenProps {
   // The player's chosen colour, which also picks the silks pattern.
@@ -15,6 +21,8 @@ interface TokenProps {
   active?: boolean
   bankrupt?: boolean
   disqualified?: boolean
+  // A skin to show instead of the chosen one, as in the style picker.
+  skinId?: TokenSkinId
 }
 
 // The ring is an outline with an offset, so the gap shows whatever the token sits on.
@@ -84,9 +92,10 @@ export function Token({
   active = false,
   bankrupt = false,
   disqualified = false,
+  skinId,
 }: TokenProps) {
-  const tokenSkinId = useSkin((s) => s.token)
-  const skin = tokenMap.get(tokenSkinId) ?? tokenMap.get(defaultTokenSkinId)!
+  const chosenSkinId = useSkin((s) => s.token)
+  const skin = tokenMap.get(skinId ?? chosenSkinId) ?? tokenMap.get(defaultTokenSkinId)!
   const playerColor = playerColorMap.get(color)!
 
   return (

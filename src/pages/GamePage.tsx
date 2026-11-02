@@ -61,7 +61,7 @@ export function GamePage() {
   return (
     <>
       <div className="flex h-screen flex-col">
-        <GameHeader round={state.round} />
+        <GameHeader state={state} />
 
         <div className="grid min-h-0 flex-1 grid-cols-[17rem_minmax(0,1fr)_19rem] gap-4 px-2.5 pb-2.5">
           <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto">

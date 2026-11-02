@@ -14,6 +14,8 @@ interface SkinState {
   setTile: (tile: TileSkinId) => void
   token: TokenSkinId
   setToken: (token: TokenSkinId) => void
+  /** Back to the default look. */
+  reset: () => void
 }
 
 export const useSkin = create<SkinState>()(
@@ -27,6 +29,13 @@ export const useSkin = create<SkinState>()(
       setTile: (tile) => set({ tile }),
       token: defaultTokenSkinId,
       setToken: (token) => set({ token }),
+      reset: () =>
+        set({
+          felt: defaultFeltSkinId,
+          dice: defaultDiceSkinId,
+          tile: defaultTileSkinId,
+          token: defaultTokenSkinId,
+        }),
     }),
     { name: 'skin' },
   ),

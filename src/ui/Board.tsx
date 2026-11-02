@@ -29,6 +29,7 @@ import { useGame } from '@/store/game'
 import { useSkin } from '@/store/skin'
 import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
+import { DieFace } from './board/DieFace'
 import { spaceColor } from './spaceColor'
 import { AuctionResultSheet } from './board/AuctionResultSheet'
 import { AuctionSheet } from './board/AuctionSheet'
@@ -265,7 +266,18 @@ function TokenLayer({
   )
 }
 
-export function Board({ state = null }: { state?: GameState | null }) {
+function previewSeatColor(state: GameState): string {
+  return playerColor(state, activePlayerId(state.phase) ?? state.turnOrder[0])
+}
+
+export function Board({
+  state = null,
+  preview = false,
+}: {
+  state?: GameState | null
+  /** A look-only copy, as in the style picker: it never moves the game on or shows its moments. */
+  preview?: boolean
+}) {
   const { text, t } = useI18n()
   const [currentCard, setCurrentCard] = useState<React.ReactNode | null>(null)
   const feltId = useSkin((s) => s.felt)
@@ -279,23 +291,23 @@ export function Board({ state = null }: { state?: GameState | null }) {
   const movingArrived = movingId !== null && positions[movingId] === state?.players[movingId].position
   // The token has got there: only now does the space do anything.
   useEffect(() => {
-    if (movingArrived) landToken()
-  }, [movingArrived, landToken])
+    if (movingArrived && !preview) landToken()
+  }, [movingArrived, landToken, preview])
 
   // The token is on the Start tile on its way past: the bonus is paid as it crosses.
   const collectStartBonus = useGame((s) => s.collectStartBonus)
   const crossingStart = movingId !== null && positions[movingId] === board.indexOf('start')
   useEffect(() => {
-    if (crossingStart) collectStartBonus()
-  }, [crossingStart, collectStartBonus])
+    if (crossingStart && !preview) collectStartBonus()
+  }, [crossingStart, collectStartBonus, preview])
 
   const diceAtRest = useDice((d) => d.status === 'idle')
   const hasArrived = (id: PlayerId) => positions[id] === state?.players[id].position
-  const focus = state && diceAtRest ? centreFocus(state, hasArrived) : null
+  const focus = state && diceAtRest && !preview ? centreFocus(state, hasArrived) : null
   // A moment that's waiting on someone stays up; otherwise hovering a tile previews its card.
   const centerContent =
     focus?.sheet && (focus.blocking || !currentCard) ? focus.sheet : currentCard
-  const inPlayId = state && spaceInPlay(state, positions)
+  const inPlayId = state && !preview && spaceInPlay(state, positions)
 
   return (
     <div
@@ -362,7 +374,7 @@ export function Board({ state = null }: { state?: GameState | null }) {
         })}
 
         <div
-          data-dice-area
+          data-dice-area={preview ? undefined : true}
           className="relative flex items-center justify-center"
           style={{
             gridRow: `2 / ${GRID_SIZE}`,
@@ -417,6 +429,12 @@ export function Board({ state = null }: { state?: GameState | null }) {
                 {state && (
                   <span className="text-sm font-medium tracking-[0.3em] uppercase opacity-80">
                     {t('layout.round', { round: state.round })}
+                  </span>
+                )}
+                {state && preview && (
+                  <span className="mt-3 flex gap-3">
+                    <DieFace value={4} size={52} rotate={-5} seatColor={previewSeatColor(state)} />
+                    <DieFace value={2} size={52} rotate={7} seatColor={previewSeatColor(state)} />
                   </span>
                 )}
               </motion.div>
