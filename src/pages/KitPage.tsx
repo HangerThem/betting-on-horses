@@ -28,8 +28,11 @@ import {
   BOT_THINK_MS,
   CARD_FLIP_MS,
   DESTINATION_PAUSE_MS,
+  GAME_OVER_PAUSE_MS,
   HOLDING_PULSE_MS,
   MONEY_COUNT_MS,
+  MONEY_FLOAT_MS,
+  TOKEN_FLY_MS,
   TOKEN_HOP_MS,
 } from '@/ui/motion'
 import { PlayerRow } from '@/ui/PlayerRow'
@@ -306,7 +309,9 @@ export function KitPage() {
             </li>
             <li>
               Bots think {BOT_THINK_MS} ms before a move; a result stays {BOT_RESULT_MS} ms. Holding
-              chips pulse {HOLDING_PULSE_MS} ms. All from ui/motion.ts.
+              chips pulse {HOLDING_PULSE_MS} ms. Differences float {MONEY_FLOAT_MS} ms, tokens fly
+              to Disqualification in {TOKEN_FLY_MS} ms, and game over waits {GAME_OVER_PAUSE_MS} ms.
+              All from ui/motion.ts.
             </li>
           </ul>
         </Panel>
