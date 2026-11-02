@@ -72,7 +72,7 @@ function iconFor(space: Space): string | null {
     case "utility":
       return space.icon
     case "veterinary":
-      return "veterinary_cross"
+      return "veterinary"
     default:
       return null
   }
