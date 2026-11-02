@@ -176,26 +176,3 @@ input[type='number']::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
-
-/* While a controller is in use, focus always shows, as it's how you know where you are. */
-html[data-input='pad'] :focus:not(dialog),
-html[data-input='pad'] label:has(> input:focus) {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 2px;
-}
-
-/* Holding A on a big move: the button fills up until it goes. */
-[data-pad-hold] {
-  position: relative;
-  overflow: hidden;
-}
-[data-pad-hold]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  opacity: 0.25;
-  transform-origin: left;
-  transform: scaleX(var(--pad-hold, 0));
-  pointer-events: none;
-}

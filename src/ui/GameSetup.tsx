@@ -6,7 +6,6 @@ import { useNavigate } from "react-router"
 import { DEFAULT_RULES_CONFIG } from "@/game/engine"
 import { firstFreeColor, type PlayerColorId } from "@/data/playerColors"
 import { Panel } from "./layout/Panel"
-import { LobbyControllers } from "./controller/LobbyControllers"
 import { TOKEN_SIZE } from "./board/tokenSizes"
 import { Token } from "./board/Token"
 import { Button } from "./inputs/Button"
@@ -154,7 +153,6 @@ export function GameSetup() {
             <Input
               value={player.name}
               size="large"
-              data-pad-names
               onChange={(e) => renamePlayer(i, e.target.value)}
               placeholder={t("setup.playerName", { n: i + 1 })}
             />
@@ -280,13 +278,7 @@ export function GameSetup() {
         )}
       </AnimatePresence>
 
-      <LobbyControllers
-        seats={players.flatMap((player, i) =>
-          player.type === "player" ? [{ id: `p${i + 1}`, name: player.name }] : [],
-        )}
-      />
-
-      <Button size="large" cover="full" padDefault onClick={start}>
+      <Button size="large" cover="full" onClick={start}>
         {t("setup.start")}
       </Button>
       {previousGame && (

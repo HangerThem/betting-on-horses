@@ -7,7 +7,6 @@ import { activePlayerId, ownedBy, type GameState, type TradeOffer } from '@/game
 import { ownsStable } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import type { MessageKey } from '@/i18n/messages/en'
-import { useControllers } from '@/store/controllers'
 import { useGame } from '@/store/game'
 import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
@@ -168,7 +167,7 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
         </Note>
       )}
       {custom?.endTurn && !player.isBot && (
-        <Button size="large" cover="full" onClick={endTurn} padDefault>
+        <Button size="large" cover="full" onClick={endTurn}>
           {t('action.endTurn')}
         </Button>
       )}
@@ -201,9 +200,9 @@ export function TurnPanel({ state, children }: { state: GameState; children: Rea
   )
 }
 
-const ANYTIME: { id: string; title: MessageKey; padAction?: 'stable' | 'trade' }[] = [
-  { id: 'stable', title: 'anytime.stable', padAction: 'stable' },
-  { id: 'trade', title: 'anytime.trade', padAction: 'trade' },
+const ANYTIME: { id: string; title: MessageKey }[] = [
+  { id: 'stable', title: 'anytime.stable' },
+  { id: 'trade', title: 'anytime.trade' },
   { id: 'mortgages', title: 'anytime.mortgages' },
 ]
 
@@ -250,11 +249,10 @@ export function AnytimePanel({ state }: { state: GameState }) {
   return (
     <Panel title={t('anytime.title')}>
       <ul className="flex flex-col">
-        {ANYTIME.map(({ id, title, padAction }) => (
+        {ANYTIME.map(({ id, title }) => (
           <li key={id}>
             <AnytimeRow
               title={t(title)}
-              padAction={padAction}
               {...actions[id]}
               note={actions[id].disabled ? t('anytime.offTurn') : actions[id].note}
             />
@@ -309,9 +307,6 @@ export function HeldCardsPanel({ state }: { state: GameState }) {
   const holderId = activePlayerId(state.phase)
   const holder = holderId ? state.players[holderId] : null
   const cards = holder && !holder.isBot ? [...new Set(holder.heldCards)] : []
-  // The controller panel takes this spot until there's a card to show.
-  const padActive = useControllers((s) => s.active)
-  if (padActive && cards.length === 0) return null
 
   return (
     <Panel title={t('held.title')} className="min-h-0 flex-1" dataHeldCards>

@@ -9,8 +9,6 @@ import { diceTotal, useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
 import { ActionPanel } from '@/ui/ActionPanel'
 import { Board } from '@/ui/Board'
-import { ControllerBanner } from '@/ui/controller/ControllerBanner'
-import { ControllerPanel } from '@/ui/controller/ControllerPanel'
 import { FlightLayer } from '@/ui/effects/FlightLayer'
 import { Button } from '@/ui/inputs/Button'
 import { DICE_FADE_MS, GAME_OVER_PAUSE_MS } from '@/ui/motion'
@@ -94,7 +92,6 @@ export function GamePage() {
               <Button
                 size="large"
                 cover="full"
-                padDefault
                 onClick={() => roll({ values: nextDice(state), seed: state.rng })}
                 onPointerEnter={loadDiceOverlay}
                 onFocus={loadDiceOverlay}
@@ -124,13 +121,11 @@ export function GamePage() {
             <ActionPanel state={state} />
             <AnytimePanel state={state} />
             <HeldCardsPanel state={state} />
-            <ControllerPanel />
           </aside>
         </div>
       </div>
 
       <FlightLayer />
-      <ControllerBanner state={state} />
 
       <AnimatePresence>
         {(status !== 'idle' || parked) && (

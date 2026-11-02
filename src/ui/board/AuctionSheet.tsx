@@ -9,7 +9,6 @@ import { CentreCard, SpaceCard } from '@/ui/cards/SpaceCard'
 import { BidChip } from '@/ui/inputs/BidChip'
 import { Button } from '@/ui/inputs/Button'
 import { Input } from '@/ui/inputs/Input'
-import { PadActionGlyph } from '@/ui/controller/PadGlyph'
 import { playerColor } from '@/ui/playerColors'
 
 type AuctionPhase = Extract<GamePhase, { type: 'auction' }>
@@ -60,7 +59,6 @@ function BidForm({ state, phase }: { state: GameState; phase: AuctionPhase }) {
         />
         <Button
           locked={valid ? undefined : t('auction.invalidBid')}
-          padDefault
           onClick={() => placeBid(bidder.id, bid)}
         >
           {t('auction.bid')}
@@ -68,12 +66,10 @@ function BidForm({ state, phase }: { state: GameState; phase: AuctionPhase }) {
       </div>
       <button
         type="button"
-        data-pad-action="back"
-        data-pad-guard
         onClick={() => passAuction(bidder.id)}
         className="cursor-pointer text-sm font-medium text-ink underline underline-offset-4 hover:text-felt-text"
       >
-        {t('auction.pass')} <PadActionGlyph action="back" />
+        {t('auction.pass')}
       </button>
     </>
   )

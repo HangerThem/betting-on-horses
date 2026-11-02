@@ -119,19 +119,11 @@ export function PurchaseSheet({ state, phase }: { state: GameState; phase: Purch
           size="large"
           cover="full"
           locked={canAfford ? undefined : t('buy.cantAfford')}
-          padDefault
           onClick={() => buySpace(phase.playerId)}
         >
           {t('buy.buy', { price: money(price) })}
         </Button>
-        <Button
-          variant="felt"
-          size="large"
-          cover="full"
-          padAction="back"
-          padGuard
-          onClick={declinePurchase}
-        >
+        <Button variant="felt" size="large" cover="full" onClick={declinePurchase}>
           {t(state.config.auctionOnDecline ? 'buy.declineAuction' : 'buy.decline')}
         </Button>
       </div>

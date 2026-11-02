@@ -2,8 +2,6 @@ import type { ReactNode } from 'react'
 import type { SpaceId } from '@/data/spaces'
 import type { GameState, RaceLevel } from '@/game/gameState'
 import type { RentQuote } from '@/game/engine'
-import { DpadGlyph, PadGlyph } from '@/ui/controller/PadGlyph'
-import { ControllerPanelPreview } from '@/ui/controller/ControllerPanel'
 import { Tile } from '@/ui/board/Tile'
 import { Token } from '@/ui/board/Token'
 import { RentCard } from '@/ui/board/RentCard'
@@ -613,16 +611,6 @@ function GameOnlyParts() {
         />
       </ul>
       <WorthChart state={chartState} order={['p3', 'p1', 'p4', 'p2', 'p5']} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Note>Controller prompts</Note>
-        {(['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'select', 'start', 'rs'] as const).map(
-          (button) => (
-            <PadGlyph key={button} button={button} />
-          ),
-        )}
-        <DpadGlyph />
-      </div>
-      <ControllerPanelPreview />
     </Panel>
   )
 }
