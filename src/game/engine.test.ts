@@ -7,6 +7,7 @@ import { horseMap, horses } from '@/data/horses'
 import { utilities, utilityMap } from '@/data/utilities'
 import { veterinaryMap } from '@/data/veterinaries'
 import {
+  acknowledgeCard,
   acknowledgeRent,
   buySpace,
   declareBankruptcy,
@@ -22,7 +23,7 @@ import {
   unmortgageSpace,
   playHeldCard,
 } from './engine'
-import { createInitialState, rentToConfirm, type NewGameInput } from './gameState'
+import { cardToShow, createInitialState, rentToConfirm, type NewGameInput } from './gameState'
 
 function makeState(overrides: Partial<NewGameInput> = {}) {
   const input: NewGameInput = {
@@ -228,12 +229,18 @@ describe('rollForTurn', () => {
 
     expect(next.players.p1.money).toBe(state.players.p1.money - 4000)
     expect(next.finance.deck).toHaveLength(0)
-    expect(next.lastDrawnCard).toEqual({ type: 'finance', cardId: 'contribution' })
+    expect(next.lastDrawnCard).toMatchObject({ type: 'finance', cardId: 'contribution' })
   })
 
   it('clears lastDrawnCard at the start of a roll that lands on a plain space', () => {
     const state = makeState()
-    state.lastDrawnCard = { type: 'finance', cardId: 'contribution' }
+    state.lastDrawnCard = {
+      type: 'finance',
+      cardId: 'contribution',
+      playerId: 'p1',
+      spaceId: 'finance-1',
+      amount: 0,
+    }
     state.players.p1.position = board.indexOf('free-parking') - 2
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
 
@@ -664,6 +671,46 @@ function landingOnOwnedFantome() {
   state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
   return state
 }
+
+function landingOnFinance() {
+  const state = makeState({ financeDeck: ['lottery-win'] })
+  state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+  return state
+}
+
+describe('recording a card draw', () => {
+  it('records who drew what, where, and what it paid', () => {
+    const next = rollForTurn(landingOnFinance(), [1, 1])
+
+    expect(cardToShow(next)).toEqual({
+      type: 'finance',
+      cardId: 'lottery-win',
+      playerId: 'p1',
+      spaceId: 'finance-1',
+      amount: 1000,
+    })
+    expect(next.lastRoll).toEqual([1, 1])
+  })
+
+  it('clears when shown, with no further effect', () => {
+    const drawn = rollForTurn(landingOnFinance(), [1, 1])
+    const next = acknowledgeCard(drawn)
+
+    expect(cardToShow(next)).toBeNull()
+    expect(next.players).toEqual(drawn.players)
+  })
+
+  it('still shows the card when it pushes the player into debt', () => {
+    const state = makeState({ financeDeck: ['contribution'] })
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+    state.players.p1.money = 10
+
+    const next = rollForTurn(state, [1, 1])
+
+    expect(next.phase.type).toBe('debt')
+    expect(cardToShow(next)).toMatchObject({ cardId: 'contribution', amount: -4000 })
+  })
+})
 
 describe('recording rent', () => {
   it('records what was paid, with both balances from before', () => {

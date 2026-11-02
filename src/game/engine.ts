@@ -250,22 +250,16 @@ function resolveLanding(
       return chargePlayer(state, playerId, space.price, 'bank', resume, { kind: 'fee', spaceId })
     case 'finance': {
       const { cardId, state: drawn } = drawFinanceCard(state)
-      const { state: applied, amount } = applyFinanceCard(
-        { ...drawn, lastDrawnCard: { type: 'finance', cardId } },
-        playerId,
-        cardId,
-      )
-      return settleAmount(applied, playerId, amount, resume)
+      const { state: applied, amount } = applyFinanceCard(drawn, playerId, cardId)
+      const lastDrawnCard = { type: 'finance' as const, cardId, playerId, spaceId, amount }
+      return settleAmount({ ...applied, lastDrawnCard }, playerId, amount, resume)
     }
     case 'fortune': {
       const beforePosition = player.position
       const { cardId, state: drawn } = drawFortuneCard(state)
-      const { state: applied, amount } = applyFortuneCard(
-        { ...drawn, lastDrawnCard: { type: 'fortune', cardId } },
-        playerId,
-        cardId,
-      )
-      const settled = settleAmount(applied, playerId, amount, resume)
+      const { state: applied, amount } = applyFortuneCard(drawn, playerId, cardId)
+      const lastDrawnCard = { type: 'fortune' as const, cardId, playerId, spaceId, amount }
+      const settled = settleAmount({ ...applied, lastDrawnCard }, playerId, amount, resume)
       if (settled.interrupted) return settled
       if (settled.state.players[playerId].position !== beforePosition) {
         return resolveLanding(settled.state, playerId, diceTotal, resume, doublesCount, depth + 1)
@@ -699,6 +693,11 @@ export function declareBankruptcy(state: GameState): GameState {
     return { ...next, phase: { type: 'gameOver', winnerId: turnOrder[0] } }
   }
   return handOffTurn(next, state.turnOrder, debtorId)
+}
+
+/** A drawn card has been shown. Its effect was applied on landing, so nothing else changes. */
+export function acknowledgeCard(state: GameState): GameState {
+  return { ...state, lastDrawnCard: null }
 }
 
 /** The payer has seen the rent they paid. The money moved on landing, so nothing else changes. */

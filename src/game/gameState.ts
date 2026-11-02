@@ -123,12 +123,21 @@ export interface DeckState<TId> {
   discardPile: TId[]
 }
 
-/** Display-only record of the most recent finance/fortune draw, so the UI can show what
- * actually happened; cleared at the start of each roll and set again only if one is drawn. */
+/** Display-only record of the most recent finance/fortune draw, so the UI can show what actually
+ * happened. The effect has already been applied; it stays until it's been shown, and clears with
+ * the next roll. */
 export type LastDrawnCard =
-  | { type: 'finance'; cardId: FinanceCardId }
-  | { type: 'fortune'; cardId: FortuneCardId }
+  | ({ type: 'finance'; cardId: FinanceCardId } & DrawDetails)
+  | ({ type: 'fortune'; cardId: FortuneCardId } & DrawDetails)
   | null
+
+interface DrawDetails {
+  playerId: PlayerId
+  /** The space the card was drawn on. */
+  spaceId: SpaceId
+  /** Net money for the drawer: positive from the bank, negative owed to it. */
+  amount: number
+}
 
 /** Display-only record of rent just taken on landing, so the UI can show what it was. The money
  * has already moved; a person confirms it before moving on, and it clears with the next roll or
@@ -219,6 +228,12 @@ export function ownedBy(state: GameState, playerId: PlayerId): OwnableId[] {
   return (Object.keys(state.ownership) as OwnableId[]).filter(
     (id) => state.ownership[id].ownerId === playerId,
   )
+}
+
+/** A drawn card still to be shown before the game goes on, whoever drew it. */
+export function cardToShow(state: GameState): NonNullable<LastDrawnCard> | null {
+  // Saves from before draws carried their details can't be shown as a draw.
+  return state.lastDrawnCard?.playerId ? state.lastDrawnCard : null
 }
 
 /** Rent the player the game is waiting on still has to confirm. Bots don't confirm anything. */

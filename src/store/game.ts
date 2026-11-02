@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { HorseId } from '@/data/horses'
 import type { PlayerColorId } from '@/data/playerColors'
 import {
+  acknowledgeCard,
   acknowledgeRent,
   buySpace,
   declareBankruptcy,
@@ -63,6 +64,7 @@ interface GameStore {
   acceptTrade: () => void
   declineTrade: () => void
   endTurn: () => void
+  acknowledgeCard: () => void
   acknowledgeRent: () => void
   raiseBySelling: (horseId: HorseId) => void
   raiseByMortgaging: (spaceId: OwnableId) => void
@@ -126,6 +128,7 @@ export const useGame = create<GameStore>()(
         acceptTrade: () => play(acceptTrade),
         declineTrade: () => play(declineTrade),
         endTurn: () => play(endTurn),
+        acknowledgeCard: () => play(acknowledgeCard),
         acknowledgeRent: () => play(acknowledgeRent),
         raiseBySelling: (horseId) => play((s) => raiseBySelling(s, horseId)),
         raiseByMortgaging: (spaceId) => play((s) => raiseByMortgaging(s, spaceId)),
