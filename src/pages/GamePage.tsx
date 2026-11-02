@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Navigate } from 'react-router'
 import { nextDice } from '@/game/engine'
+import { useBotDriver } from '@/hooks/useBotDriver'
 import { useI18n } from '@/i18n/useI18n'
 import { diceTotal, useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
@@ -26,6 +27,7 @@ export function GamePage() {
   const rollDice = useGame((s) => s.rollDice)
 
   const appliedRollId = useRef(0)
+  useBotDriver()
 
   useEffect(() => {
     if (status !== 'settled') return
@@ -48,7 +50,8 @@ export function GamePage() {
   // No game in progress (never started, or "New game" was pressed): back to setup.
   if (!state) return <Navigate to="/" replace />
 
-  const canRoll = state.phase.type === 'awaitingRoll'
+  const canRoll =
+    state.phase.type === 'awaitingRoll' && !state.players[state.phase.playerId].isBot
 
   return (
     <>

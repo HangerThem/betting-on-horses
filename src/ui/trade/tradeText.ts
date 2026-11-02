@@ -24,9 +24,10 @@ export function sideFaceValue(side: TradeSide): number {
   }, side.money)
 }
 
-/** The player who may propose a trade right now, if anyone: the current player, before
- * rolling or before ending their turn. */
+/** The person who may propose a trade right now, if anyone: the current player, before
+ * rolling or before ending their turn. Bots make their own offers. */
 export function tradingPlayerId(state: GameState): PlayerId | null {
   const { phase } = state
-  return phase.type === 'awaitingRoll' || phase.type === 'awaitingEndTurn' ? phase.playerId : null
+  if (phase.type !== 'awaitingRoll' && phase.type !== 'awaitingEndTurn') return null
+  return state.players[phase.playerId].isBot ? null : phase.playerId
 }

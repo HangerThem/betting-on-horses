@@ -270,7 +270,9 @@ function TradeForm({ state, onClose }: { state: GameState; onClose: () => void }
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-4 p-6 sm:p-7">
-        <p className="max-w-md text-sm text-muted">{t('trade.note', { name: to.name })}</p>
+        <p className="max-w-md text-sm text-muted">
+          {!to.isBot && t('trade.note', { name: to.name })}
+        </p>
         <div className="flex gap-2">
           <Button variant="secondary" size="large" onClick={onClose}>
             {t('trade.cancel')}

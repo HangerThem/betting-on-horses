@@ -87,6 +87,7 @@ export const cs = {
   'action.prepareRace': 'Připravit {name} na dostih ({price})',
   'action.prepareSeasonal': 'Přihlásit {name} do hlavního dostihu sezóny ({price})',
   'action.sellRacePrep': 'Prodat přípravu koně {name} ({refund})',
+  'action.botThinking': '{name} přemýšlí…',
   'action.gameOver': '{name} vyhrává!',
   'action.newGame': 'Nová hra',
 

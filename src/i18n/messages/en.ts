@@ -87,6 +87,7 @@ export const en = {
   'action.prepareRace': 'Prepare {name} for a race ({price})',
   'action.prepareSeasonal': 'Enter {name} in the seasonal race ({price})',
   'action.sellRacePrep': 'Sell a preparation on {name} ({refund})',
+  'action.botThinking': '{name} is thinking…',
   'action.gameOver': '{name} wins!',
   'action.newGame': 'New Game',
 

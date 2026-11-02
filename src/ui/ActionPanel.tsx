@@ -3,7 +3,13 @@ import { horseMap, type HorseId } from '@/data/horses'
 import { getSpace } from '@/data/spaces'
 import type { Text } from '@/i18n/text'
 import { ownableBuyPrice } from '@/game/engine'
-import { ownedBy, type GameState, type OwnableId, type PlayerId } from '@/game/gameState'
+import {
+  activePlayerId,
+  ownedBy,
+  type GameState,
+  type OwnableId,
+  type PlayerId,
+} from '@/game/gameState'
 import { ownsStable, seasonalRacePreparationPrice } from '@/game/race'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
@@ -117,6 +123,18 @@ export function ActionPanel({ state }: { state: GameState }) {
       <div className={`${panel} items-center text-center`}>
         <p className={title}>🏆 {t('action.gameOver', { name: winner.name })}</p>
         <Button onClick={rematch}>{t('action.newGame')}</Button>
+      </div>
+    )
+  }
+
+  // A bot's move: nothing for anyone to press until it's done.
+  const activeId = activePlayerId(phase)
+  if (activeId && state.players[activeId].isBot) {
+    return (
+      <div className={panel}>
+        <p className={subtitle}>
+          {t('action.botThinking', { name: state.players[activeId].name })}
+        </p>
       </div>
     )
   }

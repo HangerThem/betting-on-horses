@@ -25,6 +25,7 @@ import type {
   RulesConfig,
   TradeOffer,
 } from '@/game/gameState'
+import { applyBotCommand, type BotCommand } from '@/game/bot'
 import { describeTransition, type LogEvent } from '@/game/log'
 import { prepareForRace, prepareForSeasonalRace, sellRacePreparation } from '@/game/race'
 import { acceptTrade, declineTrade, proposeTrade } from '@/game/trade'
@@ -58,6 +59,8 @@ interface GameStore {
   acceptTrade: () => void
   declineTrade: () => void
   endTurn: () => void
+  /** Plays a bot's move. Bot rolls go through the dice instead, as a person's do. */
+  playBotCommand: (command: BotCommand) => void
 }
 
 function requireState(state: GameState | null): GameState {
@@ -114,6 +117,7 @@ export const useGame = create<GameStore>()(
         acceptTrade: () => play(acceptTrade),
         declineTrade: () => play(declineTrade),
         endTurn: () => play(endTurn),
+        playBotCommand: (command) => play((s) => applyBotCommand(s, command)),
       }
     },
     {

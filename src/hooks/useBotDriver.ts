@@ -1,0 +1,58 @@
+import { useEffect, useRef } from 'react'
+import { board } from '@/data/board'
+import { decideBotCommand } from '@/game/bot'
+import { nextDice } from '@/game/engine'
+import { activePlayerId, type GameState } from '@/game/gameState'
+import { useDice } from '@/store/dice'
+import { useGame } from '@/store/game'
+import { BOT_THINK_MS, TOKEN_HOP_MS } from '@/ui/motion'
+
+/** How long the board needs to finish hopping tokens from `prev` to `state`. */
+function hopTime(prev: GameState | null, state: GameState): number {
+  if (!prev) return 0
+  let steps = 0
+  for (const player of Object.values(state.players)) {
+    const from = prev.players[player.id]?.position ?? player.position
+    const forward = (player.position - from + board.length) % board.length
+    steps = Math.max(steps, Math.min(forward, board.length - forward))
+  }
+  return steps * TOKEN_HOP_MS
+}
+
+/**
+ * Plays the seats marked as bots while the game page is open: whenever the game is waiting on a
+ * bot and the dice are at rest, it thinks for a moment and makes its move. Nothing is stored
+ * between moves, so a reloaded page simply picks the game up again.
+ */
+export function useBotDriver() {
+  const state = useGame((s) => s.state)
+  const playBotCommand = useGame((s) => s.playBotCommand)
+  const diceStatus = useDice((s) => s.status)
+  const rollThrow = useDice((s) => s.roll)
+
+  const shown = useRef<GameState | null>(null)
+  const boardBusyUntil = useRef(0)
+
+  useEffect(() => {
+    if (!state) return
+    if (shown.current !== state) {
+      boardBusyUntil.current = Math.max(
+        boardBusyUntil.current,
+        performance.now() + hopTime(shown.current, state),
+      )
+      shown.current = state
+    }
+
+    const activeId = activePlayerId(state.phase)
+    if (!activeId || !state.players[activeId].isBot || diceStatus !== 'idle') return
+    const command = decideBotCommand(state)
+    if (!command) return
+
+    const wait = Math.max(BOT_THINK_MS, boardBusyUntil.current - performance.now())
+    const timer = setTimeout(() => {
+      if (command.type === 'roll') rollThrow({ values: nextDice(state), seed: state.rng })
+      else playBotCommand(command)
+    }, wait)
+    return () => clearTimeout(timer)
+  }, [state, diceStatus, rollThrow, playBotCommand])
+}
