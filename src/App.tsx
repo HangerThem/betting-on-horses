@@ -1,5 +1,6 @@
 import { MotionConfig } from 'motion/react'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
+import { GamepadRoot } from '@/input/GamepadRoot'
 import { GamePage } from '@/pages/GamePage'
 import { SetupPage } from '@/pages/SetupPage'
 import { KitPage } from '@/pages/KitPage'
@@ -33,6 +34,7 @@ function Layout() {
         }}
       />
 
+      <GamepadRoot />
       <Outlet />
     </main>
   )
