@@ -277,6 +277,9 @@ function TokenLayer({
   )
 }
 
+// The doubles stage is tall, so the decks make way for it to stay full size.
+const STAGE_DECK_SIZE = 0.62
+
 const STABLE_RIPPLE_S = 0.12
 
 /** What makes a tile flash: changing owner, its stable being finished (rippling along the stable),
@@ -488,7 +491,7 @@ export function Board({
           <AnimatePresence mode="wait">
             {state && stagePlayer ? (
               <motion.div key={`doubles-${doubles}`} className="relative z-10" exit={{ opacity: 0 }}>
-                <FitBetweenDecks>
+                <FitBetweenDecks deckSize={STAGE_DECK_SIZE}>
                   <DoublesStage state={state} playerId={stagePlayer} />
                 </FitBetweenDecks>
               </motion.div>

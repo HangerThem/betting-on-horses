@@ -31,7 +31,7 @@ export function DeckStack({
     <div
       aria-hidden
       data-deck
-      className={`pointer-events-none absolute flex flex-col items-center gap-2.5 ${className}`}
+      className={`pointer-events-none absolute flex flex-col items-center gap-2.5 transition-transform duration-300 ease-out ${className}`}
       style={{
         transform: `rotate(${rotate}deg) scale(var(--deck-fit, 1))`,
         transformOrigin: origin,
