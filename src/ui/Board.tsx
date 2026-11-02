@@ -28,8 +28,9 @@ import { playerColor } from './playerColors'
 import { useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
 import { useSkin } from '@/store/skin'
-import { defaultFeltSkinId, feltMap, type Felt } from '@/data/skins/felt'
+import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
+import { feltInk } from './feltInk'
 import { DieFace } from './board/DieFace'
 import { spaceColor } from './spaceColor'
 import { AuctionResultSheet } from './board/AuctionResultSheet'
@@ -269,22 +270,6 @@ function TokenLayer({
       </AnimatePresence>
     </div>
   )
-}
-
-/** The kit's colours as they should read on this felt, for anything shown in the board's centre:
- * sheets are built for dark felt, so light felts swap their ink and surfaces. */
-function feltInk(felt: Felt) {
-  const base = { '--color-felt-text': felt.label }
-  if (!felt.light) return { ...base, '--color-felt-deepest': '#05090b' }
-  return {
-    ...base,
-    '--color-ink': '#20180e',
-    '--color-page': '#fbf6ea',
-    '--color-muted': '#5f5140',
-    '--color-field': '#f3ead6',
-    '--color-panel': '#f3ead6',
-    '--color-felt-deepest': '#f6efdf',
-  }
 }
 
 const STABLE_RIPPLE_S = 0.12
