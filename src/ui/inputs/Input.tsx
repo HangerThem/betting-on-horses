@@ -1,53 +1,41 @@
-import { useId, type ComponentProps } from "react"
-import { tv, type VariantProps } from "tailwind-variants"
+import { useId, type ComponentProps } from 'react'
+import { tv, type VariantProps } from 'tailwind-variants'
 
 const input = tv({
-  base: "rounded-xl border border-white/15 bg-field text-ink transition-[color,box-shadow,border-color] duration-200 outline-none placeholder:text-muted hover:border-white/25 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-30",
+  base: 'rounded-xl border border-white/15 bg-field text-ink transition-[color,box-shadow,border-color] duration-200 outline-none placeholder:text-muted hover:border-white/25 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-30',
   variants: {
     size: {
-      small: "px-2.5 py-1.5 text-xs",
-      medium: "px-3 py-2 text-sm",
-      large: "px-4 py-2.5 text-base",
+      small: 'px-2.5 py-1.5 text-xs',
+      medium: 'px-3 py-2 text-sm',
+      large: 'px-4 py-2.5 text-base',
     },
     cover: {
-      full: "w-full",
-      fit: "w-fit",
+      full: 'w-full',
+      fit: 'w-fit',
     },
   },
   defaultVariants: {
-    size: "medium",
-    cover: "full",
+    size: 'medium',
+    cover: 'full',
   },
 })
 
-type InputProps = Omit<ComponentProps<"input">, "size"> &
+type InputProps = Omit<ComponentProps<'input'>, 'size'> &
   VariantProps<typeof input> & {
     label?: string
   }
 
-export function Input({
-  size,
-  cover,
-  className,
-  type = "text",
-  label,
-  ...props
-}: InputProps) {
+export function Input({ size, cover, className, type = 'text', label, ...props }: InputProps) {
   const inputId = useId()
 
   return (
-    <div className="flex flex-col gap-1 flex-1">
+    <div className="flex flex-1 flex-col gap-1">
       {label && (
         <label className="text-sm text-muted" htmlFor={inputId}>
           {label}
         </label>
       )}
-      <input
-        type={type}
-        className={input({ size, cover, className })}
-        {...props}
-        id={inputId}
-      />
+      <input type={type} className={input({ size, cover, className })} {...props} id={inputId} />
     </div>
   )
 }

@@ -135,10 +135,7 @@ interface CentreFocus {
 }
 
 /** What the board's centre is about right now, once the tokens have got there. */
-function centreFocus(
-  state: GameState,
-  hasArrived: (id: PlayerId) => boolean,
-): CentreFocus | null {
+function centreFocus(state: GameState, hasArrived: (id: PlayerId) => boolean): CentreFocus | null {
   const { phase } = state
   const drawn = cardToShow(state)
   if (drawn) {
@@ -240,39 +237,39 @@ function TokenLayer({
       style={{ gridTemplateColumns: GRID_TEMPLATE, gridTemplateRows: GRID_TEMPLATE }}
     >
       <AnimatePresence initial={false}>
-      {state.turnOrder.map((id) => {
-        const player = state.players[id]
-        const shown = positions[id]
-        if (shown === undefined) return null
-        const { row, column } = position(shown)
-        const sharing = state.turnOrder.filter((other) => positions[other] === shown)
-        const offset = (sharing.indexOf(id) - (sharing.length - 1) / 2) * TOKEN_SPREAD
+        {state.turnOrder.map((id) => {
+          const player = state.players[id]
+          const shown = positions[id]
+          if (shown === undefined) return null
+          const { row, column } = position(shown)
+          const sharing = state.turnOrder.filter((other) => positions[other] === shown)
+          const offset = (sharing.indexOf(id) - (sharing.length - 1) / 2) * TOKEN_SPREAD
 
-        return (
-          <HoppingToken
-            key={id}
-            position={shown}
-            arrived={shown === player.position}
-            flying={player.disqualified !== null}
-            size={TOKEN_SIZE.tile}
-            style={{
-              gridRow: row,
-              gridColumn: column,
-              translate: `${offset}px 0`,
-              // The player whose turn it is sits on top of anyone sharing the tile.
-              zIndex: id === activeId ? 1 : 0,
-            }}
-          >
-            <Token
-              color={player.color}
-              name={player.name}
-              active={id === activeId}
-              disqualified={player.disqualified !== null}
+          return (
+            <HoppingToken
+              key={id}
+              position={shown}
+              arrived={shown === player.position}
+              flying={player.disqualified !== null}
               size={TOKEN_SIZE.tile}
-            />
-          </HoppingToken>
-        )
-      })}
+              style={{
+                gridRow: row,
+                gridColumn: column,
+                translate: `${offset}px 0`,
+                // The player whose turn it is sits on top of anyone sharing the tile.
+                zIndex: id === activeId ? 1 : 0,
+              }}
+            >
+              <Token
+                color={player.color}
+                name={player.name}
+                active={id === activeId}
+                disqualified={player.disqualified !== null}
+                size={TOKEN_SIZE.tile}
+              />
+            </HoppingToken>
+          )
+        })}
       </AnimatePresence>
     </div>
   )
@@ -350,7 +347,8 @@ export function Board({
   const log = useGame((s) => s.log)
   const landToken = useGame((s) => s.landToken)
   const movingId = state?.phase.type === 'moving' ? state.phase.playerId : null
-  const movingArrived = movingId !== null && positions[movingId] === state?.players[movingId].position
+  const movingArrived =
+    movingId !== null && positions[movingId] === state?.players[movingId].position
   // The token has got there: only now does the space do anything.
   useEffect(() => {
     if (movingArrived && !preview) landToken()
@@ -366,8 +364,7 @@ export function Board({
   const hasArrived = (id: PlayerId) => positions[id] === state?.players[id].position
   const focus = state && diceAtRest && !preview ? centreFocus(state, hasArrived) : null
   // A moment that's waiting on someone stays up; otherwise hovering a tile previews its card.
-  const centerContent =
-    focus?.sheet && (focus.blocking || !currentCard) ? focus.sheet : currentCard
+  const centerContent = focus?.sheet && (focus.blocking || !currentCard) ? focus.sheet : currentCard
   const trail = state && !preview && !focus ? moveTrail(state, positions) : null
   const inPlayId = state && !preview && !trail && spaceInPlay(state, positions)
   // A card's move has no dice of its own to show.
@@ -451,7 +448,10 @@ export function Board({
                 }
                 inPlay={id === inPlayId}
                 flash={state ? tileFlash(state, id, log) : undefined}
-                dimmed={(focus !== null && focus.spaceId !== id) || (trail !== null && !trail.lit.has(index))}
+                dimmed={
+                  (focus !== null && focus.spaceId !== id) ||
+                  (trail !== null && !trail.lit.has(index))
+                }
               />
             </div>
           )
@@ -493,7 +493,11 @@ export function Board({
           )}
           <AnimatePresence mode="wait">
             {state && stagePlayer ? (
-              <motion.div key={`doubles-${doubles}`} className="relative z-10" exit={{ opacity: 0 }}>
+              <motion.div
+                key={`doubles-${doubles}`}
+                className="relative z-10"
+                exit={{ opacity: 0 }}
+              >
                 <FitBetweenDecks deckSize={STAGE_DECK_SIZE}>
                   <DoublesStage state={state} playerId={stagePlayer} trail={trail!} />
                 </FitBetweenDecks>
@@ -521,81 +525,91 @@ export function Board({
               >
                 <FitBetweenDecks deckSize={trail ? MOVE_DECK_SIZE : 1}>
                   <div className="flex flex-col items-center gap-2">
-                <span className="type-stat">{t('app.gameName')}</span>
-                {state && (
-                  <span className="text-sm font-medium tracking-[0.3em] uppercase opacity-80">
-                    {t('layout.round', { round: state.round })}
-                  </span>
-                )}
-                {state && preview && (
-                  <span className="mt-3 flex gap-3">
-                    <DieFace value={4} size={52} rotate={-5} seatColor={previewSeatColor(state)} />
-                    <DieFace value={2} size={52} rotate={7} seatColor={previewSeatColor(state)} />
-                  </span>
-                )}
-                <AnimatePresence>
-{state && rolledMove && diceAtRest && (
-                  <motion.span
-                    key="dice"
-                    className="flex items-start gap-3 overflow-visible"
-                    initial={{ height: 0, marginTop: 0 }}
-                    exit={{
-                      height: 0,
-                      marginTop: 0,
-                      opacity: 0,
-                      transition: {
-                        delay: DICE_FADE_MS / 1000,
-                        duration: DICE_PARK_MS / 1000,
-                        ease: 'easeInOut',
-                      },
-                    }}
-                    animate={{ height: DIE_SLOT_SIZE, marginTop: 12 }}
-                    transition={{ duration: DICE_PARK_MS / 1000, ease: 'easeInOut' }}
-                  >
-                    <DieSlot
-                      value={state.lastRoll?.[0] ?? 1}
-                      rotate={-5}
-                      seatColor={previewSeatColor(state)}
-                    />
-                    <DieSlot
-                      value={state.lastRoll?.[1] ?? 1}
-                      rotate={7}
-                      seatColor={previewSeatColor(state)}
-                    />
-                  </motion.span>
-                )}
-  {trail && diceAtRest && (
-                      <motion.span
-                        key="landing"
-                        className="block overflow-hidden"
-                        initial={{ height: 0, opacity: 0, marginTop: 0 }}
-                        animate={{
-                          height: 'auto',
-                          opacity: 1,
-                          marginTop: 8,
-                          transition: {
-                            default: { duration: DICE_PARK_MS / 1000, ease: 'easeInOut' },
-                            opacity: { delay: DICE_PARK_MS / 1000, duration: 0.25 },
-                          },
-                        }}
-                        exit={{
-                          height: 0,
-                          opacity: 0,
-                          marginTop: 0,
-                          transition: {
-                            default: {
+                    <span className="type-stat">{t('app.gameName')}</span>
+                    {state && (
+                      <span className="text-sm font-medium tracking-[0.3em] uppercase opacity-80">
+                        {t('layout.round', { round: state.round })}
+                      </span>
+                    )}
+                    {state && preview && (
+                      <span className="mt-3 flex gap-3">
+                        <DieFace
+                          value={4}
+                          size={52}
+                          rotate={-5}
+                          seatColor={previewSeatColor(state)}
+                        />
+                        <DieFace
+                          value={2}
+                          size={52}
+                          rotate={7}
+                          seatColor={previewSeatColor(state)}
+                        />
+                      </span>
+                    )}
+                    <AnimatePresence>
+                      {state && rolledMove && diceAtRest && (
+                        <motion.span
+                          key="dice"
+                          className="flex items-start gap-3 overflow-visible"
+                          initial={{ height: 0, marginTop: 0 }}
+                          exit={{
+                            height: 0,
+                            marginTop: 0,
+                            opacity: 0,
+                            transition: {
                               delay: DICE_FADE_MS / 1000,
                               duration: DICE_PARK_MS / 1000,
                               ease: 'easeInOut',
                             },
-                            opacity: { duration: 0.15 },
-                          },
-                        }}
-                      >
-                        <LandingLine trail={trail} />
-                      </motion.span>
-                    )}
-</AnimatePresence>
+                          }}
+                          animate={{ height: DIE_SLOT_SIZE, marginTop: 12 }}
+                          transition={{ duration: DICE_PARK_MS / 1000, ease: 'easeInOut' }}
+                        >
+                          <DieSlot
+                            value={state.lastRoll?.[0] ?? 1}
+                            rotate={-5}
+                            seatColor={previewSeatColor(state)}
+                          />
+                          <DieSlot
+                            value={state.lastRoll?.[1] ?? 1}
+                            rotate={7}
+                            seatColor={previewSeatColor(state)}
+                          />
+                        </motion.span>
+                      )}
+                      {trail && diceAtRest && (
+                        <motion.span
+                          key="landing"
+                          className="block overflow-hidden"
+                          initial={{ height: 0, opacity: 0, marginTop: 0 }}
+                          animate={{
+                            height: 'auto',
+                            opacity: 1,
+                            marginTop: 8,
+                            transition: {
+                              default: { duration: DICE_PARK_MS / 1000, ease: 'easeInOut' },
+                              opacity: { delay: DICE_PARK_MS / 1000, duration: 0.25 },
+                            },
+                          }}
+                          exit={{
+                            height: 0,
+                            opacity: 0,
+                            marginTop: 0,
+                            transition: {
+                              default: {
+                                delay: DICE_FADE_MS / 1000,
+                                duration: DICE_PARK_MS / 1000,
+                                ease: 'easeInOut',
+                              },
+                              opacity: { duration: 0.15 },
+                            },
+                          }}
+                        >
+                          <LandingLine trail={trail} />
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </FitBetweenDecks>
               </motion.div>

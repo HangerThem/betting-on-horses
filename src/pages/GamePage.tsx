@@ -66,8 +66,7 @@ export function GamePage() {
     return <GameOverScreen state={state} winnerId={state.phase.winnerId} />
   }
 
-  const canRoll =
-    state.phase.type === 'awaitingRoll' && !state.players[state.phase.playerId].isBot
+  const canRoll = state.phase.type === 'awaitingRoll' && !state.players[state.phase.playerId].isBot
 
   return (
     <>
@@ -81,7 +80,7 @@ export function GamePage() {
           </aside>
 
           {/* The board is the largest square that fits the middle column. */}
-          <div className="flex min-h-0 items-center justify-center @container-size">
+          <div className="@container-size flex min-h-0 items-center justify-center">
             <div className="size-[min(100cqw,100cqh)]">
               <Board state={state} />
             </div>

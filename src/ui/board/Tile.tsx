@@ -1,57 +1,56 @@
-import { AnimatePresence, motion } from "motion/react"
-import { useSkin } from "@/store/skin"
-import { defaultTileSkinId, tileMap } from "@/data/skins/tile"
-import { getSpace, type Space, type SpaceId } from "@/data/spaces"
-import type { RaceLevel } from "@/game/gameState"
-import type { RentQuote } from "@/game/engine"
-import { useI18n } from "@/i18n/useI18n"
-import { CornerTile } from "@/ui/board/CornerTile"
-import { inkOn } from "@/ui/color"
-import { tv } from "tailwind-variants"
+import { AnimatePresence, motion } from 'motion/react'
+import { useSkin } from '@/store/skin'
+import { defaultTileSkinId, tileMap } from '@/data/skins/tile'
+import { getSpace, type Space, type SpaceId } from '@/data/spaces'
+import type { RaceLevel } from '@/game/gameState'
+import type { RentQuote } from '@/game/engine'
+import { useI18n } from '@/i18n/useI18n'
+import { CornerTile } from '@/ui/board/CornerTile'
+import { inkOn } from '@/ui/color'
+import { tv } from 'tailwind-variants'
 
-export type Side = "bottom" | "left" | "top" | "right"
+export type Side = 'bottom' | 'left' | 'top' | 'right'
 
 // Icons and text on a coloured face.
-const INK = "#171717"
-const CARD_FACE = "var(--color-card)"
+const INK = '#171717'
+const CARD_FACE = 'var(--color-card)'
 // Faint diagonal hatching over a mortgaged tile's face; the colour band stays clear.
 const MORTGAGE_HATCH =
-  "repeating-linear-gradient(45deg, rgb(0 0 0 / 0.08) 0 calc(var(--u) * 7), transparent 0 calc(var(--u) * 14))"
+  'repeating-linear-gradient(45deg, rgb(0 0 0 / 0.08) 0 calc(var(--u) * 7), transparent 0 calc(var(--u) * 14))'
 
 const tile = tv({
   slots: {
     // Tiles are laid out upright, as on the bottom row, then turned so the colour band
     // faces the centre. `--u` is 1% of the tile's own width whichever way it's turned,
     // so everything inside scales with the board.
-    body: "absolute flex flex-col overflow-hidden rounded-md text-card-ink",
-    band: "flex shrink-0 items-center justify-center",
+    body: 'absolute flex flex-col overflow-hidden rounded-md text-card-ink',
+    band: 'flex shrink-0 items-center justify-center',
     content:
-      "flex min-h-0 flex-1 flex-col items-center gap-[calc(var(--u)*3)] px-[calc(var(--u)*4)] pt-[calc(var(--u)*5)] text-center",
-    name: "font-katari text-[calc(var(--u)*16)] leading-tight font-semibold break-words",
-    icon: "mx-auto block size-[calc(var(--u)*30)] shrink-0 mask-contain mask-center mask-no-repeat",
+      'flex min-h-0 flex-1 flex-col items-center gap-[calc(var(--u)*3)] px-[calc(var(--u)*4)] pt-[calc(var(--u)*5)] text-center',
+    name: 'font-katari text-[calc(var(--u)*16)] leading-tight font-semibold break-words',
+    icon: 'mx-auto block size-[calc(var(--u)*30)] shrink-0 mask-contain mask-center mask-no-repeat',
     price:
-      "flex h-[calc(var(--u)*22)] shrink-0 items-center justify-center text-[calc(var(--u)*14)] font-bold tabular-nums",
+      'flex h-[calc(var(--u)*22)] shrink-0 items-center justify-center text-[calc(var(--u)*14)] font-bold tabular-nums',
   },
   variants: {
     side: {
-      bottom: { body: "inset-0 [--u:1cqw]" },
-      top: { body: "inset-0 rotate-180 [--u:1cqw]" },
+      bottom: { body: 'inset-0 [--u:1cqw]' },
+      top: { body: 'inset-0 rotate-180 [--u:1cqw]' },
       left: {
-        body: "top-1/2 left-1/2 h-[100cqw] w-[100cqh] -translate-1/2 rotate-90 [--u:1cqh]",
+        body: 'top-1/2 left-1/2 h-[100cqw] w-[100cqh] -translate-1/2 rotate-90 [--u:1cqh]',
       },
       right: {
-        body: "top-1/2 left-1/2 h-[100cqw] w-[100cqh] -translate-1/2 -rotate-90 [--u:1cqh]",
+        body: 'top-1/2 left-1/2 h-[100cqw] w-[100cqh] -translate-1/2 -rotate-90 [--u:1cqh]',
       },
     },
     band: {
-      full: { band: "h-[calc(var(--u)*26)]" },
-      rule: { band: "h-[calc(var(--u)*7)]" },
-      none: { band: "hidden" },
+      full: { band: 'h-[calc(var(--u)*26)]' },
+      rule: { band: 'h-[calc(var(--u)*7)]' },
+      none: { band: 'hidden' },
     },
     mortgaged: {
       true: {
-        price:
-          "bg-card-muted text-[calc(var(--u)*10)] tracking-[0.12em] text-card uppercase",
+        price: 'bg-card-muted text-[calc(var(--u)*10)] tracking-[0.12em] text-card uppercase',
       },
     },
   },
@@ -59,21 +58,21 @@ const tile = tv({
 
 // Overlays for the kit's "in play" and "dimmed" states, drawn over the whole tile.
 const IN_PLAY_RING =
-  "shadow-[inset_0_0_0_calc(var(--u)*4)_var(--color-card),inset_0_0_0_calc(var(--u)*8)_var(--color-felt-deep)]"
-const DIMMED = "bg-felt-deepest/65"
+  'shadow-[inset_0_0_0_calc(var(--u)*4)_var(--color-card),inset_0_0_0_calc(var(--u)*8)_var(--color-felt-deep)]'
+const DIMMED = 'bg-felt-deepest/65'
 
 function iconFor(space: Space): string | null {
   switch (space.type) {
-    case "fortune":
-      return "four_leaf_clover"
-    case "finance":
-      return "coins"
-    case "coach":
-      return "stop_watch"
-    case "utility":
+    case 'fortune':
+      return 'four_leaf_clover'
+    case 'finance':
+      return 'coins'
+    case 'coach':
+      return 'stop_watch'
+    case 'utility':
       return space.icon
-    case "veterinary":
-      return "veterinary"
+    case 'veterinary':
+      return 'veterinary'
     default:
       return null
   }
@@ -94,7 +93,7 @@ function RaceDots({ level, size }: { level: RaceLevel; size: string }) {
           style={{
             width: size,
             height: size,
-            backgroundColor: dot <= level ? INK : "transparent",
+            backgroundColor: dot <= level ? INK : 'transparent',
             opacity: dot <= level ? 1 : 0.55,
           }}
         />
@@ -188,21 +187,19 @@ export function Tile({
 
   const styles = tile({ side, band: skin.band })
   const icon = iconFor(space)
-  const isHorse = space.type === "horse"
-  const dots = isHorse && (
-    <RaceDots level={raceLevel} size="calc(var(--u) * 9)" />
-  )
+  const isHorse = space.type === 'horse'
+  const dots = isHorse && <RaceDots level={raceLevel} size="calc(var(--u) * 9)" />
 
-  const buyPrice = "buyPrice" in space ? space.buyPrice : null
+  const buyPrice = 'buyPrice' in space ? space.buyPrice : null
   // A veterinary fee is paid on landing, not a price to buy, so it gets no ribbon.
-  const fee = space.type === "veterinary" ? space.price : null
+  const fee = space.type === 'veterinary' ? space.price : null
   const mortgaged = owner?.mortgaged ?? false
 
   return (
     <div
       className={styles.body()}
       style={{
-        backgroundColor: skin.face === "stable" ? color : CARD_FACE,
+        backgroundColor: skin.face === 'stable' ? color : CARD_FACE,
       }}
     >
       {/* The hatching wipes across as it's mortgaged, and off again when it's lifted. */}
@@ -212,19 +209,19 @@ export function Tile({
             aria-hidden
             className="pointer-events-none absolute inset-0"
             style={{ backgroundImage: MORTGAGE_HATCH }}
-            initial={{ clipPath: "inset(0 100% 0 0)" }}
-            animate={{ clipPath: "inset(0 0% 0 0)" }}
-            exit={{ clipPath: "inset(0 0 0 100%)" }}
-            transition={{ duration: 0.4, ease: "easeInOut" }}
+            initial={{ clipPath: 'inset(0 100% 0 0)' }}
+            animate={{ clipPath: 'inset(0 0% 0 0)' }}
+            exit={{ clipPath: 'inset(0 0 0 100%)' }}
+            transition={{ duration: 0.4, ease: 'easeInOut' }}
           />
         )}
       </AnimatePresence>
       <div className={styles.band()} style={{ backgroundColor: color }}>
-        {skin.band === "full" && dots}
+        {skin.band === 'full' && dots}
       </div>
 
       <div className={styles.content()}>
-        {skin.band !== "full" && dots}
+        {skin.band !== 'full' && dots}
         <div className="mt-2">
           {icon && (
             <span
@@ -241,11 +238,9 @@ export function Tile({
         </div>
       </div>
 
-      {buyPrice !== null && !owner && (
-        <div className={styles.price()}>{number(buyPrice)}</div>
-      )}
+      {buyPrice !== null && !owner && <div className={styles.price()}>{number(buyPrice)}</div>}
       {owner && mortgaged && (
-        <div className={styles.price({ mortgaged: true })}>{t("tile.mortgaged")}</div>
+        <div className={styles.price({ mortgaged: true })}>{t('tile.mortgaged')}</div>
       )}
       {/* A new owner's colour wipes across the foot. */}
       {owner && !mortgaged && (
@@ -254,13 +249,13 @@ export function Tile({
             key={owner.color}
             className={styles.price()}
             style={{ backgroundColor: owner.color, color: inkOn(owner.color) }}
-            initial={{ clipPath: "inset(0 100% 0 0)" }}
-            animate={{ clipPath: "inset(0 0% 0 0)" }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
+            initial={{ clipPath: 'inset(0 100% 0 0)' }}
+            animate={{ clipPath: 'inset(0 0% 0 0)' }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
           >
-            {owner.rent.type === "flat"
+            {owner.rent.type === 'flat'
               ? number(owner.rent.amount)
-              : t("tile.diceRent", { multiplier: number(owner.rent.multiplier) })}
+              : t('tile.diceRent', { multiplier: number(owner.rent.multiplier) })}
           </motion.div>
         </AnimatePresence>
       )}

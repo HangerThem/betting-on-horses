@@ -41,7 +41,7 @@ export const board = [
   'fortune-3',
   'narcius',
   'veterinary-2',
-  'napoli'
+  'napoli',
 ] as const satisfies readonly SpaceId[]
 
 export const lastSpace: SpaceId = board[board.length - 1]

@@ -261,7 +261,12 @@ export function TradeOfferDialog({ state }: { state: GameState }) {
           <Button variant="secondary" size="large" onClick={() => setCountering(true)}>
             {t('offer.counter')}
           </Button>
-          <Button size="large" locked={problem ?? undefined} data-focus-default onClick={acceptTrade}>
+          <Button
+            size="large"
+            locked={problem ?? undefined}
+            data-focus-default
+            onClick={acceptTrade}
+          >
             {t('trade.accept')}
           </Button>
         </div>

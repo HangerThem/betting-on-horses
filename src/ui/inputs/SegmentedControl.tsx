@@ -1,32 +1,32 @@
-import { motion } from "motion/react"
-import { useId, type ReactNode } from "react"
-import { tv } from "tailwind-variants"
+import { motion } from 'motion/react'
+import { useId, type ReactNode } from 'react'
+import { tv } from 'tailwind-variants'
 
 const segmentedControl = tv({
   slots: {
-    root: "inline-flex shrink-0 border border-white/15 bg-field p-1",
+    root: 'inline-flex shrink-0 border border-white/15 bg-field p-1',
     segment:
-      "relative flex flex-1 cursor-pointer items-center justify-center font-medium whitespace-nowrap transition-colors duration-200 select-none has-focus-visible:ring-2 has-focus-visible:ring-accent",
-    pill: "absolute inset-0 bg-ink shadow-md",
-    label: "relative",
+      'relative flex flex-1 cursor-pointer items-center justify-center font-medium whitespace-nowrap transition-colors duration-200 select-none has-focus-visible:ring-2 has-focus-visible:ring-accent',
+    pill: 'absolute inset-0 bg-ink shadow-md',
+    label: 'relative',
   },
   variants: {
     selected: {
-      true: { segment: "text-page" },
-      false: { segment: "text-muted hover:text-ink" },
+      true: { segment: 'text-page' },
+      false: { segment: 'text-muted hover:text-ink' },
     },
     rounded: {
-      none: { root: "rounded-none", pill: "rounded-none" },
-      sm: { root: "rounded-sm", pill: "rounded-sm" },
-      md: { root: "rounded-md", pill: "rounded-sm" },
-      lg: { root: "rounded-lg", pill: "rounded-md" },
-      xl: { root: "rounded-xl", pill: "rounded-lg" },
-      full: { root: "rounded-full", pill: "rounded-full" },
+      none: { root: 'rounded-none', pill: 'rounded-none' },
+      sm: { root: 'rounded-sm', pill: 'rounded-sm' },
+      md: { root: 'rounded-md', pill: 'rounded-sm' },
+      lg: { root: 'rounded-lg', pill: 'rounded-md' },
+      xl: { root: 'rounded-xl', pill: 'rounded-lg' },
+      full: { root: 'rounded-full', pill: 'rounded-full' },
     },
     size: {
-      small: { segment: "px-2 py-1 text-xs" },
-      medium: { segment: "px-3 py-2 text-sm" },
-      large: { segment: "px-4 py-3 text-base" },
+      small: { segment: 'px-2 py-1 text-xs' },
+      medium: { segment: 'px-3 py-2 text-sm' },
+      large: { segment: 'px-4 py-3 text-base' },
     },
   },
 })
@@ -38,10 +38,10 @@ export interface SegmentedControlProps<T extends string> {
   value: T
   onChange: (value: T) => void
   getLabel?: (option: T) => ReactNode
-  "aria-label"?: string
+  'aria-label'?: string
   className?: string
-  size?: "small" | "medium" | "large"
-  rounded?: "none" | "sm" | "md" | "lg" | "xl" | "full"
+  size?: 'small' | 'medium' | 'large'
+  rounded?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full'
 }
 
 // Native radios underneath, so arrow keys, tab order and screen readers
@@ -51,10 +51,10 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   getLabel = defaultGetLabel,
-  "aria-label": ariaLabel,
+  'aria-label': ariaLabel,
   className,
-  size = "medium",
-  rounded = "xl",
+  size = 'medium',
+  rounded = 'xl',
 }: SegmentedControlProps<T>) {
   const id = useId()
   const { root, segment, pill, label } = segmentedControl()
@@ -65,10 +65,7 @@ export function SegmentedControl<T extends string>({
         const isSelected = option === value
 
         return (
-          <label
-            key={option}
-            className={segment({ selected: isSelected, size })}
-          >
+          <label key={option} className={segment({ selected: isSelected, size })}>
             <input
               type="radio"
               name={id}
@@ -82,7 +79,7 @@ export function SegmentedControl<T extends string>({
                 layoutId={id}
                 aria-hidden
                 className={pill({ rounded })}
-                transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
               />
             )}
             <span className={label()}>{getLabel(option)}</span>

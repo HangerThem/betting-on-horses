@@ -19,7 +19,7 @@ function moved(state: GameState, id: string, position: number): GameState {
 // Hops until nothing changes, returning every position p1 passed through.
 function path(shown: ShownPositions, state: GameState): number[] {
   const steps: number[] = []
-  for (let next = hopTowards(shown, state, BOARD); next !== shown; ) {
+  for (let next = hopTowards(shown, state, BOARD); next !== shown;) {
     shown = next
     steps.push(shown.positions.p1)
     next = hopTowards(shown, state, BOARD)

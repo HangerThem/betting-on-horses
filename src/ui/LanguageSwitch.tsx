@@ -1,7 +1,7 @@
-import { languages } from "@/i18n/languages"
-import { useI18n } from "@/i18n/useI18n"
-import { useLanguage } from "@/store/language"
-import { SegmentedControl } from "./inputs/SegmentedControl"
+import { languages } from '@/i18n/languages'
+import { useI18n } from '@/i18n/useI18n'
+import { useLanguage } from '@/store/language'
+import { SegmentedControl } from './inputs/SegmentedControl'
 
 export function LanguageSwitch() {
   const { t, language } = useI18n()
@@ -14,7 +14,7 @@ export function LanguageSwitch() {
       onChange={setLanguage}
       rounded="full"
       size="small"
-      aria-label={t("language.label")}
+      aria-label={t('language.label')}
       className="uppercase"
     />
   )

@@ -408,7 +408,7 @@ export const en = {
   'turn.rollAgainWarning': 'Roll again · third doubles disqualifies',
   'turn.secondDoublesTitle': 'Second doubles in a row',
   'turn.secondDoublesNote':
-    '{name} still rolls again after {space}. If that roll is doubles too, it\'s straight to Disqualification without moving.',
+    "{name} still rolls again after {space}. If that roll is doubles too, it's straight to Disqualification without moving.",
   'turn.sentOff': 'Sent to Disqualification',
   'turn.threeDoublesTitle': 'Three doubles in a row.',
   'turn.threeDoublesNote':
