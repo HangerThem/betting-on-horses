@@ -45,6 +45,7 @@ import { FitBetweenDecks } from './board/FitBetweenDecks'
 import { LandingLine } from './board/LandingLine'
 import { moveTrail } from './board/moveTrail'
 import { TrailLayer } from './board/TrailLayer'
+import { FeeCard } from './board/FeeCard'
 import { RentCard } from './board/RentCard'
 import { Tile, type Side } from './board/Tile'
 import { TOKEN_SIZE } from './board/tokenSizes'
@@ -194,6 +195,21 @@ function centreFocus(state: GameState, hasArrived: (id: PlayerId) => boolean): C
       spaceId: rent.spaceId as SpaceId,
       sheet: <RentCard state={state} rent={rent} />,
       blocking: rentToConfirm(state) !== null,
+    }
+  }
+  if (phase.type === 'feeDue' && hasArrived(phase.playerId)) {
+    return {
+      key: `fee-${phase.spaceId}`,
+      spaceId: phase.spaceId,
+      sheet: (
+        <FeeCard
+          state={state}
+          playerId={phase.playerId}
+          amount={phase.amount}
+          spaceId={phase.spaceId}
+        />
+      ),
+      blocking: !state.players[phase.playerId].isBot,
     }
   }
   return null

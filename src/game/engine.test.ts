@@ -8,6 +8,7 @@ import { utilities, utilityMap } from '@/data/utilities'
 import { veterinaryMap } from '@/data/veterinaries'
 import {
   acknowledgeAuction,
+  payFee,
   payRent,
   applyDrawnCard,
   buySpace,
@@ -222,15 +223,31 @@ describe('rollForTurn', () => {
     expect(next.players.p1.money).toBe(state.players.p1.money - rent)
   })
 
-  it('charges the flat veterinary fee', () => {
+  it('waits for the veterinary fee to be confirmed before taking it', () => {
     const state = makeState()
     state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
 
     const steps = board.indexOf('veterinary-1')
-    const next = rollForTurn(state, [steps])
+    const due = rollForTurn(state, [steps])
     const fee = veterinaryMap.get('veterinary-1')!.price
 
-    expect(next.players.p1.money).toBe(state.players.p1.money - fee)
+    expect(due.phase.type).toBe('feeDue')
+    expect(due.players.p1.money).toBe(state.players.p1.money)
+
+    const paid = payFee(due)
+    expect(paid.players.p1.money).toBe(state.players.p1.money - fee)
+    expect(paid.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p1' })
+  })
+
+  it('makes an unaffordable veterinary fee a debt to the bank', () => {
+    const state = makeState()
+    state.players.p1.money = 100
+    state.phase = { type: 'awaitingRoll', playerId: 'p1', doublesCount: 0 }
+
+    const next = rollForTurn(state, [board.indexOf('veterinary-1')])
+
+    expect(next.phase).toMatchObject({ type: 'debt', creditorId: 'bank', debtorId: 'p1' })
+    expect(next.players.p1.money).toBe(100)
   })
 
   it('draws a finance card on landing, and plays it only once dismissed', () => {
@@ -379,7 +396,7 @@ describe('rollForTurn', () => {
 
     expect(next.players.p1.disqualified).toBeNull()
     expect(next.players.p1.position).toBe(position + 4)
-    expect(next.phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p1' })
+    expect(payFee(next).phase).toEqual({ type: 'awaitingEndTurn', playerId: 'p1' })
   })
 })
 

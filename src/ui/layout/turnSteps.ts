@@ -148,6 +148,19 @@ export function useTurnSteps(state: GameState): TurnSteps | null {
     }
   }
 
+  if (phase.type === 'feeDue' && !state.players[phase.playerId].isBot) {
+    return {
+      labels: [
+        rolled,
+        t('turn.movedTo', { space: spaceName(phase.spaceId) }),
+        t('turn.payFee', { amount: money(phase.amount) }),
+        end,
+      ],
+      step: CURRENT_STEP,
+      note: t('turn.feeNote', { name: state.players[phase.playerId].name }),
+    }
+  }
+
   if (phase.type === 'awaitingPurchase') {
     const space = spaceName(phase.spaceId as SpaceId)
     const name = state.players[phase.playerId].name

@@ -5,6 +5,7 @@ import type { PlayerColorId } from '@/data/playerColors'
 import {
   applyDrawnCard,
   acknowledgeAuction,
+  payFee,
   payRent,
   buySpace,
   collectStartBonus,
@@ -76,6 +77,7 @@ interface GameStore {
   /** Plays out the drawn card, now it's been dismissed. */
   applyDrawnCard: () => void
   payRent: () => void
+  payFee: () => void
   acknowledgeAuction: () => void
   acknowledgeTrade: () => void
   /** The moving token is crossing Start. Safe to call more than once. */
@@ -146,6 +148,7 @@ export const useGame = create<GameStore>()(
         endTurn: () => play(endTurn),
         applyDrawnCard: () => play(applyDrawnCard),
         payRent: () => play(payRent),
+        payFee: () => play(payFee),
         acknowledgeAuction: () => play(acknowledgeAuction),
         acknowledgeTrade: () => play(acknowledgeTrade),
         collectStartBonus: () => {

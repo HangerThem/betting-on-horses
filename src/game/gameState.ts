@@ -41,6 +41,8 @@ export type GamePhase =
   | { type: 'awaitingEndTurn'; playerId: PlayerId }
   /** Rent is due and can be paid. No money moves until the payer confirms with `payRent`. */
   | { type: 'rentDue'; payment: RentPayment; resume: ResumePhase }
+  /** A fee is due to the bank. Like rent, no money moves until the payer confirms with `payFee`. */
+  | { type: 'feeDue'; playerId: PlayerId; spaceId: SpaceId; amount: number; resume: ResumePhase }
   /** The player has moved and their token is on its way. Nothing about the space has happened yet:
    * rent, fees and cards wait for `landToken`, when it arrives. */
   | {
@@ -312,6 +314,7 @@ export function activePlayerId(phase: GamePhase): PlayerId | null {
     case 'awaitingEndTurn':
     case 'cardDrawn':
     case 'moving':
+    case 'feeDue':
       return phase.playerId
     case 'auction':
       return phase.currentBidderId

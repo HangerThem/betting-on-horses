@@ -277,7 +277,17 @@ function resolveLanding(
       return { state: { ...state, phase: { type: 'rentDue', payment, resume } }, interrupted: true }
     }
     case 'veterinary':
-      return chargePlayer(state, playerId, space.price, 'bank', resume, { kind: 'fee', spaceId })
+      // Short of cash, it's a debt, which has its own Pay. Otherwise it waits for payFee.
+      if (player.money < space.price) {
+        return chargePlayer(state, playerId, space.price, 'bank', resume, { kind: 'fee', spaceId })
+      }
+      return {
+        state: {
+          ...state,
+          phase: { type: 'feeDue', playerId, spaceId, amount: space.price, resume },
+        },
+        interrupted: true,
+      }
     case 'finance': {
       const { cardId, state: drawn } = drawFinanceCard(state)
       const card = { type: 'finance' as const, cardId }
@@ -931,6 +941,17 @@ export function payRent(state: GameState): GameState {
     },
     lastRent: payment,
     phase: resume,
+  }
+}
+
+export function payFee(state: GameState): GameState {
+  const { phase } = state
+  if (phase.type !== 'feeDue') throw new Error('No fee is waiting to be paid')
+  const payer = state.players[phase.playerId]
+  return {
+    ...state,
+    players: { ...state.players, [payer.id]: { ...payer, money: payer.money - phase.amount } },
+    phase: phase.resume,
   }
 }
 

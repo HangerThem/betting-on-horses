@@ -41,7 +41,7 @@ export function ActionPanel({ state }: { state: GameState }) {
     return <TradeOfferDialog key={JSON.stringify(phase.offer)} state={state} />
 
   // Rent comes first: the board shows it, and End Turn waits for the payer to confirm.
-  if (rentToConfirm(state)) return null
+  if (rentToConfirm(state) || phase.type === 'feeDue') return null
 
   // Three doubles: the turn panel has the button, as ending the turn is all that's left.
   if (sentOffForDoubles(state)) return null

@@ -147,15 +147,10 @@ function cardEvents(prev: GameState, next: GameState, playerId: PlayerId): LogEv
 function chargeEvents(next: GameState, playerId: PlayerId): LogEvent[] {
   const events: LogEvent[] = []
   const spaceId = board[next.players[playerId].position]
-  const space = getSpace(spaceId)
-
   if (next.phase.type === 'debt') {
     const { debtorId, creditorId, amount } = next.phase
     events.push({ type: 'owes', playerId: debtorId, toId: creditorId, amount })
     return events
-  }
-  if (space.type === 'veterinary') {
-    events.push({ type: 'paidFee', playerId, spaceId, amount: space.price })
   }
   return events
 }
@@ -192,6 +187,12 @@ export function describeTransition(prev: GameState, next: GameState): LogEvent[]
       if (next.phase !== phase) {
         const { payerId, ownerId, spaceId, amount } = phase.payment
         events.push({ type: 'paidRent', playerId: payerId, toId: ownerId, spaceId, amount })
+      }
+      break
+    case 'feeDue':
+      if (next.phase !== phase) {
+        const { playerId, spaceId, amount } = phase
+        events.push({ type: 'paidFee', playerId, spaceId, amount })
       }
       break
     case 'moving':

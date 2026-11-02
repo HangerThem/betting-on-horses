@@ -108,6 +108,10 @@ export function playerStatus(state: GameState, id: PlayerId): PlayerStatus | nul
     return { tone: 'neutral', key: 'players.rentDue', params: { amount: phase.payment.amount } }
   }
 
+  if (phase.type === 'feeDue' && phase.playerId === id) {
+    return { tone: 'neutral', key: 'players.feeDue', params: { amount: phase.amount } }
+  }
+
   const rent = state.lastRent
   if (rent?.payerId === id) {
     return { tone: 'neutral', key: 'players.paidRent', params: { amount: rent.amount } }

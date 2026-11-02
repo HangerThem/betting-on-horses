@@ -61,7 +61,9 @@ export function useBotDriver() {
 
     // A bot's rent stays up long enough to read, like a person's until they press Pay.
     const think =
-      state.phase.type === 'rentDue' || sentOffForDoubles(state) ? BOT_RENT_MS : BOT_THINK_MS
+      state.phase.type === 'rentDue' || state.phase.type === 'feeDue' || sentOffForDoubles(state)
+        ? BOT_RENT_MS
+        : BOT_THINK_MS
     const wait = Math.max(think, boardBusyUntil.current - performance.now())
     const timer = setTimeout(() => {
       if (command.type === 'roll') rollThrow({ values: nextDice(state), seed: state.rng })
