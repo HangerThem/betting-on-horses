@@ -20,6 +20,7 @@ import {
   declinePurchase,
   endTurn,
   mortgageSpace,
+  netWorth,
   newGame,
   passAuction,
   payDebt,
@@ -838,6 +839,89 @@ describe('a drawn card waiting to be played', () => {
 
   it('can only be played while one is waiting', () => {
     expect(() => applyDrawnCard(makeState())).toThrow('No card is waiting to be played')
+  })
+})
+
+describe('tracking net worth', () => {
+  it('counts cash, spaces and preparations, and only the equity in a mortgage', () => {
+    const state = makeState({ ownableIds: ['fantome', 'gavora', 'coach-1'] })
+    expect(netWorth(state, 'p1')).toBe(5000)
+
+    state.ownership.fantome = { ownerId: 'p1', mortgaged: false, raceLevel: 2 }
+    expect(netWorth(state, 'p1')).toBe(5000 + 1200 + 2000)
+
+    state.ownership.fantome = { ownerId: 'p1', mortgaged: false, raceLevel: 5 }
+    expect(netWorth(state, 'p1')).toBe(5000 + 1200 + 4000 + 1100)
+
+    state.ownership.fantome = { ownerId: null, mortgaged: false, raceLevel: 0 }
+    state.ownership['coach-1'] = { ownerId: 'p1', mortgaged: true, raceLevel: 0 }
+    expect(netWorth(state, 'p1')).toBe(5000 + 4000 - 2200)
+  })
+
+  it('notes the first round when the game starts', () => {
+    const state = startGame(makeState())
+    expect(state.worthHistory).toEqual([{ round: 1, worth: { p1: 5000, p2: 5000 } }])
+  })
+
+  it('notes each new round, but not every turn', () => {
+    const started = startGame(makeState())
+    const mid = endTurn({ ...started, phase: { type: 'awaitingEndTurn', playerId: 'p1' } })
+    expect(mid.worthHistory).toHaveLength(1)
+
+    const wrapped = endTurn({ ...mid, phase: { type: 'awaitingEndTurn', playerId: 'p2' } })
+    expect(wrapped.worthHistory.map(({ round }) => round)).toEqual([1, 2])
+  })
+
+  it('takes a bankrupt player to zero and leaves them out from then on', () => {
+    const state = makeState({
+      players: [
+        { id: 'p1', name: 'A' },
+        { id: 'p2', name: 'B' },
+        { id: 'p3', name: 'C' },
+      ],
+    })
+    const started = startGame(state)
+    const out = declareBankruptcy({
+      ...started,
+      phase: {
+        type: 'debt',
+        debtorId: 'p1',
+        creditorId: 'p2',
+        amount: 99999,
+        resume: { type: 'awaitingEndTurn', playerId: 'p1' },
+      },
+    })
+    expect(out.worthHistory.at(-1)!.worth.p1).toBe(0)
+
+    const wrapped = endTurn({ ...out, phase: { type: 'awaitingEndTurn', playerId: 'p3' } })
+    expect(wrapped.worthHistory.at(-1)!.worth).not.toHaveProperty('p1')
+  })
+
+  it('records how a player went out', () => {
+    const state = makeState({ ownableIds: ['fantome'] })
+    state.ownership.fantome = { ownerId: 'p2', mortgaged: false, raceLevel: 2 }
+    state.round = 9
+    const out = declareBankruptcy({
+      ...state,
+      phase: {
+        type: 'debt',
+        debtorId: 'p1',
+        creditorId: 'p2',
+        amount: 99999,
+        resume: { type: 'awaitingEndTurn', playerId: 'p1' },
+        reason: { kind: 'rent', spaceId: 'fantome' },
+      },
+    })
+    expect(out.eliminations).toEqual([
+      {
+        playerId: 'p1',
+        round: 9,
+        creditorId: 'p2',
+        reason: { kind: 'rent', spaceId: 'fantome' },
+        raceLevel: 2,
+      },
+    ])
+    expect(out.phase).toEqual({ type: 'gameOver', winnerId: 'p2' })
   })
 })
 

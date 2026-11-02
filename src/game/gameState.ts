@@ -185,6 +185,22 @@ export interface TradeResult {
   cashBefore: number
 }
 
+/** Every player's net worth as a round stood. Players out of the game are left out. */
+export interface WorthSnapshot {
+  round: number
+  worth: Record<PlayerId, number>
+}
+
+/** How a player went out of the game. */
+export interface Elimination {
+  playerId: PlayerId
+  round: number
+  creditorId: PlayerId | 'bank'
+  reason?: DebtReason
+  /** Preparations on the space that finished them, if it was rent. */
+  raceLevel: RaceLevel
+}
+
 export interface GameState {
   /** PRNG state, advanced by a pure function. Same seed + commands = same game. */
   rng: number
@@ -196,6 +212,10 @@ export interface GameState {
   fortune: DeckState<FortuneCardId>
   finance: DeckState<FinanceCardId>
   phase: GamePhase
+  /** One entry per round, oldest first. */
+  worthHistory: WorthSnapshot[]
+  /** Oldest first. */
+  eliminations: Elimination[]
   lastRent: RentPayment | null
   lastAuction: AuctionResult | null
   lastTradeResult: TradeResult | null
@@ -252,6 +272,8 @@ export function createInitialState(input: NewGameInput): GameState {
     fortune: { deck: [...fortuneDeck], discardPile: [] },
     finance: { deck: [...financeDeck], discardPile: [] },
     phase: { type: 'lobby' },
+    worthHistory: [],
+    eliminations: [],
     lastRent: null,
     lastAuction: null,
     lastTradeResult: null,

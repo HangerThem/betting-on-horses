@@ -2,7 +2,7 @@ import { board } from '@/data/board'
 import { coaches } from '@/data/coaches'
 import { financeCards } from '@/data/finance'
 import { fortuneCards } from '@/data/fortune'
-import { horses, type HorseId } from '@/data/horses'
+import { horseMap, horses, type HorseId } from '@/data/horses'
 import { getSpace, type SpaceId } from '@/data/spaces'
 import { DEFAULT_START_MONEY } from '@/data/specialSpaces'
 import { utilities } from '@/data/utilities'
@@ -11,6 +11,7 @@ import {
   ownedBy,
   type GamePhase,
   type DebtReason,
+  type Elimination,
   type DeckCard,
   type GameState,
   type NewGameInput,
@@ -27,7 +28,7 @@ import {
   spendCancelDisqualificationCard,
 } from './fortune'
 import { movePlayerBy } from './movement'
-import { horseRent } from './race'
+import { horseRent, seasonalRacePreparationPrice } from './race'
 import { rng } from './rng'
 
 export const MAX_CONSECUTIVE_DOUBLES = 3
@@ -92,6 +93,32 @@ export function rentQuote(state: GameState, spaceId: OwnableId): RentQuote {
   }
 }
 
+/** What a player has to their name: cash, spaces at their buy price (less what it costs to lift a
+ * mortgage) and race preparations at what they cost. */
+export function netWorth(state: GameState, playerId: PlayerId): number {
+  return ownedBy(state, playerId).reduce((total, spaceId) => {
+    const { mortgaged, raceLevel } = state.ownership[spaceId]
+    const value = ownableBuyPrice(spaceId) - (mortgaged ? unmortgageCost(spaceId) : 0)
+    const horse = horseMap.get(spaceId as HorseId)
+    if (!horse) return total + value
+    const preparations =
+      Math.min(raceLevel, 4) * horse.racePreparationPrice +
+      (raceLevel === 5 ? seasonalRacePreparationPrice(horse.id as HorseId) : 0)
+    return total + value + preparations
+  }, state.players[playerId].money)
+}
+
+/** Notes everyone's net worth for the current round, on top of anything noted already. */
+function recordWorth(state: GameState, bankruptId?: PlayerId): GameState {
+  const history = state.worthHistory ?? []
+  const last = history.at(-1)
+  const worth: Record<PlayerId, number> = last?.round === state.round ? { ...last.worth } : {}
+  for (const id of state.turnOrder) worth[id] = netWorth(state, id)
+  if (bankruptId) worth[bankruptId] = 0
+  const earlier = last?.round === state.round ? history.slice(0, -1) : history
+  return { ...state, worthHistory: [...earlier, { round: state.round, worth }] }
+}
+
 function nextActivePlayer(
   state: GameState,
   afterPlayerId: PlayerId,
@@ -125,7 +152,7 @@ function handOffTurn(
     const candidate = players[order[index]]
     if (!state.turnOrder.includes(candidate.id)) continue
     if (candidate.skipTurns === 0) {
-      return {
+      const handedOff: GameState = {
         ...state,
         players,
         round,
@@ -133,6 +160,7 @@ function handOffTurn(
         lastAuction: null,
         phase: { type: 'awaitingRoll', playerId: candidate.id, doublesCount: 0 },
       }
+      return round > state.round ? recordWorth(handedOff) : handedOff
     }
     players[candidate.id] = { ...candidate, skipTurns: candidate.skipTurns - 1 }
   }
@@ -533,10 +561,10 @@ export function startGame(state: GameState): GameState {
   if (state.phase.type !== 'lobby') {
     throw new Error('Game has already started')
   }
-  return {
+  return recordWorth({
     ...state,
     phase: { type: 'awaitingRoll', playerId: state.turnOrder[0], doublesCount: 0 },
-  }
+  })
 }
 
 /** Dice thrown on every turn. */
@@ -824,16 +852,29 @@ export function declareBankruptcy(state: GameState): GameState {
   const players = { ...state.players, [debtorId]: { ...debtor, money: 0, heldCards: [] } }
   const turnOrder = state.turnOrder.filter((id) => id !== debtorId)
 
-  const next: GameState = {
-    ...state,
-    players,
-    ownership,
-    turnOrder,
-    fortune: {
-      ...state.fortune,
-      discardPile: [...state.fortune.discardPile, ...debtor.heldCards],
-    },
+  const { reason } = state.phase
+  const elimination: Elimination = {
+    playerId: debtorId,
+    round: state.round,
+    creditorId,
+    reason,
+    raceLevel: reason?.kind === 'rent' ? state.ownership[reason.spaceId as OwnableId].raceLevel : 0,
   }
+
+  const next: GameState = recordWorth(
+    {
+      ...state,
+      eliminations: [...(state.eliminations ?? []), elimination],
+      players,
+      ownership,
+      turnOrder,
+      fortune: {
+        ...state.fortune,
+        discardPile: [...state.fortune.discardPile, ...debtor.heldCards],
+      },
+    },
+    debtorId,
+  )
 
   if (turnOrder.length <= 1) {
     return { ...next, phase: { type: 'gameOver', winnerId: turnOrder[0] } }
