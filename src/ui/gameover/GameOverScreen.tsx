@@ -10,6 +10,8 @@ import { useGame } from '@/store/game'
 import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
 import { Button } from '@/ui/inputs/Button'
+import { playerColor } from '@/ui/playerColors'
+import { Confetti } from './Confetti'
 import { WorthChart } from './WorthChart'
 
 const SEASONAL_LEVEL = 5
@@ -89,13 +91,17 @@ export function GameOverScreen({ state, winnerId }: { state: GameState; winnerId
     )
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.6 }}
       className="flex min-h-screen items-center justify-center overflow-y-auto p-8"
       style={{
         background:
           'radial-gradient(ellipse 80% 70% at 50% 0%, var(--color-felt), var(--color-felt-deep) 60%, var(--color-felt-deepest))',
       }}
     >
+      <Confetti color={playerColor(state, winnerId)} />
       <div className="grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <motion.div
           className="flex flex-col gap-5"
@@ -135,8 +141,11 @@ export function GameOverScreen({ state, winnerId }: { state: GameState; winnerId
               const player = state.players[id]
               const won = id === winnerId
               return (
-                <li
+                <motion.li
                   key={id}
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.3, delay: 0.4 + (standings.length - 1 - i) * 0.25 }}
                   className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${won ? 'border-felt-text/40 bg-white/5' : 'border-transparent'}`}
                 >
                   <span className="w-5 text-center type-name text-felt-text">{i + 1}</span>
@@ -150,13 +159,13 @@ export function GameOverScreen({ state, winnerId }: { state: GameState; winnerId
                   <span className="shrink-0 type-money text-lg text-ink">
                     {money(won ? netWorth(state, id) : 0)}
                   </span>
-                </li>
+                </motion.li>
               )
             })}
           </ol>
           <WorthChart state={state} order={standings} />
         </motion.section>
       </div>
-    </div>
+    </motion.div>
   )
 }

@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { useId, useState } from 'react'
 import type { GameState, PlayerId } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
@@ -64,51 +65,61 @@ export function WorthChart({ state, order }: { state: GameState; order: PlayerId
         }}
         onPointerLeave={() => setHovered(null)}
       >
-        <svg
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          preserveAspectRatio="none"
-          className="block h-36 w-full"
-          aria-hidden
+        {/* The game plays out left to right. */}
+        <motion.div
+          initial={{ clipPath: 'inset(0 100% 0 0)' }}
+          animate={{ clipPath: 'inset(0 0% 0 0)' }}
+          transition={{ duration: 1.6, delay: 0.5, ease: 'easeInOut' }}
         >
-          <line
-            x1={PAD.left}
-            x2={WIDTH - PAD.right}
-            y1={y(0)}
-            y2={y(0)}
-            stroke="currentColor"
-            className="text-ink/15"
-            vectorEffect="non-scaling-stroke"
-          />
-          {shown && (
+          <svg
+            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+            preserveAspectRatio="none"
+            className="block h-36 w-full"
+            aria-hidden
+          >
             <line
-              x1={x(shown.round)}
-              x2={x(shown.round)}
-              y1={PAD.top}
+              x1={PAD.left}
+              x2={WIDTH - PAD.right}
+              y1={y(0)}
               y2={y(0)}
               stroke="currentColor"
-              className="text-ink/40"
+              className="text-ink/15"
               vectorEffect="non-scaling-stroke"
             />
-          )}
-          {series.map(({ id, color, points }) => (
-            <polyline
-              key={id}
-              fill="none"
-              stroke={color}
-              strokeWidth={2}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-              points={points.map((p) => `${x(p.round)},${y(p.worth)}`).join(' ')}
-            />
-          ))}
-        </svg>
+            {shown && (
+              <line
+                x1={x(shown.round)}
+                x2={x(shown.round)}
+                y1={PAD.top}
+                y2={y(0)}
+                stroke="currentColor"
+                className="text-ink/40"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            {series.map(({ id, color, points }) => (
+              <polyline
+                key={id}
+                fill="none"
+                stroke={color}
+                strokeWidth={2}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                points={points.map((p) => `${x(p.round)},${y(p.worth)}`).join(' ')}
+              />
+            ))}
+          </svg>
+        </motion.div>
 
         {series.map(
           ({ id, end }) =>
             end && (
-              <span
+              <motion.span
                 key={id}
+                initial={{ opacity: 0, scale: 0.4 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 2, duration: 0.3 }}
                 className="pointer-events-none absolute"
                 aria-hidden
                 style={{
@@ -121,7 +132,7 @@ export function WorthChart({ state, order }: { state: GameState; order: PlayerId
                   color={state.players[id].color}
                   size={END_TOKEN}
                 />
-              </span>
+              </motion.span>
             ),
         )}
 
