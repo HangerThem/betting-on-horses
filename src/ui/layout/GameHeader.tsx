@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import type { GameState } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useMenu } from '@/store/menu'
@@ -29,8 +29,9 @@ function Icon({ children }: { children: ReactNode }) {
 
 export function GameHeader({ state }: { state: GameState }) {
   const { t } = useI18n()
-  const [styleOpen, setStyleOpen] = useState(false)
-  const closeStyle = useCallback(() => setStyleOpen(false), [])
+  const styleOpen = useMenu((s) => s.styleOpen)
+  const setStyleOpen = useMenu((s) => s.setStyleOpen)
+  const closeStyle = useCallback(() => setStyleOpen(false), [setStyleOpen])
   const setMenuOpen = useMenu((s) => s.setOpen)
 
   return (

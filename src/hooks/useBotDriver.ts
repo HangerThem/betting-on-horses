@@ -30,7 +30,7 @@ export function useBotDriver() {
   const playBotCommand = useGame((s) => s.playBotCommand)
   const diceStatus = useDice((s) => s.status)
   const rollThrow = useDice((s) => s.roll)
-  const paused = useMenu((s) => s.open)
+  const paused = useMenu((s) => s.open || s.styleOpen)
 
   const shown = useRef<GameState | null>(null)
   const boardBusyUntil = useRef(0)
