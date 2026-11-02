@@ -1,13 +1,41 @@
 import type { ReactNode } from 'react'
 import type { SpaceId } from '@/data/spaces'
-import type { RaceLevel } from '@/game/gameState'
+import type { GameState, RaceLevel } from '@/game/gameState'
 import type { RentQuote } from '@/game/engine'
 import { Tile } from '@/ui/board/Tile'
 import { Token } from '@/ui/board/Token'
+import { RentCard } from '@/ui/board/RentCard'
+import { SoldStamp } from '@/ui/board/SoldStamp'
+import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
+import { FortuneCardFace } from '@/ui/cards/FortuneCard'
+import { CentreCard, SpaceCard } from '@/ui/cards/SpaceCard'
+import { WayRow } from '@/ui/debt/DebtDialog'
 import { LogEntry } from '@/ui/feedback/LogEntry'
 import { Money } from '@/ui/feedback/Money'
+import { OutcomeBadge } from '@/ui/feedback/OutcomeBadge'
+import { StatusPill } from '@/ui/feedback/StatusPill'
+import { WorthChart } from '@/ui/gameover/WorthChart'
+import { HoldingChips } from '@/ui/HoldingChips'
+import { BidChip } from '@/ui/inputs/BidChip'
 import { Button } from '@/ui/inputs/Button'
+import { AnytimeRow } from '@/ui/layout/AnytimeRow'
 import { Panel } from '@/ui/layout/Panel'
+import { SheetFooter, SheetHeader, SheetTitle } from '@/ui/layout/Sheet'
+import { HeldCardRow, TurnPanel } from '@/ui/layout/SidePanels'
+import {
+  BOT_CARD_TURN_MS,
+  BOT_RESULT_MS,
+  BOT_THINK_MS,
+  CARD_FLIP_MS,
+  DESTINATION_PAUSE_MS,
+  HOLDING_PULSE_MS,
+  MONEY_COUNT_MS,
+  TOKEN_HOP_MS,
+} from '@/ui/motion'
+import { PlayerRow } from '@/ui/PlayerRow'
+import { SummaryStrip } from '@/ui/trade/SummaryStrip'
+import { TradeItem } from '@/ui/trade/TradeItem'
+import { kitGame } from './kitFixtures'
 
 // Living reference for the UI kit, at /kit. Everything here is the real component or the
 // real Tailwind token, so it can't drift from the game. Not translated: it's for developers.
@@ -215,7 +243,7 @@ export function KitPage() {
           <div className="flex flex-wrap gap-3 rounded-xl bg-felt-deep p-4">
             {TILES.map(({ label, ...tile }) => (
               <div key={label} className="flex flex-col items-center gap-1.5">
-                <div className="relative h-24 w-16 overflow-hidden rounded-md [container-type:size]">
+                <div className="[container-type:size] relative h-24 w-16 overflow-hidden rounded-md">
                   <Tile side="bottom" {...tile} />
                 </div>
                 <span className="text-xs text-felt-text">{label}</span>
@@ -251,12 +279,314 @@ export function KitPage() {
             Eva paid the 1. Veterinary
           </LogEntry>
           <ul className="list-disc pl-5 text-sm text-muted">
-            <li>Token hops tile by tile, TOKEN_HOP_MS (90 ms) a step.</li>
-            <li>Money counts over MONEY_COUNT_MS (400 ms); the log line lands at the same time.</li>
-            <li>Cards flip in CARD_FLIP_MS (600 ms). All three live in ui/motion.ts.</li>
+            <li>
+              Token pauses {DESTINATION_PAUSE_MS} ms on the lit destination, then hops{' '}
+              {TOKEN_HOP_MS} ms a step.
+            </li>
+            <li>Money counts over {MONEY_COUNT_MS} ms; the log line lands at the same time.</li>
+            <li>
+              Cards flip in {CARD_FLIP_MS} ms; a bot turns its own after {BOT_CARD_TURN_MS} ms.
+            </li>
+            <li>
+              Bots think {BOT_THINK_MS} ms before a move; a result stays {BOT_RESULT_MS} ms. Holding
+              chips pulse {HOLDING_PULSE_MS} ms. All from ui/motion.ts.
+            </li>
           </ul>
         </Panel>
+
+        <RowSamples />
+        <RowPieces />
+        <TurnSamples />
+        <RailLists />
+        <SheetParts />
+        <TradeOutcomes />
+        <GameOnlyParts />
       </div>
     </div>
+  )
+}
+
+function RowSample({ label, state, id }: { label: string; state: GameState; id: string }) {
+  return (
+    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3">
+      <Note>{label}</Note>
+      <ul>
+        <PlayerRow state={state} playerId={id} />
+      </ul>
+    </div>
+  )
+}
+
+function RowSamples() {
+  const active = kitGame()
+  const bidding = kitGame()
+  bidding.phase = {
+    type: 'auction',
+    spaceId: 'gavora',
+    currentBidderId: 'p3',
+    highBid: 900,
+    highBidderId: 'p2',
+    passed: [],
+    resume: { type: 'awaitingEndTurn', playerId: 'p1' },
+  }
+  const thinking = kitGame()
+  thinking.phase = { type: 'awaitingRoll', playerId: 'p4', doublesCount: 0 }
+  const disqualified = kitGame()
+  disqualified.players.p1.disqualified = { turnsServed: 1 }
+  disqualified.phase = { type: 'awaitingEndTurn', playerId: 'p2' }
+  const debt = kitGame()
+  debt.phase = {
+    type: 'debt',
+    debtorId: 'p2',
+    creditorId: 'p4',
+    amount: 3500,
+    resume: { type: 'awaitingEndTurn', playerId: 'p2' },
+  }
+
+  return (
+    <Panel title="Player row">
+      <RowSample label="Active · their turn" state={active} id="p1" />
+      <RowSample label="Idle" state={active} id="p2" />
+      <RowSample label="Acting out of turn" state={bidding} id="p3" />
+      <RowSample label="Bot" state={thinking} id="p4" />
+      <RowSample label="Disqualified" state={disqualified} id="p1" />
+      <RowSample label="In debt" state={debt} id="p2" />
+      <RowSample label="Bankrupt · stays listed" state={active} id="p5" />
+      <p className="px-1 text-sm text-muted">
+        The active row gets a 1px ring in the seat colour and a ring around the token. One status
+        pill at most, saying what that player is doing right now.
+      </p>
+    </Panel>
+  )
+}
+
+function RowPieces() {
+  return (
+    <Panel title="Row pieces">
+      <div className="flex items-end gap-4 px-1">
+        <Token name="T" color="blue" size={TOKEN_SIZE.list} />
+        <Token name="J" color="teal" size={TOKEN_SIZE.rail} />
+        <Token name="E" color="red" size={TOKEN_SIZE.turn} active />
+        <Token name="J" color="teal" size={TOKEN_SIZE.stage} active />
+        <Note>TOKEN_SIZE · list 28 · rail 34 · turn 44 · stage 52 · also tile 24, hero 84</Note>
+      </div>
+      <div className="flex items-center gap-3 px-1">
+        <HoldingChips state={kitGame()} playerId="p2" />
+        <Note>Filled in stable or space colour, outline when mortgaged, pulses when new.</Note>
+      </div>
+      <div className="flex flex-wrap gap-2 px-1">
+        <StatusPill>Rolling</StatusPill>
+        <StatusPill tone="complete">Complete · can prepare</StatusPill>
+        <StatusPill tone="warning">Raising cash</StatusPill>
+        <StatusPill tone="danger">Disqualified</StatusPill>
+        <StatusPill tone="muted">Thinking…</StatusPill>
+      </div>
+      <div className="flex items-center gap-4 px-1">
+        <Money amount={12200} className="text-xl text-ink" />
+        <span className="type-money text-xl text-gain">12,800</span>
+        <span className="type-money text-xl text-loss">5,900</span>
+        <Note>Tints only while counting, then settles to ink.</Note>
+      </div>
+    </Panel>
+  )
+}
+
+function TurnSamples() {
+  const mine = kitGame()
+  const bot = kitGame()
+  bot.phase = { type: 'awaitingRoll', playerId: 'p4', doublesCount: 0 }
+  const wait = kitGame()
+  wait.phase = {
+    type: 'debt',
+    debtorId: 'p2',
+    creditorId: 'p4',
+    amount: 3500,
+    resume: { type: 'awaitingEndTurn', playerId: 'p2' },
+  }
+  return (
+    <Panel title="Turn panel">
+      <TurnPanel state={mine}>
+        <Button size="large" cover="full">
+          Roll the dice
+        </Button>
+      </TurnPanel>
+      <TurnPanel state={wait}>{null}</TurnPanel>
+      <TurnPanel state={bot}>{null}</TurnPanel>
+    </Panel>
+  )
+}
+
+function RailLists() {
+  return (
+    <Panel title="Rail lists">
+      <div className="flex flex-col">
+        <AnytimeRow title="My stable" note="Brown complete · prepare for races" />
+        <AnytimeRow title="Propose a trade" note="Swap horses, cards or cash" />
+        <AnytimeRow title="Mortgages" note="Not on your turn" disabled />
+      </div>
+      <LogEntry color="#457b9d" amount={600}>
+        Tomáš passed Start
+      </LogEntry>
+      <LogEntry color="#e63946" amount={-1000}>
+        Eva paid 1,000 to the 2. Veterinary
+      </LogEntry>
+      <LogEntry color="#457b9d">Tomáš rolled 5 + 3, landed on their own Japan</LogEntry>
+      <ul>
+        <HeldCardRow cardId="cancel-disqualification" />
+      </ul>
+    </Panel>
+  )
+}
+
+function SheetParts() {
+  return (
+    <Panel title="Sheet parts">
+      <div className="overflow-hidden rounded-3xl border border-white/10 bg-panel">
+        <SheetHeader>
+          <div className="flex items-center gap-3">
+            <Token name="E" color="red" size={TOKEN_SIZE.turn} />
+            <div className="flex flex-col">
+              <SheetTitle>Eva’s stable</SheetTitle>
+              <Note>One line on what this sheet is for.</Note>
+            </div>
+          </div>
+          <span className="type-money text-2xl text-ink">9,400</span>
+        </SheetHeader>
+        <div className="flex flex-col gap-2 p-6">
+          <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+            Group heading <StatusPill tone="complete">Complete · can prepare</StatusPill>
+          </span>
+          <ul>
+            <WayRow
+              color="var(--color-stable-brown)"
+              title="Selected or done row"
+              note="Tinted in the accent"
+              amount="+500"
+              tone="border-accent/60 bg-accent/15"
+              action={
+                <Button variant="secondary" cover="full">
+                  Undo
+                </Button>
+              }
+            />
+          </ul>
+        </div>
+        <SheetFooter>
+          <Note>Footer hint, left. Actions, right.</Note>
+          <Button variant="confirm" size="large">
+            Done
+          </Button>
+        </SheetFooter>
+      </div>
+    </Panel>
+  )
+}
+
+function TradeOutcomes() {
+  return (
+    <Panel title="Trade and outcomes">
+      <div className="grid gap-2 sm:grid-cols-3">
+        <TradeItem
+          name="Kostrava"
+          note="Face value 3,600"
+          color="var(--color-stable-green)"
+          selected
+          locked={false}
+          onToggle={() => {}}
+        />
+        <TradeItem
+          name="Neklan"
+          note="Face value 2,800"
+          color="var(--color-stable-light-blue)"
+          selected={false}
+          locked={false}
+          onToggle={() => {}}
+        />
+        <TradeItem
+          name="Pasek"
+          note="2 preps · sell first"
+          color="var(--color-stable-brown)"
+          selected={false}
+          locked
+          onToggle={() => {}}
+        />
+      </div>
+      <SummaryStrip
+        leftLabel="Eva gives"
+        left="1. Coach"
+        rightLabel="Tomáš gives"
+        right="Kostrava + 800"
+        value="Face value 4,000 for 4,400"
+      />
+      <div className="flex flex-wrap items-center gap-6 px-1">
+        <OutcomeBadge name="T" color="blue" accepted size={TOKEN_SIZE.stage} />
+        <OutcomeBadge name="T" color="blue" accepted={false} size={TOKEN_SIZE.stage} />
+        <div className="relative h-24 w-56 rounded-xl bg-linear-to-b from-felt to-felt-deep p-3">
+          <span className="type-label text-felt-text">Sold at auction</span>
+          <SoldStamp label="SOLD" />
+        </div>
+        <ul className="flex flex-wrap gap-1.5 rounded-xl bg-linear-to-b from-felt to-felt-deep p-3">
+          <BidChip color="#2a9d8f" state="current">
+            To bid
+          </BidChip>
+          <BidChip color="#2a9d8f">Jana 900</BidChip>
+          <BidChip color="#f4a261" state="out">
+            Karel, out
+          </BidChip>
+        </ul>
+      </div>
+    </Panel>
+  )
+}
+
+/** Parts only the game has, which the kit sheets don't cover. */
+function GameOnlyParts() {
+  const rentState = kitGame()
+  rentState.ownership.tara.raceLevel = 1
+  const rent = {
+    payerId: 'p1',
+    ownerId: 'p4',
+    spaceId: 'tara' as const,
+    amount: 2200,
+    payerBefore: 9400,
+    ownerBefore: 4300,
+  }
+  const chartState = kitGame()
+  return (
+    <Panel title="Game-only parts" className="lg:col-span-2">
+      <p className="px-1 text-sm text-muted">Not on the kit sheets, built from the same tokens.</p>
+      <div className="flex flex-wrap items-start gap-6 rounded-xl bg-linear-to-b from-felt to-felt-deep p-4">
+        <div className="flex flex-col gap-2">
+          <Note>Rent card</Note>
+          <RentCard state={rentState} rent={rent} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Note>Card draw</Note>
+          <CentreCard>
+            <FortuneCardFace fortuneCardId="lucky-find" />
+          </CentreCard>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Note>Buy and auction stage</Note>
+          <CentreCard>
+            <SpaceCard id="gavora" />
+          </CentreCard>
+        </div>
+      </div>
+      <ul>
+        <WayRow
+          color="var(--color-space-coach)"
+          title="Debt row · Mortgage 1. Coach"
+          note="No rent while mortgaged · lift later for 2,200"
+          amount="+2,000"
+          action={
+            <Button variant="confirm" cover="full">
+              Do it
+            </Button>
+          }
+        />
+      </ul>
+      <WorthChart state={chartState} order={['p3', 'p1', 'p4', 'p2', 'p5']} />
+    </Panel>
   )
 }

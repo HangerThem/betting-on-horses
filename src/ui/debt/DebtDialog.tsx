@@ -25,7 +25,7 @@ import { TradeDialog } from '@/ui/trade/TradeDialog'
 const DONE = 'border-accent/60 bg-accent/15'
 const OPEN = 'border-white/10 bg-panel'
 
-function WayRow({
+export function WayRow({
   color,
   title,
   note,
