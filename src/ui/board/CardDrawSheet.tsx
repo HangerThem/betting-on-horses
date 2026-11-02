@@ -16,6 +16,11 @@ import { Button } from '@/ui/inputs/Button'
 import { BOT_CARD_MAX_HOLD_MS, BOT_CARD_TURN_MS, CARD_FLIP_MS, cardReadingMs } from '@/ui/motion'
 
 const TICK_MS = 50
+// Where each deck sits on the board, for the card to lift off it.
+const FROM_DECK = {
+  finance: { x: -220, y: -200, rotate: -14 },
+  fortune: { x: 220, y: 200, rotate: 14 },
+}
 const hidden = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' } as const
 
 function useCardWords(drawn: DrawnCard): number {
@@ -126,8 +131,8 @@ export function CardDrawSheet({ state, drawn }: { state: GameState; drawn: Drawn
       <motion.div
         layout
         className="flex flex-col items-center gap-3"
-        initial={{ opacity: 0, scale: 0.7, y: 24 }}
-        animate={{ opacity: 1, scale: 1, y: 0, rotate: turned ? -4 : 0 }}
+        initial={{ opacity: 0, scale: 0.35, ...FROM_DECK[drawn.type] }}
+        animate={{ opacity: 1, scale: 1, x: 0, y: 0, rotate: turned ? -4 : 0 }}
         transition={{ type: 'spring', stiffness: 260, damping: 24 }}
       >
         <button

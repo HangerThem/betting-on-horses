@@ -1,3 +1,5 @@
+import { motion } from 'motion/react'
+
 /** Something that can go into a trade: selected, available, or locked with its note saying why. */
 export function TradeItem({
   name,
@@ -15,8 +17,11 @@ export function TradeItem({
   onToggle: () => void
 }) {
   return (
-    <button
+    <motion.button
       type="button"
+      animate={{ scale: selected ? [1, 1.03, 1] : 1 }}
+      whileTap={locked ? undefined : { scale: 0.97 }}
+      transition={{ duration: 0.2 }}
       aria-pressed={selected}
       disabled={locked}
       onClick={onToggle}
@@ -38,6 +43,6 @@ export function TradeItem({
           ✓
         </span>
       )}
-    </button>
+    </motion.button>
   )
 }

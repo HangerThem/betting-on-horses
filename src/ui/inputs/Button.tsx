@@ -7,7 +7,7 @@ const button = tv({
     variant: {
       // The main call to action, one per view: Roll, Start, Buy.
       primary:
-        'bg-accent font-semibold text-ink shadow-lg shadow-accent/40 hover:bg-accent-start disabled:shadow-none',
+        'bg-accent font-semibold text-card shadow-lg shadow-accent/40 hover:bg-accent-start disabled:shadow-none',
       secondary: 'border border-white/10 bg-panel text-ink hover:bg-field',
       // Closes a step: Done, Confirm, End turn.
       confirm: 'bg-ink font-semibold text-page hover:bg-card',

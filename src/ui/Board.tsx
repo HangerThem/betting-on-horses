@@ -28,7 +28,7 @@ import { playerColor } from './playerColors'
 import { useDice } from '@/store/dice'
 import { useGame } from '@/store/game'
 import { useSkin } from '@/store/skin'
-import { defaultFeltSkinId, feltMap } from '@/data/skins/felt'
+import { defaultFeltSkinId, feltMap, type Felt } from '@/data/skins/felt'
 import { DeckStack } from './DeckStack'
 import { DieFace } from './board/DieFace'
 import { spaceColor } from './spaceColor'
@@ -271,6 +271,22 @@ function TokenLayer({
   )
 }
 
+/** The kit's colours as they should read on this felt, for anything shown in the board's centre:
+ * sheets are built for dark felt, so light felts swap their ink and surfaces. */
+function feltInk(felt: Felt) {
+  const base = { '--color-felt-text': felt.label }
+  if (!felt.light) return { ...base, '--color-felt-deepest': '#05090b' }
+  return {
+    ...base,
+    '--color-ink': '#20180e',
+    '--color-page': '#fbf6ea',
+    '--color-muted': '#5f5140',
+    '--color-field': '#f3ead6',
+    '--color-panel': '#f3ead6',
+    '--color-felt-deepest': '#f6efdf',
+  }
+}
+
 const STABLE_RIPPLE_S = 0.12
 
 /** What makes a tile flash: changing owner, its stable being finished (rippling along the stable),
@@ -422,6 +438,7 @@ export function Board({
           data-dice-area={preview ? undefined : true}
           className="relative flex items-center justify-center"
           style={{
+            ...(feltInk(felt) as React.CSSProperties),
             gridRow: `2 / ${GRID_SIZE}`,
             gridColumn: `2 / ${GRID_SIZE}`,
           }}

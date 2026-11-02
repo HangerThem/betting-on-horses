@@ -22,7 +22,7 @@ export function DoublesFlash({ state }: { state: GameState }) {
       {isDoubles && (
         <motion.div
           key={rollId}
-          className={`pointer-events-none absolute top-[14%] z-40 rounded-full px-5 py-2 type-heading shadow-xl shadow-black/40 ${sentOff || warning ? 'bg-loss text-page' : 'bg-card text-card-ink'}`}
+          className={`pointer-events-none absolute top-[14%] z-40 rounded-full px-4 py-1.5 type-name text-xl whitespace-nowrap shadow-xl shadow-black/40 ${sentOff || warning ? 'bg-loss text-page' : 'bg-card text-card-ink'}`}
           initial={{ opacity: 0, scale: 0.5, y: 12 }}
           animate={{ opacity: 1, scale: [0.5, 1.15, 1], y: 0 }}
           exit={{ opacity: 0, y: -10 }}

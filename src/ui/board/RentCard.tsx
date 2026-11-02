@@ -1,9 +1,11 @@
+import { motion } from 'motion/react'
 import { getSpace, type SpaceId } from '@/data/spaces'
 import { ownedBy, rentToConfirm, type GameState, type RentPayment } from '@/game/gameState'
 import { useI18n } from '@/i18n/useI18n'
 import { useGame } from '@/store/game'
 import { TOKEN_SIZE } from '@/ui/board/tokenSizes'
 import { Token } from '@/ui/board/Token'
+import { Money } from '@/ui/feedback/Money'
 import { Button } from '@/ui/inputs/Button'
 import { spaceColor } from '@/ui/spaceColor'
 
@@ -81,14 +83,16 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
 
         <ul className="flex flex-col gap-0.5 text-sm">
           {rows.map(({ label, value, current }) => (
-            <li
+            <motion.li
               key={label}
+              animate={current ? { scale: [1, 1.04, 1] } : undefined}
+              transition={{ duration: 0.4, delay: 0.2 }}
               aria-current={current || undefined}
               className={`flex justify-between gap-3 rounded-lg px-2.5 py-1.5 ${current ? 'bg-card-ink font-medium text-card' : 'text-card-muted'}`}
             >
               <span>{label}</span>
               <span className="tabular-nums">{value}</span>
-            </li>
+            </motion.li>
           ))}
         </ul>
 
@@ -96,14 +100,20 @@ export function RentCard({ state, rent }: { state: GameState; rent: RentPayment 
           <span className="flex items-center gap-2">
             <Token name={payer.name} color={payer.color} size={TOKEN_SIZE.list} />
             <span>
-              {number(rent.payerBefore)} → <strong>{number(rent.payerBefore - rent.amount)}</strong>
+              {number(rent.payerBefore)} →{' '}
+              <strong>
+                <Money plain from={rent.payerBefore} amount={rent.payerBefore - rent.amount} />
+              </strong>
             </span>
           </span>
           <span aria-hidden>→</span>
           <span className="flex items-center gap-2">
             <Token name={owner.name} color={owner.color} size={TOKEN_SIZE.list} />
             <span>
-              {number(rent.ownerBefore)} → <strong>{number(rent.ownerBefore + rent.amount)}</strong>
+              {number(rent.ownerBefore)} →{' '}
+              <strong>
+                <Money plain from={rent.ownerBefore} amount={rent.ownerBefore + rent.amount} />
+              </strong>
             </span>
           </span>
         </div>

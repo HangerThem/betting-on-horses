@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { fortuneCardMap, type FortuneCardId } from '@/data/fortune'
 import { horseMap, type HorseId } from '@/data/horses'
@@ -21,6 +22,8 @@ import { Button } from '@/ui/inputs/Button'
 import { Sheet, SheetFooter, SheetHeader, SheetTitle } from '@/ui/layout/Sheet'
 import { spaceColor } from '@/ui/spaceColor'
 import { TradeDialog } from '@/ui/trade/TradeDialog'
+
+const BAR_SPRING = { type: 'spring', stiffness: 160, damping: 22 } as const
 
 const DONE = 'border-accent/60 bg-accent/15'
 const OPEN = 'border-white/10 bg-panel'
@@ -246,14 +249,21 @@ export function DebtDialog({ state, phase }: { state: GameState; phase: DebtPhas
 
         <div className="flex flex-col gap-1.5">
           <div className="flex h-3 overflow-hidden rounded-full bg-field">
-            <div className="h-full bg-ink" style={{ width: `${cashShare}%` }} />
-            <div
+            <motion.div
+              className={`h-full transition-colors ${covered ? 'bg-gain' : 'bg-ink'}`}
+              initial={false}
+              animate={{ width: `${cashShare}%` }}
+              transition={BAR_SPRING}
+            />
+            <motion.div
               className="h-full"
               style={{
-                width: `${raisedShare}%`,
                 background:
                   'repeating-linear-gradient(135deg, var(--color-accent) 0 6px, var(--color-accent-start) 6px 12px)',
               }}
+              initial={false}
+              animate={{ width: `${raisedShare}%` }}
+              transition={BAR_SPRING}
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -316,15 +326,24 @@ export function DebtDialog({ state, phase }: { state: GameState; phase: DebtPhas
               creditor: creditorName,
             })}
           </p>
-          <Button
-            size="large"
-            locked={
-              covered ? undefined : t('debt.short', { amount: money(phase.amount - debtor.money) })
-            }
-            onClick={game.payDebt}
+          <motion.span
+            className="inline-flex"
+            initial={false}
+            animate={{ scale: covered ? [1, 1.1, 1] : 1 }}
+            transition={{ duration: 0.35 }}
           >
-            {t('debt.pay', { creditor: creditorName, amount: money(phase.amount) })}
-          </Button>
+            <Button
+              size="large"
+              locked={
+                covered
+                  ? undefined
+                  : t('debt.short', { amount: money(phase.amount - debtor.money) })
+              }
+              onClick={game.payDebt}
+            >
+              {t('debt.pay', { creditor: creditorName, amount: money(phase.amount) })}
+            </Button>
+          </motion.span>
         </div>
       </SheetFooter>
     </Sheet>

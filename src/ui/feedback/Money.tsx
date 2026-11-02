@@ -28,10 +28,11 @@ export function Money({
   const [change, setChange] = useState<{ id: number; amount: number } | null>(null)
 
   useEffect(() => {
-    if (shown.current === amount) return
+    // Goes by the shown value, not the ref: a remount can cancel a count that has barely begun.
+    if (value.get() === amount) return
     const difference = amount - shown.current
     shown.current = amount
-    if (!plain) {
+    if (!plain && difference !== 0) {
       setTint(difference > 0 ? 'text-gain' : 'text-loss')
       setChange((last) => ({ id: (last?.id ?? 0) + 1, amount: difference }))
     }

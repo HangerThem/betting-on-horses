@@ -1,3 +1,5 @@
+import { motion } from 'motion/react'
+
 /** One line stating a deal: who gives what, and how it compares at face value. */
 export function SummaryStrip({
   leftLabel,
@@ -21,7 +23,15 @@ export function SummaryStrip({
       </span>
       <span className="text-muted">{rightLabel}</span>
       <span className="font-semibold text-ink">{right}</span>
-      <span className="ml-auto text-muted">{value}</span>
+      <motion.span
+        key={value}
+        className="ml-auto text-muted"
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+      >
+        {value}
+      </motion.span>
     </div>
   )
 }
