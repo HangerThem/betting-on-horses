@@ -21,7 +21,7 @@ import { AnytimeRow } from './AnytimeRow'
 import { Panel } from './Panel'
 import { useTurnSteps } from './turnSteps'
 
-// Panels for the game screen. Some still show only their shape and empty states.
+// Panels for the game screen.
 
 export function TableLogPanel() {
   const { t } = useI18n()
